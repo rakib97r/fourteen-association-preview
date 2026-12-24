@@ -30,7 +30,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 </style>
 </head>
 <body>
-<header class="top"><div class="top-inner topline"><div class="mark">14</div><div class="brand"><h1>FOURTEEN ASSOCIATION</h1><p>একতা • সহযোগিতা • উন্নয়ন</p></div><small id="buildLabel">NEW APP · PREVIEW</small></div></header>
+<header class="top"><div class="top-inner topline"><div class="mark">14</div><div class="brand"><h1>FOURTEEN ASSOCIATION</h1><p>UNITY • COOPERATION • PROGRESS</p></div></div></header>
 <main class="wrap">
 <section id="loginView" class="card login-card">
  <div class="eyebrow">Secure member access</div><div class="title">স্বাগতম 👋</div>
@@ -45,7 +45,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
  <div class="notice">নিরাপত্তা: এই অ্যাপে কোনো Secret বা service_role key ব্যবহার করা হয় না। লগইন তথ্য Supabase Authentication দ্বারা যাচাই করা হয়।</div>
 </section>
 <section id="dashboardView" class="hidden">
- <div class="hero"><div class="eyebrow">Account verified</div><h2 id="welcomeName">স্বাগতম</h2><p id="welcomeRole">তোমার অ্যাকাউন্ট সফলভাবে সংযুক্ত হয়েছে।</p></div>
+ <div class="hero"><div class="eyebrow">Welcome</div><h2 id="welcomeName">স্বাগতম</h2><p id="welcomeRole">Your account is connected.</p></div>
  <div class="card">
   <div class="row"><span>অ্যাকাউন্টের নাম</span><b id="profileName">—</b></div>
   <div class="row"><span>ব্যবহারকারীর ভূমিকা</span><b id="profileRole" class="tag">—</b></div>
@@ -78,7 +78,7 @@ function showDashboard(profile){
  $('welcomeName').textContent='স্বাগতম, '+name;
  $('welcomeRole').textContent=role==='treasurer'?'Treasurer Dashboard · পূর্ণ ব্যবস্থাপনা অ্যাকাউন্ট':'Member Dashboard · সদস্য অ্যাকাউন্ট';
  $('profileName').textContent=name;$('profileRole').textContent=role==='treasurer'?'TREASURER':'MEMBER';
- $('roleNotice').textContent=role==='treasurer'?'Treasurer অ্যাকাউন্ট যাচাই হয়েছে। পরবর্তী ধাপে সদস্য, লেনদেন, বকেয়া ও রিপোর্টের নিরাপদ ব্যবস্থাপনা যুক্ত করা হবে।':'সদস্য অ্যাকাউন্ট যাচাই হয়েছে। পরবর্তী ধাপে নিজের প্রোফাইল ও ব্যক্তিগত হিসাব দেখার সুবিধা যুক্ত করা হবে।';
+ $('welcomeRole').textContent=role==='treasurer'?'Treasurer':'Member';
 }
 async function loadCurrent(){
  if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase configuration পাওয়া যায়নি';$('notReadyText').textContent=window.FourteenBackend?.error||'Backend script লোড হয়নি।';$('notReady').classList.remove('hidden');return}
