@@ -51,6 +51,17 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
  box-shadow:none!important;
 }
 #memberDetail:not(.hidden)>*{width:100%;max-width:732px;margin-left:auto;margin-right:auto}
+#memberDetail:not(.hidden)>.section,
+#memberDetail:not(.hidden)>.notice,
+#memberDetail:not(.hidden)>label,
+#memberDetail:not(.hidden)>input,
+#memberDetail:not(.hidden)>button{max-width:732px}
+#memberDetail:not(.hidden)>.section{margin:0 auto 10px!important}
+#memberDetail:not(.hidden)>.notice{margin:10px auto!important}
+#memberDetail:not(.hidden)>label,
+#memberDetail:not(.hidden)>input{display:block}
+#memberDetail:not(.hidden)>button{display:block}
+
 /* Full-screen in-app feature navigation */
 #featurePage{display:block;width:100%;min-height:calc(100vh - 110px);padding-top:1px}
 #featureContent{width:100%;max-width:760px;margin:0 auto}
