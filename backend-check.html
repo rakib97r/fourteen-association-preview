@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08783b">
+  <title>Fourteen Association — Backend Connection</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:22px;background:#f4f8f5;color:#17231c;font-family:system-ui,sans-serif}
+    main{max-width:480px;margin:5vh auto;background:white;border:1px solid #dce8df;border-radius:20px;padding:22px;box-shadow:0 8px 28px #183b2410}
+    h1{font-size:21px;color:#08783b;margin:0 0 6px}p{font-size:13px;line-height:1.6;color:#5e6e63}
+    label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+    input{width:100%;padding:12px;border:1px solid #cbd9cf;border-radius:10px;font:inherit}
+    button{width:100%;padding:13px;border:0;border-radius:10px;background:#08783b;color:white;font-weight:700;margin-top:16px}
+    #status{padding:12px;background:#f0f7f1;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .warning{font-size:12px;color:#8a5600}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Fourteen Association</h1>
+  <p>Supabase Backend Connection Test</p>
+  <label for="email">Treasurer Email</label>
+  <input id="email" type="email" autocomplete="username" placeholder="ইমেইল">
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড">
+  <button id="login">Login & Test Connection</button>
+  <button id="logout" hidden>Logout</button>
+  <p id="status">কনফিগারেশন পরীক্ষা করা হচ্ছে…</p>
+  <p class="warning">শুধু Publishable Key ব্যবহার করবে। Secret বা service_role key কখনো ব্রাউজারে বসাবে না।</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+<script src="./supabase-client.js"></script>
+<script>
+const statusEl = document.getElementById("status");
+const loginBtn = document.getElementById("login");
+const logoutBtn = document.getElementById("logout");
+
+function show(message) { statusEl.textContent = message; }
+
+if (!window.FourteenBackend?.ready) {
+  show("কনফিগারেশন অসম্পূর্ণ: supabase-config.js ফাইলে তোমার Publishable Key বসাতে হবে।");
+  loginBtn.disabled = true;
+} else {
+  show("Supabase client প্রস্তুত। Treasurer ইমেইল ও পাসওয়ার্ড দিয়ে পরীক্ষা করো।");
+}
+
+loginBtn.addEventListener("click", async () => {
+  loginBtn.disabled = true;
+  try {
+    await FourteenBackend.signIn(
+      document.getElementById("email").value.trim(),
+      document.getElementById("password").value
+    );
+    const result = await FourteenBackend.getMyProfile();
+    if (!result) throw new Error("লগইন সেশন পাওয়া যায়নি।");
+    show("সংযোগ সফল।\nনাম: " + (result.profile.full_name || "—") +
+      "\nRole: " + result.profile.role +
+      "\nUser ID: " + result.user.id);
+    logoutBtn.hidden = false;
+  } catch (error) {
+    show("সংযোগ/লগইন ব্যর্থ: " + (error.message || String(error)));
+  } finally {
+    loginBtn.disabled = false;
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  try {
+    await FourteenBackend.signOut();
+    show("Logout সফল।");
+    logoutBtn.hidden = true;
+  } catch (error) {
+    show("Logout ব্যর্থ: " + (error.message || String(error)));
+  }
+});
+</script>
+</body>
+</html>
