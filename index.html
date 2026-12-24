@@ -188,8 +188,8 @@ function showMemberDetail(m){
 function renderMembers(){
  const q=$('memberSearch').value.trim().toLocaleLowerCase();
  const rows=cachedMembers.filter(m=>[m.full_name,m.member_id,m.legacy_id,m.phone].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
- $('membersList').innerHTML=rows.length?rows.map((m,i)=>'<button class="member-item" type="button" data-member-index="'+i+'"><span><b>'+String(m.full_name||'নাম নেই').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</b><small>ID: '+(m.member_id||m.legacy_id||'—')+' · '+(m.phone||'ফোন নেই')+'</small></span><span class="member-amount">'+moneyBDT(m.legacy_current_share_amount)+'</span></button>').join(''):'<div class="module-empty">কোনো সদস্য পাওয়া যায়নি।</div>';
- $('membersList').querySelectorAll('[data-member-index]').forEach((el,i)=>el.addEventListener('click',()=>showMemberDetail(rows[i])));
+ $('membersList').innerHTML=rows.length?rows.map((m,i)=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+String(m.full_name||'নাম নেই').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</b><small>ID: '+(m.member_id||m.legacy_id||'—')+' · '+(m.phone||'ফোন নেই')+'</small></span><span class="member-amount">'+moneyBDT(m.legacy_current_share_amount)+'</span><button class="btn soft" type="button" data-member-index="'+i+'" style="padding:9px 11px;white-space:nowrap">প্রোফাইল</button></div>').join(''):'<div class="module-empty">কোনো সদস্য পাওয়া যায়নি।</div>';
+ $('membersList').querySelectorAll('[data-member-index]').forEach(el=>el.addEventListener('click',()=>showMemberDetail(rows[Number(el.dataset.memberIndex)])));
 }
 async function loadMembers(){
  $('membersStatus').textContent='সদস্য তালিকা লোড হচ্ছে…';
