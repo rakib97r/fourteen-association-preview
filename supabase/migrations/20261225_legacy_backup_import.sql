@@ -5,14 +5,16 @@ ALTER TABLE public.members
   ADD COLUMN IF NOT EXISTS legacy_id BIGINT,
   ADD COLUMN IF NOT EXISTS legacy_current_share_amount NUMERIC(12,2),
   ADD COLUMN IF NOT EXISTS legacy_active BOOLEAN NOT NULL DEFAULT TRUE,
-  ADD COLUMN IF NOT EXISTS fine_paused BOOLEAN NOT NULL DEFAULT FALSE;
+  ADD COLUMN IF NOT EXISTS fine_paused BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS legacy_payload JSONB;
 
 CREATE UNIQUE INDEX IF NOT EXISTS members_legacy_id_uidx
   ON public.members(legacy_id);
 
 ALTER TABLE public.payments
   ADD COLUMN IF NOT EXISTS legacy_id BIGINT,
-  ADD COLUMN IF NOT EXISTS cancelled BOOLEAN NOT NULL DEFAULT FALSE;
+  ADD COLUMN IF NOT EXISTS cancelled BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS legacy_payload JSONB;
 
 CREATE UNIQUE INDEX IF NOT EXISTS payments_legacy_id_uidx
   ON public.payments(legacy_id);
@@ -90,7 +92,7 @@ BEGIN
     INSERT INTO public.members
       (legacy_id, member_id, full_name, father_name, mother_name, phone,
        address, join_date, status, legacy_current_share_amount,
-       legacy_active, fine_paused)
+       legacy_active, fine_paused, legacy_payload)
     VALUES
       ((v_member->>'id')::BIGINT,
        v_member->>'id',
@@ -104,7 +106,8 @@ BEGIN
             THEN 'active' ELSE 'inactive' END,
        COALESCE(NULLIF(v_member->>'share','')::NUMERIC,0),
        COALESCE((v_member->>'active')::BOOLEAN, TRUE),
-       COALESCE((v_member->>'paused')::BOOLEAN, FALSE))
+       COALESCE((v_member->>'paused')::BOOLEAN, FALSE),
+       v_member)
     ON CONFLICT (legacy_id) DO NOTHING;
 
     IF FOUND THEN v_members_count := v_members_count + 1; END IF;
@@ -124,7 +127,7 @@ BEGIN
 
       INSERT INTO public.payments
         (legacy_id, member_id, amount, payment_date, payment_method,
-         cancelled, recorded_by, notes)
+         cancelled, recorded_by, notes, legacy_payload)
       VALUES
         ((v_payment->>'id')::BIGINT,
          v_member_id,
@@ -133,7 +136,8 @@ BEGIN
          COALESCE(NULLIF(v_payment->>'method',''),'অনির্ধারিত'),
          COALESCE((v_payment->>'cancelled')::BOOLEAN,FALSE),
          auth.uid(),
-         'Legacy import • old payment ID: ' || (v_payment->>'id'))
+         'Legacy import • old payment ID: ' || (v_payment->>'id'),
+         v_payment)
       ON CONFLICT (legacy_id) DO NOTHING;
 
       IF FOUND THEN v_payments_count := v_payments_count + 1; END IF;
