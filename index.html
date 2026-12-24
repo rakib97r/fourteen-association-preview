@@ -168,7 +168,7 @@ function showMemberDetail(m){
  d.innerHTML='<div class="section">সদস্যের বিস্তারিত</div><div class="detail-grid">'+cells+'</div><label for="memberEmailInput">সদস্যের ইমেইল</label><input id="memberEmailInput" type="email" autocomplete="off" placeholder="member@example.com" value="'+esc(email)+'"><button class="btn primary" id="saveMemberEmail" type="button">ইমেইল সংরক্ষণ</button><div id="memberEmailStatus" class="notice">সদস্যের লগইন ইমেইল এখানে সেট করো।</div><button class="btn soft" id="hideMemberDetail" type="button">বিস্তারিত বন্ধ</button>';
  $('saveMemberEmail').addEventListener('click',async()=>{
   const btn=$('saveMemberEmail'),status=$('memberEmailStatus'),value=$('memberEmailInput').value.trim();
-  if(value&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)){status.textContent='সঠিক ইমেইল ঠিকানা লিখো।';return;}
+  if(value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){status.textContent='সঠিক ইমেইল ঠিকানা লিখো।';return;}
   btn.disabled=true;btn.textContent='সংরক্ষণ হচ্ছে…';
   try{
    let raw=m.legacy_payload||{};
