@@ -143,9 +143,21 @@ $('loginForm').addEventListener('submit',async e=>{
 
 let cachedMembers=[];
 const moneyBDT=n=>'৳'+Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
+function profilePayload(m){
+ let raw=m.legacy_payload||{};
+ if(typeof raw==='string'){try{raw=JSON.parse(raw)}catch{raw={}}}
+ return raw&&typeof raw==='object'?(raw.profile&&typeof raw.profile==='object'?raw.profile:raw):{};
+}
+function safeText(v){
+ if(v===null||v===undefined||v==='')return '—';
+ if(Array.isArray(v))return v.length?v.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(', '):'—';
+ if(typeof v==='object')return JSON.stringify(v);
+ return String(v);
+}
 function showMemberDetail(m){
  const d=$('memberDetail');d.classList.remove('hidden');
- d.innerHTML='<div class="section">সদস্যের বিস্তারিত</div><div class="detail-grid">'+[
+ const profile=profilePayload(m);
+ const core=[
  ['সদস্য আইডি',m.member_id||m.legacy_id||'—'],['নাম',m.full_name||'—'],['পিতার নাম',m.father_name||'—'],['মাতার নাম',m.mother_name||'—'],['মোবাইল',m.phone||'—'],['ঠিকানা',m.address||'—'],['যোগদানের তারিখ',m.join_date||'—'],['বর্তমান শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)],['অবস্থা',m.status==='active'?'সক্রিয়':'নিষ্ক্রিয়'],['জরিমানা স্থগিত',m.fine_paused?'হ্যাঁ':'না']
  ].map(([k,v])=>'<div class="detail-cell"><small>'+k+'</small><b>'+String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</b></div>').join('')+'</div><button class="btn soft" id="hideMemberDetail" type="button">বিস্তারিত বন্ধ</button>';
  $('hideMemberDetail').addEventListener('click',()=>d.classList.add('hidden'));
@@ -160,9 +172,14 @@ async function loadMembers(){
  $('membersStatus').textContent='সদস্য তালিকা লোড হচ্ছে…';
  $('membersList').innerHTML='';$('memberDetail').classList.add('hidden');
  try{
-  const {data,error}=await FourteenBackend.client.from('members').select('id,legacy_id,member_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,fine_paused').order('full_name',{ascending:true});
+  const {data,error}=await FourteenBackend.client.from('members').select('id,legacy_id,member_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,fine_paused').order('member_id',{ascending:true});
   if(error)throw error;
-  cachedMembers=data||[];
+  cachedMembers=(data||[]).sort((a,b)=>{
+   const x=String(a.member_id??a.legacy_id??'').trim(),y=String(b.member_id??b.legacy_id??'').trim();
+   const nx=Number(x),ny=Number(y);
+   if(x!==''&&y!==''&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;
+   return x.localeCompare(y,'en',{numeric:true,sensitivity:'base'});
+  });
   $('membersStatus').textContent='মোট '+cachedMembers.length.toLocaleString('bn-BD')+' জন সদস্য';
   renderMembers();
  }catch(err){
@@ -174,6 +191,7 @@ let pendingLegacyBackup=null;
 function backupError(msg){const el=$('backupError');el.textContent=msg;el.classList.add('show')}
 function hideBackup(){ $('backupPanel').classList.add('hidden');$('backupFile').value='';$('backupPreview').classList.add('hidden');$('backupError').classList.remove('show');pendingLegacyBackup=null; }
 function enterFeature(title){
+ if(!history.state?.fourteenFeature)history.pushState({fourteenFeature:true},'','#feature');
  $('dashboardHome').classList.add('hidden');
  $('featurePage').classList.remove('hidden');
  $('featureContent').innerHTML='';
@@ -195,11 +213,16 @@ function enterFeature(title){
  }
  window.scrollTo({top:0,behavior:'smooth'});
 }
-function exitFeature(){
+function exitFeature(fromPop=false){
+ if(!fromPop&&history.state?.fourteenFeature){history.back();return;}
  $('membersPanel').classList.add('hidden');$('backupPanel').classList.add('hidden');
  $('featurePage').classList.add('hidden');$('dashboardHome').classList.remove('hidden');
+ if(location.hash==='#feature')history.replaceState({},'',location.pathname+location.search);
  window.scrollTo({top:0,behavior:'smooth'});
 }
+window.addEventListener('popstate',()=>{
+ if(!$('featurePage').classList.contains('hidden'))exitFeature(true);
+});
 $('dashboardMenu').addEventListener('click',e=>{
  const card=e.target.closest('[data-feature]');
  if(!card)return;
