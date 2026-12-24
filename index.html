@@ -46,13 +46,8 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 </section>
 <section id="dashboardView" class="hidden">
  <div class="hero"><div class="eyebrow">Welcome</div><h2 id="welcomeName">Your Account</h2><p id="welcomeRole">Your account is connected.</p></div>
- <div class="section">Dashboard</div>
- <div class="grid">
-  <div class="feature"><div class="ico">👤</div><b>My Profile</b><small>Personal information and profile updates</small></div>
-  <div class="feature"><div class="ico">৳</div><b>My Accounts</b><small>Deposits, outstanding dues and fines</small></div>
-  <div class="feature"><div class="ico">📊</div><b>Reports</b><small>Monthly statements and summaries</small></div>
-  <div class="feature"><div class="ico">⚙</div><b>Settings</b><small>Language, theme and notifications</small></div>
- </div>
+ <div class="section" id="menuTitle">Dashboard</div>
+ <div class="grid" id="dashboardMenu"></div>
  
  <button id="logoutButton" class="btn logout" style="width:100%;margin-top:16px">Sign Out</button>
 </section>
@@ -70,8 +65,34 @@ function showDashboard(profile){
  const name=profile.full_name||profile.user?.email||'User';
  const role=(profile.role||'member').toLowerCase();
  $('welcomeName').textContent=name;
- $('welcomeRole').textContent=role==='treasurer'?'Treasurer Account':'Member Account';
  $('welcomeRole').textContent=role==='treasurer'?'TREASURER':'MEMBER';
+ const treasurerItems=[
+  ['👥','Member Management','Member directory, registration and membership status'],
+  ['📝','Profile Requests','Review and approve member profile changes'],
+  ['🔢','Share Management','Share records, changes and share history'],
+  ['💳','Payment Entry','Record deposits and issue payment receipts'],
+  ['📅','Dues & Arrears','Monthly dues, outstanding balances and FIFO allocation'],
+  ['⚠️','Fine Management','Track overdue payments and fine collection'],
+  ['🏦','Fund & Accounts','Bank accounts, cash balance and fund transactions'],
+  ['📈','Investments','Investment records, maturity and returns'],
+  ['🧾','Income & Expenses','Record and review association income and expenses'],
+  ['⚖️','Profit & Loss','Financial results, liabilities and profit distribution'],
+  ['📊','Reports & Statements','Member ledger, collection and financial reports'],
+  ['📚','Audit Log','Review important changes and financial activity'],
+  ['⚙️','Association Settings','Rules, due date, fine rate and app preferences'],
+  ['🗄️','Backup & Data','Export and manage association records']
+ ];
+ const memberItems=[
+  ['👤','My Profile','View and update personal information'],
+  ['💰','My Accounts','View deposits, dues and outstanding balance'],
+  ['📊','My Statements','View payment history and account statements'],
+  ['👪','Nominee Information','View and request nominee information changes'],
+  ['🔔','Notifications','Account updates and important announcements'],
+  ['⚙️','Settings','Language, appearance and notifications']
+ ];
+ const items=role==='treasurer'?treasurerItems:memberItems;
+ $('menuTitle').textContent=role==='treasurer'?'Management Console':'Member Dashboard';
+ $('dashboardMenu').innerHTML=items.map(([icon,title,desc])=>'<div class="feature"><div class="ico">'+icon+'</div><b>'+title+'</b><small>'+desc+'</small></div>').join('');
 }
 async function loadCurrent(){
  if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase configuration not found';$('notReadyText').textContent=window.FourteenBackend?.error||'Backend script could not be loaded.';$('notReady').classList.remove('hidden');return}
