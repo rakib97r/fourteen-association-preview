@@ -92,7 +92,7 @@ function showDashboard(profile){
  ];
  const items=role==='treasurer'?treasurerItems:memberItems;
  $('menuTitle').textContent=role==='treasurer'?'ম্যানেজমেন্ট ড্যাশবোর্ড':'সদস্য ড্যাশবোর্ড';
- $('dashboardMenu').innerHTML=items.map(([icon,title,desc])=>'<div class="feature"><div class="ico">'+icon+'</div><b>'+title+'</b><small>'+desc+'</small></div>').join('');
+ $('dashboardMenu').innerHTML=items.map(([icon,title])=>'<div class="feature"><div class="ico">'+icon+'</div><b>'+title+'</b></div>').join('');
 }
 async function loadCurrent(){
  if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase কনফিগারেশন পাওয়া যায়নি';$('notReadyText').textContent=window.FourteenBackend?.error||'ব্যাকএন্ড স্ক্রিপ্ট চালু করা যায়নি।';$('notReady').classList.remove('hidden');return}
