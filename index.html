@@ -13,14 +13,14 @@
 <style>
 :root{--g:#08783b;--gd:#07552d;--bg:#f4f8f5;--card:#fff;--ink:#17271d;--muted:#718077;--line:#e1ebe4;--pale:#eaf6ed;--red:#b42318}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans",system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}
-.top{background:linear-gradient(130deg,#08783b,#064d2a);color:#fff;padding:24px 20px 28px;border-radius:0 0 26px 26px}
-.top-inner,.wrap{max-width:760px;margin:auto}.topline{display:flex;align-items:center;gap:13px}.mark{height:48px;width:48px;border-radius:15px;background:#ffffff20;display:grid;place-items:center;font-size:25px}.brand{flex:1}.brand h1{font-size:19px;margin:0;font-weight:800}.brand p{font-size:11px;margin:4px 0 0;color:#d8f1df}.top small{color:#d8f1df}
+.top{background:linear-gradient(115deg,#064d2a,#08783b 65%,#139653);color:#fff;padding:25px 20px 29px;border-radius:0 0 26px 26px;box-shadow:0 5px 18px #064d2a20}
+.top-inner,.wrap{max-width:760px;margin:auto}.topline{display:flex;align-items:center;gap:13px}.mark{height:54px;width:54px;border-radius:17px;background:#fff;color:#08783b;display:grid;place-items:center;font-size:25px;font-weight:900;box-shadow:0 5px 15px #002b1830;border:2px solid #d5f5df}.brand{flex:1}.brand h1{font-size:clamp(17px,4vw,21px);margin:0;font-weight:900;letter-spacing:1.25px;line-height:1.25}.brand p{font-size:10px;font-weight:700;letter-spacing:1.5px;margin:7px 0 0;color:#d8f1df}.top small{color:#d8f1df}
 .wrap{padding:20px 16px 42px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:19px;margin:12px 0;box-shadow:0 6px 22px #173d2410}
 .login-card{max-width:470px;margin:26px auto}.eyebrow{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--g);text-transform:uppercase}.title{font-size:21px;font-weight:800;margin:7px 0 5px}.sub{font-size:13px;color:var(--muted);line-height:1.65;margin:0 0 16px}
 label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}input,select{width:100%;padding:13px;border:1px solid #d5e2d8;border-radius:12px;background:#fff;color:#17271d;outline:none}input:focus,select:focus{border-color:var(--g);box-shadow:0 0 0 3px #08783b18}
 .btn{border:0;border-radius:12px;padding:13px 16px;font-size:13px;font-weight:800}.primary{background:var(--g);color:#fff;width:100%;margin-top:17px}.soft{background:var(--pale);color:var(--g)}.logout{background:#fff0ef;color:var(--red)}
 .error{display:none;background:#fff0ef;color:#a52b20;border-radius:11px;padding:11px;font-size:12px;line-height:1.6;margin-top:12px}.error.show{display:block}.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:14px}.dot{height:8px;width:8px;border-radius:50%;background:#16a34a}
-.hero{background:linear-gradient(130deg,#0a8743,#07572f);color:white;border-radius:22px;padding:20px;margin:4px 0 17px}.hero .eyebrow{color:#c9f0d5}.hero h2{font-size:21px;margin:7px 0}.hero p{font-size:12px;color:#e0f4e5;margin:0;line-height:1.6}
+.hero{background:linear-gradient(125deg,#172f43,#254e5b);color:#fff;border-radius:22px;padding:24px 22px;margin:4px 0 20px;box-shadow:0 10px 26px #172f4326;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid #ffffff20;border-radius:50%;right:-48px;top:-58px;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff06}.hero .eyebrow{color:#9ee2c0;letter-spacing:2px;font-size:10px}.hero h2{font-size:clamp(25px,6vw,32px);line-height:1.2;margin:11px 0 9px;font-weight:800;overflow-wrap:anywhere;position:relative;z-index:1}.hero p{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#173d32;background:#b9f0d4;padding:7px 12px;border-radius:30px;margin:0;position:relative;z-index:1}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.feature{background:#fff;border:1px solid var(--line);border-radius:17px;padding:15px;min-height:112px}.feature .ico{width:37px;height:37px;border-radius:12px;background:var(--pale);display:grid;place-items:center;color:var(--g);font-size:19px;margin-bottom:10px}.feature b{display:block;font-size:13px}.feature small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.45}
 .section{font-size:15px;font-weight:800;margin:23px 2px 10px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:12px}.row:last-child{border-bottom:0}.row span{color:var(--muted)}.tag{font-size:10px;font-weight:800;background:var(--pale);color:var(--g);padding:5px 9px;border-radius:30px}
 .notice{background:#f0f7f1;border:1px solid #dcebe0;padding:12px;border-radius:13px;color:#52675a;font-size:11px;line-height:1.65;margin-top:14px}
@@ -46,12 +46,6 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 </section>
 <section id="dashboardView" class="hidden">
  <div class="hero"><div class="eyebrow">Welcome</div><h2 id="welcomeName">Your Account</h2><p id="welcomeRole">Your account is connected.</p></div>
- <div class="card">
-  <div class="row"><span>Account Name</span><b id="profileName">—</b></div>
-  <div class="row"><span>Account Role</span><b id="profileRole" class="tag">—</b></div>
-  <div class="row"><span>Login Status</span><b class="tag">Active</b></div>
-  <div class="row"><span>Backend</span><b style="color:#08783b">Connected</b></div>
- </div>
  <div class="section">Dashboard</div>
  <div class="grid">
   <div class="feature"><div class="ico">👤</div><b>My Profile</b><small>Personal information and profile updates</small></div>
@@ -77,8 +71,7 @@ function showDashboard(profile){
  const role=(profile.role||'member').toLowerCase();
  $('welcomeName').textContent=name;
  $('welcomeRole').textContent=role==='treasurer'?'Treasurer Account':'Member Account';
- $('profileName').textContent=name;$('profileRole').textContent=role==='treasurer'?'TREASURER':'MEMBER';
- $('welcomeRole').textContent=role==='treasurer'?'Treasurer':'Member';
+ $('welcomeRole').textContent=role==='treasurer'?'TREASURER':'MEMBER';
 }
 async function loadCurrent(){
  if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase configuration not found';$('notReadyText').textContent=window.FourteenBackend?.error||'Backend script could not be loaded.';$('notReady').classList.remove('hidden');return}
