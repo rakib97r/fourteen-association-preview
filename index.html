@@ -30,7 +30,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 </style>
 </head>
 <body>
-<header class="top"><div class="top-inner topline"><div class="mark">14</div><div class="brand"><h1>FOURTEEN ASSOCIATION</h1><p>ঐক্য • সহযোগিতা • অগ্রগতি</p></div></div></header>
+<header class="top"><div class="top-inner topline"><div class="mark">14</div><div class="brand"><h1>FOURTEEN ASSOCIATION</h1><p>UNITY • COOPERATION • PROGRESS</p></div></div></header>
 <main class="wrap">
 <section id="loginView" class="card login-card">
  <div class="eyebrow">নিরাপদ সদস্য প্রবেশ</div><div class="title">অ্যাকাউন্টে প্রবেশ করুন</div>
@@ -45,7 +45,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
  <div class="notice">নিরাপত্তা: এই অ্যাপে কোনো গোপন বা service_role key ব্যবহার করা হয় না। লগইন তথ্য Supabase Authentication দ্বারা যাচাই করা হয়।</div>
 </section>
 <section id="dashboardView" class="hidden">
- <div class="hero"><div class="eyebrow">স্বাগতম</div><h2 id="welcomeName">ব্যবহারকারী</h2><p id="welcomeRole">তোমার অ্যাকাউন্ট সংযুক্ত হয়েছে।</p></div>
+ <div class="hero"><h2 id="welcomeName">Member Name</h2><p id="welcomeRole">Member</p></div>
  <div class="section" id="menuTitle">ড্যাশবোর্ড</div>
  <div class="grid" id="dashboardMenu"></div>
  
@@ -65,7 +65,7 @@ function showDashboard(profile){
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
  const role=(profile.role||'member').toLowerCase();
  $('welcomeName').textContent=name;
- $('welcomeRole').textContent=role==='treasurer'?'কোষাধ্যক্ষ':'সদস্য';
+ $('welcomeRole').textContent=role==='treasurer'?'Treasurer':'Member';
  const treasurerItems=[
   ['👥','সদস্য ব্যবস্থাপনা','সদস্য তালিকা, নতুন সদস্য যুক্ত করা ও সদস্যপদ পরিচালনা'],
   ['📝','প্রোফাইল পরিবর্তনের আবেদন','সদস্যদের তথ্য সংশোধনের আবেদন যাচাই ও অনুমোদন'],
