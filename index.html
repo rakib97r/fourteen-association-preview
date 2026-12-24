@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08783b">
-<meta name="description" content="Fourteen Association — সদস্য ও আর্থিক ব্যবস্থাপনা">
+<meta name="description" content="Fourteen Association — Member and Financial Management">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Fourteen Association</title>
 <style>
 :root{--g:#08783b;--gd:#07552d;--bg:#f4f8f5;--card:#fff;--ink:#17271d;--muted:#718077;--line:#e1ebe4;--pale:#eaf6ed;--red:#b42318}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali",system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans",system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}
 .top{background:linear-gradient(130deg,#08783b,#064d2a);color:#fff;padding:24px 20px 28px;border-radius:0 0 26px 26px}
 .top-inner,.wrap{max-width:760px;margin:auto}.topline{display:flex;align-items:center;gap:13px}.mark{height:48px;width:48px;border-radius:15px;background:#ffffff20;display:grid;place-items:center;font-size:25px}.brand{flex:1}.brand h1{font-size:19px;margin:0;font-weight:800}.brand p{font-size:11px;margin:4px 0 0;color:#d8f1df}.top small{color:#d8f1df}
 .wrap{padding:20px 16px 42px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:19px;margin:12px 0;box-shadow:0 6px 22px #173d2410}
@@ -33,36 +33,36 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 <header class="top"><div class="top-inner topline"><div class="mark">14</div><div class="brand"><h1>FOURTEEN ASSOCIATION</h1><p>UNITY • COOPERATION • PROGRESS</p></div></div></header>
 <main class="wrap">
 <section id="loginView" class="card login-card">
- <div class="eyebrow">Secure member access</div><div class="title">স্বাগতম 👋</div>
- <p class="sub">তোমার অ্যাসোসিয়েশন অ্যাকাউন্টে প্রবেশ করতে ইমেইল ও পাসওয়ার্ড দাও।</p>
+ <div class="eyebrow">Secure member access</div><div class="title">Sign in to your account</div>
+ <p class="sub">Enter your email and password to access your association account.</p>
  <form id="loginForm">
-  <label for="email">ইমেইল</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required>
-  <label for="password">পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন" required>
-  <button class="btn primary" id="loginButton" type="submit">লগইন করুন</button>
+  <label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required>
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+  <button class="btn primary" id="loginButton" type="submit">Sign In</button>
  </form>
  <div id="loginError" class="error" role="alert"></div>
- <div class="status"><i class="dot"></i><span id="connectionStatus">সার্ভারের সঙ্গে সংযোগ পরীক্ষা হচ্ছে…</span></div>
- <div class="notice">নিরাপত্তা: এই অ্যাপে কোনো Secret বা service_role key ব্যবহার করা হয় না। লগইন তথ্য Supabase Authentication দ্বারা যাচাই করা হয়।</div>
+ <div class="status"><i class="dot"></i><span id="connectionStatus">Checking server connection…</span></div>
+ <div class="notice">Security: This app does not use a secret or service_role key. Login credentials are verified by Supabase Authentication.</div>
 </section>
 <section id="dashboardView" class="hidden">
- <div class="hero"><div class="eyebrow">Welcome</div><h2 id="welcomeName">স্বাগতম</h2><p id="welcomeRole">Your account is connected.</p></div>
+ <div class="hero"><div class="eyebrow">Welcome</div><h2 id="welcomeName">Your Account</h2><p id="welcomeRole">Your account is connected.</p></div>
  <div class="card">
-  <div class="row"><span>অ্যাকাউন্টের নাম</span><b id="profileName">—</b></div>
-  <div class="row"><span>ব্যবহারকারীর ভূমিকা</span><b id="profileRole" class="tag">—</b></div>
-  <div class="row"><span>লগইন অবস্থা</span><b class="tag">সক্রিয়</b></div>
+  <div class="row"><span>Account Name</span><b id="profileName">—</b></div>
+  <div class="row"><span>Account Role</span><b id="profileRole" class="tag">—</b></div>
+  <div class="row"><span>Login Status</span><b class="tag">Active</b></div>
   <div class="row"><span>Backend</span><b style="color:#08783b">Connected</b></div>
  </div>
- <div class="section">তোমার অ্যাপ ড্যাশবোর্ড</div>
+ <div class="section">Dashboard</div>
  <div class="grid">
-  <div class="feature"><div class="ico">👤</div><b>আমার প্রোফাইল</b><small>ব্যক্তিগত তথ্য ও প্রোফাইল আপডেট</small></div>
-  <div class="feature"><div class="ico">৳</div><b>আমার হিসাব</b><small>জমা, বকেয়া ও জরিমানার বিবরণ</small></div>
-  <div class="feature"><div class="ico">📊</div><b>রিপোর্ট</b><small>মাসিক হিসাব ও সারসংক্ষেপ</small></div>
-  <div class="feature"><div class="ico">⚙</div><b>সেটিংস</b><small>ভাষা, থিম ও নোটিফিকেশন</small></div>
+  <div class="feature"><div class="ico">👤</div><b>My Profile</b><small>Personal information and profile updates</small></div>
+  <div class="feature"><div class="ico">৳</div><b>My Accounts</b><small>Deposits, outstanding dues and fines</small></div>
+  <div class="feature"><div class="ico">📊</div><b>Reports</b><small>Monthly statements and summaries</small></div>
+  <div class="feature"><div class="ico">⚙</div><b>Settings</b><small>Language, theme and notifications</small></div>
  </div>
- <div class="notice" id="roleNotice">এই নতুন সংস্করণের প্রাথমিক ড্যাশবোর্ড। আর্থিক তথ্য ও সদস্য ব্যবস্থাপনা চালুর আগে প্রতিটি টেবিলের নিরাপত্তা নীতি ও হিসাবের নিয়ম পরীক্ষা করা হবে।</div>
- <button id="logoutButton" class="btn logout" style="width:100%;margin-top:16px">লগআউট</button>
+ 
+ <button id="logoutButton" class="btn logout" style="width:100%;margin-top:16px">Sign Out</button>
 </section>
-<section id="notReady" class="card hidden"><div class="title">সংযোগ প্রস্তুত নয়</div><p class="sub" id="notReadyText"></p></section>
+<section id="notReady" class="card hidden"><div class="title">Connection Unavailable</div><p class="sub" id="notReadyText"></p></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
@@ -73,28 +73,28 @@ function showError(message){$('loginError').textContent=message;$('loginError').
 function showLogin(){ $('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden'); }
 function showDashboard(profile){
  $('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
- const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
+ const name=profile.full_name||profile.user?.email||'User';
  const role=(profile.role||'member').toLowerCase();
- $('welcomeName').textContent='স্বাগতম, '+name;
- $('welcomeRole').textContent=role==='treasurer'?'Treasurer Dashboard · পূর্ণ ব্যবস্থাপনা অ্যাকাউন্ট':'Member Dashboard · সদস্য অ্যাকাউন্ট';
+ $('welcomeName').textContent=name;
+ $('welcomeRole').textContent=role==='treasurer'?'Treasurer Account':'Member Account';
  $('profileName').textContent=name;$('profileRole').textContent=role==='treasurer'?'TREASURER':'MEMBER';
  $('welcomeRole').textContent=role==='treasurer'?'Treasurer':'Member';
 }
 async function loadCurrent(){
- if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase configuration পাওয়া যায়নি';$('notReadyText').textContent=window.FourteenBackend?.error||'Backend script লোড হয়নি।';$('notReady').classList.remove('hidden');return}
- $('connectionStatus').textContent='Supabase সংযুক্ত';
+ if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase configuration not found';$('notReadyText').textContent=window.FourteenBackend?.error||'Backend script could not be loaded.';$('notReady').classList.remove('hidden');return}
+ $('connectionStatus').textContent='Connected to Supabase';
  try{const session=await FourteenBackend.getSession();if(!session)return;
- const result=await FourteenBackend.getMyProfile();if(result?.profile)showDashboard({...result.profile,user:result.user});else showError('এই অ্যাকাউন্টের user_profiles রেকর্ড পাওয়া যায়নি।');
- }catch(e){console.error(e);showError('অ্যাকাউন্টের তথ্য আনা যায়নি: '+e.message)}
+ const result=await FourteenBackend.getMyProfile();if(result?.profile)showDashboard({...result.profile,user:result.user});else showError('No user profile was found for this account.');
+ }catch(e){console.error(e);showError('Could not load account information: '+e.message)}
 }
 $('loginForm').addEventListener('submit',async e=>{
- e.preventDefault();$('loginError').classList.remove('show');$('loginButton').disabled=true;$('loginButton').textContent='যাচাই হচ্ছে…';
- try{if(!window.FourteenBackend?.ready)throw new Error('Supabase সংযোগ প্রস্তুত নয়।');
+ e.preventDefault();$('loginError').classList.remove('show');$('loginButton').disabled=true;$('loginButton').textContent='Signing in…';
+ try{if(!window.FourteenBackend?.ready)throw new Error('Supabase connection is not ready.');
  await FourteenBackend.signIn($('email').value.trim(),$('password').value);
- const result=await FourteenBackend.getMyProfile();if(!result?.profile)throw new Error('user_profiles-এ এই ব্যবহারকারীর প্রোফাইল পাওয়া যায়নি।');
+ const result=await FourteenBackend.getMyProfile();if(!result?.profile)throw new Error('No user profile was found for this account.');
  showDashboard({...result.profile,user:result.user});$('password').value='';
- }catch(err){showError(err.message||'লগইন করা যায়নি। ইমেইল ও পাসওয়ার্ড যাচাই করো।')}
- finally{$('loginButton').disabled=false;$('loginButton').textContent='লগইন করুন'}
+ }catch(err){showError(err.message||'Sign-in failed. Check your email and password.')}
+ finally{$('loginButton').disabled=false;$('loginButton').textContent='Sign In'}
 });
 $('logoutButton').addEventListener('click',async()=>{try{await FourteenBackend.signOut();showLogin()}catch(e){alert('লগআউট করা যায়নি: '+e.message)}});
 loadCurrent();
