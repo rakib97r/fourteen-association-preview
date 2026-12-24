@@ -157,14 +157,32 @@ function safeText(v){
 function showMemberDetail(m){
  const d=$('memberDetail');d.classList.remove('hidden');
  const profile=profilePayload(m);
+ const email=String(profile.email||m.email||'');
  const core=[
- ['সদস্য আইডি',m.member_id||m.legacy_id||'—'],['নাম',m.full_name||'—'],['পিতার নাম',m.father_name||'—'],['মাতার নাম',m.mother_name||'—'],['মোবাইল',m.phone||'—'],['ঠিকানা',m.address||'—'],['যোগদানের তারিখ',m.join_date||'—'],['বর্তমান শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)],['অবস্থা',m.status==='active'?'সক্রিয়':'নিষ্ক্রিয়'],['জরিমানা স্থগিত',m.fine_paused?'হ্যাঁ':'না']
+ ['সদস্য আইডি',m.member_id||m.legacy_id||'—'],['নাম',m.full_name||'—'],['পিতার নাম',m.father_name||'—'],['মাতার নাম',m.mother_name||'—'],['মোবাইল',m.phone||'—'],['ইমেইল',email||'সেট করা হয়নি'],['ঠিকানা',m.address||'—'],['যোগদানের তারিখ',m.join_date||'—'],['বর্তমান শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)],['অবস্থা',m.status==='active'?'সক্রিয়':'নিষ্ক্রিয়'],['জরিমানা স্থগিত',m.fine_paused?'হ্যাঁ':'না']
  ];
- const known=new Set(['father','mother','phone','address','joinDate','join_date','notes','documents']);
+ const known=new Set(['father','mother','phone','address','joinDate','join_date','notes','documents','email']);
  const extra=Object.entries(profile).filter(([k])=>!known.has(k));
  const esc=v=>String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
  const cells=core.concat(extra.map(([k,v])=>[k,safeText(v)])).map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('');
- d.innerHTML='<div class="section">সদস্যের বিস্তারিত</div><div class="detail-grid">'+cells+'</div><button class="btn soft" id="hideMemberDetail" type="button">বিস্তারিত বন্ধ</button>';
+ d.innerHTML='<div class="section">সদস্যের বিস্তারিত</div><div class="detail-grid">'+cells+'</div><label for="memberEmailInput">সদস্যের ইমেইল</label><input id="memberEmailInput" type="email" autocomplete="off" placeholder="member@example.com" value="'+esc(email)+'"><button class="btn primary" id="saveMemberEmail" type="button">ইমেইল সংরক্ষণ</button><div id="memberEmailStatus" class="notice">সদস্যের লগইন ইমেইল এখানে সেট করো।</div><button class="btn soft" id="hideMemberDetail" type="button">বিস্তারিত বন্ধ</button>';
+ $('saveMemberEmail').addEventListener('click',async()=>{
+  const btn=$('saveMemberEmail'),status=$('memberEmailStatus'),value=$('memberEmailInput').value.trim();
+  if(value&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)){status.textContent='সঠিক ইমেইল ঠিকানা লিখো।';return;}
+  btn.disabled=true;btn.textContent='সংরক্ষণ হচ্ছে…';
+  try{
+   let raw=m.legacy_payload||{};
+   if(typeof raw==='string'){try{raw=JSON.parse(raw)}catch{raw={}}}
+   raw=raw&&typeof raw==='object'?{...raw}:{};
+   if(raw.profile&&typeof raw.profile==='object')raw.profile={...raw.profile,email:value};
+   else raw.email=value;
+   const {error}=await FourteenBackend.client.from('members').update({legacy_payload:raw}).eq('id',m.id);
+   if(error)throw error;
+   m.legacy_payload=raw;
+   status.textContent=value?'ইমেইল সংরক্ষণ হয়েছে।':'ইমেইল মুছে ফেলা হয়েছে।';
+  }catch(err){status.textContent='সংরক্ষণ হয়নি: '+(err.message||'ডেটাবেস ত্রুটি');}
+  finally{btn.disabled=false;btn.textContent='ইমেইল সংরক্ষণ';}
+ });
  $('hideMemberDetail').addEventListener('click',()=>d.classList.add('hidden'));
 }
 function renderMembers(){
@@ -177,7 +195,7 @@ async function loadMembers(){
  $('membersStatus').textContent='সদস্য তালিকা লোড হচ্ছে…';
  $('membersList').innerHTML='';$('memberDetail').classList.add('hidden');
  try{
-  const {data,error}=await FourteenBackend.client.from('members').select('id,legacy_id,member_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,fine_paused').order('member_id',{ascending:true});
+  const {data,error}=await FourteenBackend.client.from('members').select('id,legacy_id,member_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,fine_paused,legacy_payload').order('member_id',{ascending:true});
   if(error)throw error;
   cachedMembers=(data||[]).sort((a,b)=>{
    const x=String(a.member_id??a.legacy_id??'').trim(),y=String(b.member_id??b.legacy_id??'').trim();
