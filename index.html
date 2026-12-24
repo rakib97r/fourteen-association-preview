@@ -50,12 +50,13 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
  <div class="notice">নিরাপত্তা: এই অ্যাপে কোনো গোপন বা service_role key ব্যবহার করা হয় না। লগইন তথ্য Supabase Authentication দ্বারা যাচাই করা হয়।</div>
 </section>
 <section id="dashboardView" class="hidden">
+ <div id="dashboardHome">
  <div class="hero"><h2 id="welcomeName">Member Name</h2><p id="welcomeRole">Member</p></div>
  <div class="section" id="menuTitle">ড্যাশবোর্ড</div>
  <div class="grid" id="dashboardMenu"></div>
 
  <section id="membersPanel" class="card module-panel hidden">
-  <div class="module-head"><div><div class="eyebrow">MEMBER MANAGEMENT</div><div class="title">সদস্য ব্যবস্থাপনা</div></div><button class="btn soft" id="closeMembers" type="button">বন্ধ</button></div>
+  <div class="module-head"><div><div class="eyebrow">MEMBER MANAGEMENT</div><div class="title">সদস্য ব্যবস্থাপনা</div></div><button class="btn soft" id="closeMembers" type="button">← ফিরে যাও</button></div>
   <p class="sub">অ্যাসোসিয়েশনের সদস্য তালিকা ও সংরক্ষিত তথ্য।</p>
   <input id="memberSearch" class="module-search" type="search" placeholder="নাম, সদস্য আইডি বা ফোন দিয়ে খুঁজুন">
   <div id="membersStatus" class="notice">সদস্য তালিকা লোড হচ্ছে…</div>
@@ -63,7 +64,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
   <div id="memberDetail" class="hidden"></div>
  </section>
  <section id="backupPanel" class="card import-panel hidden">
-  <div class="eyebrow">DATA BACKUP</div><div class="title">ডেটা ইমপোর্ট</div>
+  <div class="module-head"><div><div class="eyebrow">DATA BACKUP</div><div class="title">ডেটা ইমপোর্ট</div></div><button class="btn soft" id="closeBackup" type="button">← ফিরে যাও</button></div>
   <p class="sub">পুরোনো Fourteen Association অ্যাপ থেকে ডাউনলোড করা JSON ব্যাকআপ নির্বাচন করো। প্রথমে যাচাই ও প্রিভিউ দেখানো হবে।</p>
   <div class="upload-zone"><div style="font-size:28px">🗄️</div><b>ব্যাকআপ ফাইল নির্বাচন</b><p class="sub" style="margin:6px 0 0">শুধু .json ফাইল</p><input id="backupFile" type="file" accept=".json,application/json"></div>
   <div id="backupError" class="error" role="alert"></div>
@@ -73,6 +74,10 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 
  
  <button id="logoutButton" class="btn logout" style="width:100%;margin-top:16px">লগআউট</button>
+ </div>
+ <section id="featurePage" class="hidden">
+  <div id="featureContent"></div>
+ </section>
 </section>
 <section id="notReady" class="card hidden"><div class="title">সংযোগ পাওয়া যাচ্ছে না</div><p class="sub" id="notReadyText"></p></section>
 </main>
@@ -168,19 +173,41 @@ async function loadMembers(){
 let pendingLegacyBackup=null;
 function backupError(msg){const el=$('backupError');el.textContent=msg;el.classList.add('show')}
 function hideBackup(){ $('backupPanel').classList.add('hidden');$('backupFile').value='';$('backupPreview').classList.add('hidden');$('backupError').classList.remove('show');pendingLegacyBackup=null; }
+function enterFeature(title){
+ $('dashboardHome').classList.add('hidden');
+ $('featurePage').classList.remove('hidden');
+ $('featureContent').innerHTML='';
+ const panel=title==='সদস্য ব্যবস্থাপনা'?'membersPanel':title==='ডেটা ব্যাকআপ'?'backupPanel':null;
+ if(panel){
+  $(panel).classList.remove('hidden');
+  $('featureContent').appendChild($(panel));
+  if(panel==='membersPanel')loadMembers();
+ }else{
+  const section=document.createElement('section');
+  section.className='card module-panel';
+  const heading=document.createElement('div');heading.className='module-head';
+  const titleBox=document.createElement('div');titleBox.innerHTML='<div class="eyebrow">FOURTEEN ASSOCIATION</div>';
+  const h=document.createElement('div');h.className='title';h.textContent=title;titleBox.appendChild(h);
+  const back=document.createElement('button');back.className='btn soft';back.type='button';back.textContent='← ফিরে যাও';back.addEventListener('click',exitFeature);
+  heading.append(titleBox,back);section.appendChild(heading);
+  const msg=document.createElement('p');msg.className='sub';msg.textContent='এই ফিচারটির কাজ এখনো সম্পন্ন হয়নি। প্রস্তুত হলে এখানেই প্রয়োজনীয় তথ্য ও কার্যক্রম দেখা যাবে।';
+  section.appendChild(msg);$('featureContent').appendChild(section);
+ }
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function exitFeature(){
+ $('membersPanel').classList.add('hidden');$('backupPanel').classList.add('hidden');
+ $('featurePage').classList.add('hidden');$('dashboardHome').classList.remove('hidden');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
 $('dashboardMenu').addEventListener('click',e=>{
  const card=e.target.closest('[data-feature]');
  if(!card)return;
- if(card.dataset.feature==='সদস্য ব্যবস্থাপনা'){
-  $('membersPanel').classList.remove('hidden');$('backupPanel').classList.add('hidden');loadMembers();$('membersPanel').scrollIntoView({behavior:'smooth',block:'start'});return;
- }
- if(card.dataset.feature==='ডেটা ব্যাকআপ'){
-  $('backupPanel').classList.remove('hidden');
-  $('backupPanel').scrollIntoView({behavior:'smooth',block:'start'});
- }
+ enterFeature(card.dataset.feature);
 });
 $('cancelBackup').addEventListener('click',hideBackup);
-$('closeMembers').addEventListener('click',()=>$('membersPanel').classList.add('hidden'));
+$('closeMembers').addEventListener('click',exitFeature);
+$('closeBackup').addEventListener('click',exitFeature);
 $('memberSearch').addEventListener('input',renderMembers);
 $('backupFile').addEventListener('change',async e=>{
  $('backupError').classList.remove('show');$('backupPreview').classList.add('hidden');pendingLegacyBackup=null;
