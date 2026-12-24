@@ -29,6 +29,9 @@ label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}input,selec
 body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b4033;--pale:#213b2b}body.dark input,body.dark select{background:#111c15;color:#e7efe9;border-color:#354b3c}body.dark .feature{background:#19261e;border-color:#2b4033}body.dark .notice{background:#1e3426;border-color:#2b4935;color:#c4d8ca}
 
 .import-panel{margin-top:14px}.upload-zone{border:2px dashed #b8d8c2;border-radius:16px;padding:20px;text-align:center;background:#f7fcf8}.upload-zone input{margin-top:12px}.preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.preview-stat{padding:12px;background:var(--pale);border-radius:12px}.preview-stat strong{display:block;font-size:20px;color:var(--g)}.preview-stat span{font-size:11px;color:var(--muted)}.import-actions{display:flex;gap:9px;margin-top:14px}.import-actions button{flex:1}.feature[data-feature="ডেটা ব্যাকআপ"]{cursor:pointer}.feature:active{transform:scale(.99)}
+
+/* Member management */
+.feature{cursor:pointer}.module-panel{margin-top:14px}.module-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.module-search{margin:12px 0}.member-list{display:grid;gap:9px;margin-top:12px}.member-item{border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;color:var(--ink)}.member-item b{display:block;font-size:13px}.member-item small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.member-amount{font-weight:800;color:var(--g);font-size:13px;white-space:nowrap}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.detail-cell{background:var(--pale);padding:11px;border-radius:11px;min-width:0}.detail-cell small{display:block;color:var(--muted);font-size:10px}.detail-cell b{display:block;font-size:12px;margin-top:4px;overflow-wrap:anywhere}.module-empty{padding:18px;text-align:center;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -50,6 +53,15 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
  <div class="hero"><h2 id="welcomeName">Member Name</h2><p id="welcomeRole">Member</p></div>
  <div class="section" id="menuTitle">ড্যাশবোর্ড</div>
  <div class="grid" id="dashboardMenu"></div>
+
+ <section id="membersPanel" class="card module-panel hidden">
+  <div class="module-head"><div><div class="eyebrow">MEMBER MANAGEMENT</div><div class="title">সদস্য ব্যবস্থাপনা</div></div><button class="btn soft" id="closeMembers" type="button">বন্ধ</button></div>
+  <p class="sub">অ্যাসোসিয়েশনের সদস্য তালিকা ও সংরক্ষিত তথ্য।</p>
+  <input id="memberSearch" class="module-search" type="search" placeholder="নাম, সদস্য আইডি বা ফোন দিয়ে খুঁজুন">
+  <div id="membersStatus" class="notice">সদস্য তালিকা লোড হচ্ছে…</div>
+  <div id="membersList" class="member-list"></div>
+  <div id="memberDetail" class="hidden"></div>
+ </section>
  <section id="backupPanel" class="card import-panel hidden">
   <div class="eyebrow">DATA BACKUP</div><div class="title">ডেটা ইমপোর্ট</div>
   <p class="sub">পুরোনো Fourteen Association অ্যাপ থেকে ডাউনলোড করা JSON ব্যাকআপ নির্বাচন করো। প্রথমে যাচাই ও প্রিভিউ দেখানো হবে।</p>
@@ -123,18 +135,53 @@ $('loginForm').addEventListener('submit',async e=>{
  finally{$('loginButton').disabled=false;$('loginButton').textContent='লগইন'}
 });
 
+
+let cachedMembers=[];
+const moneyBDT=n=>'৳'+Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
+function showMemberDetail(m){
+ const d=$('memberDetail');d.classList.remove('hidden');
+ d.innerHTML='<div class="section">সদস্যের বিস্তারিত</div><div class="detail-grid">'+[
+ ['সদস্য আইডি',m.member_id||m.legacy_id||'—'],['নাম',m.full_name||'—'],['পিতার নাম',m.father_name||'—'],['মাতার নাম',m.mother_name||'—'],['মোবাইল',m.phone||'—'],['ঠিকানা',m.address||'—'],['যোগদানের তারিখ',m.join_date||'—'],['বর্তমান শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)],['অবস্থা',m.status==='active'?'সক্রিয়':'নিষ্ক্রিয়'],['জরিমানা স্থগিত',m.fine_paused?'হ্যাঁ':'না']
+ ].map(([k,v])=>'<div class="detail-cell"><small>'+k+'</small><b>'+String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</b></div>').join('')+'</div><button class="btn soft" id="hideMemberDetail" type="button">বিস্তারিত বন্ধ</button>';
+ $('hideMemberDetail').addEventListener('click',()=>d.classList.add('hidden'));
+}
+function renderMembers(){
+ const q=$('memberSearch').value.trim().toLocaleLowerCase();
+ const rows=cachedMembers.filter(m=>[m.full_name,m.member_id,m.legacy_id,m.phone].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
+ $('membersList').innerHTML=rows.length?rows.map((m,i)=>'<button class="member-item" type="button" data-member-index="'+i+'"><span><b>'+String(m.full_name||'নাম নেই').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</b><small>ID: '+(m.member_id||m.legacy_id||'—')+' · '+(m.phone||'ফোন নেই')+'</small></span><span class="member-amount">'+moneyBDT(m.legacy_current_share_amount)+'</span></button>').join(''):'<div class="module-empty">কোনো সদস্য পাওয়া যায়নি।</div>';
+ $('membersList').querySelectorAll('[data-member-index]').forEach((el,i)=>el.addEventListener('click',()=>showMemberDetail(rows[i])));
+}
+async function loadMembers(){
+ $('membersStatus').textContent='সদস্য তালিকা লোড হচ্ছে…';
+ $('membersList').innerHTML='';$('memberDetail').classList.add('hidden');
+ try{
+  const {data,error}=await FourteenBackend.client.from('members').select('id,legacy_id,member_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,fine_paused').order('full_name',{ascending:true});
+  if(error)throw error;
+  cachedMembers=data||[];
+  $('membersStatus').textContent='মোট '+cachedMembers.length.toLocaleString('bn-BD')+' জন সদস্য';
+  renderMembers();
+ }catch(err){
+  $('membersStatus').textContent='সদস্য তালিকা আনা যায়নি: '+(err.message||'ডেটাবেস ত্রুটি')+'। ডেটাবেস অনুমতি ও টেবিলের কলাম যাচাই প্রয়োজন।';
+ }
+}
+
 let pendingLegacyBackup=null;
 function backupError(msg){const el=$('backupError');el.textContent=msg;el.classList.add('show')}
 function hideBackup(){ $('backupPanel').classList.add('hidden');$('backupFile').value='';$('backupPreview').classList.add('hidden');$('backupError').classList.remove('show');pendingLegacyBackup=null; }
 $('dashboardMenu').addEventListener('click',e=>{
  const card=e.target.closest('[data-feature]');
  if(!card)return;
+ if(card.dataset.feature==='সদস্য ব্যবস্থাপনা'){
+  $('membersPanel').classList.remove('hidden');$('backupPanel').classList.add('hidden');loadMembers();$('membersPanel').scrollIntoView({behavior:'smooth',block:'start'});return;
+ }
  if(card.dataset.feature==='ডেটা ব্যাকআপ'){
   $('backupPanel').classList.remove('hidden');
   $('backupPanel').scrollIntoView({behavior:'smooth',block:'start'});
  }
 });
 $('cancelBackup').addEventListener('click',hideBackup);
+$('closeMembers').addEventListener('click',()=>$('membersPanel').classList.add('hidden'));
+$('memberSearch').addEventListener('input',renderMembers);
 $('backupFile').addEventListener('change',async e=>{
  $('backupError').classList.remove('show');$('backupPreview').classList.add('hidden');pendingLegacyBackup=null;
  const file=e.target.files?.[0];if(!file)return;
