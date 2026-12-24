@@ -8,20 +8,20 @@ ALTER TABLE public.members
   ADD COLUMN IF NOT EXISTS fine_paused BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE UNIQUE INDEX IF NOT EXISTS members_legacy_id_uidx
-  ON public.members(legacy_id) WHERE legacy_id IS NOT NULL;
+  ON public.members(legacy_id);
 
 ALTER TABLE public.payments
   ADD COLUMN IF NOT EXISTS legacy_id BIGINT,
   ADD COLUMN IF NOT EXISTS cancelled BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE UNIQUE INDEX IF NOT EXISTS payments_legacy_id_uidx
-  ON public.payments(legacy_id) WHERE legacy_id IS NOT NULL;
+  ON public.payments(legacy_id);
 
 ALTER TABLE public.share_history
   ADD COLUMN IF NOT EXISTS legacy_event_key TEXT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS share_history_legacy_event_key_uidx
-  ON public.share_history(legacy_event_key) WHERE legacy_event_key IS NOT NULL;
+  ON public.share_history(legacy_event_key);
 
 CREATE TABLE IF NOT EXISTS public.legacy_backup_imports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
