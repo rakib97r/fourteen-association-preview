@@ -96,7 +96,7 @@ $('loginForm').addEventListener('submit',async e=>{
  }catch(err){showError(err.message||'Sign-in failed. Check your email and password.')}
  finally{$('loginButton').disabled=false;$('loginButton').textContent='Sign In'}
 });
-$('logoutButton').addEventListener('click',async()=>{try{await FourteenBackend.signOut();showLogin()}catch(e){alert('লগআউট করা যায়নি: '+e.message)}});
+$('logoutButton').addEventListener('click',async()=>{try{await FourteenBackend.signOut();showLogin()}catch(e){alert('Sign-out failed: '+e.message)}});
 loadCurrent();
 </script>
 </body></html>
