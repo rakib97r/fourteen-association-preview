@@ -27,6 +27,8 @@ label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}input,selec
 .hidden{display:none!important}.userline{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:390px){.wrap{padding:16px 12px}.card{padding:16px}.grid{gap:9px}.feature{padding:12px;min-height:105px}.top{padding:20px 16px 24px}}
 body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b4033;--pale:#213b2b}body.dark input,body.dark select{background:#111c15;color:#e7efe9;border-color:#354b3c}body.dark .feature{background:#19261e;border-color:#2b4033}body.dark .notice{background:#1e3426;border-color:#2b4935;color:#c4d8ca}
+
+.import-panel{margin-top:14px}.upload-zone{border:2px dashed #b8d8c2;border-radius:16px;padding:20px;text-align:center;background:#f7fcf8}.upload-zone input{margin-top:12px}.preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.preview-stat{padding:12px;background:var(--pale);border-radius:12px}.preview-stat strong{display:block;font-size:20px;color:var(--g)}.preview-stat span{font-size:11px;color:var(--muted)}.import-actions{display:flex;gap:9px;margin-top:14px}.import-actions button{flex:1}.feature[data-feature="ডেটা ব্যাকআপ"]{cursor:pointer}.feature:active{transform:scale(.99)}
 </style>
 </head>
 <body>
@@ -48,6 +50,15 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
  <div class="hero"><h2 id="welcomeName">Member Name</h2><p id="welcomeRole">Member</p></div>
  <div class="section" id="menuTitle">ড্যাশবোর্ড</div>
  <div class="grid" id="dashboardMenu"></div>
+ <section id="backupPanel" class="card import-panel hidden">
+  <div class="eyebrow">DATA BACKUP</div><div class="title">ডেটা ইমপোর্ট</div>
+  <p class="sub">পুরোনো Fourteen Association অ্যাপ থেকে ডাউনলোড করা JSON ব্যাকআপ নির্বাচন করো। প্রথমে যাচাই ও প্রিভিউ দেখানো হবে।</p>
+  <div class="upload-zone"><div style="font-size:28px">🗄️</div><b>ব্যাকআপ ফাইল নির্বাচন</b><p class="sub" style="margin:6px 0 0">শুধু .json ফাইল</p><input id="backupFile" type="file" accept=".json,application/json"></div>
+  <div id="backupError" class="error" role="alert"></div>
+  <div id="backupPreview" class="hidden"><div class="section">ইমপোর্ট প্রিভিউ</div><div class="preview-grid" id="backupStats"></div><div class="notice" id="backupNotes"></div><div class="import-actions"><button class="btn soft" id="cancelBackup" type="button">বাতিল</button><button class="btn primary" id="runImport" type="button" style="margin:0">ইমপোর্ট করুন</button></div></div>
+  <p class="notice">নিরাপত্তা: ইমপোর্ট কেবল Treasurer করতে পারবেন। একই সদস্য বা পেমেন্টের পুরোনো ID থাকলে দ্বিতীয়বার ডুপ্লিকেট হবে না। ব্যাকআপের সম্পূর্ণ মূল কপি সংরক্ষিত থাকবে।</p>
+ </section>
+
  
  <button id="logoutButton" class="btn logout" style="width:100%;margin-top:16px">লগআউট</button>
 </section>
@@ -93,7 +104,7 @@ function showDashboard(profile){
  ];
  const items=role==='treasurer'?treasurerItems:memberItems;
  $('menuTitle').textContent=role==='treasurer'?'ম্যানেজমেন্ট ড্যাশবোর্ড':'সদস্য ড্যাশবোর্ড';
- $('dashboardMenu').innerHTML=items.map(([icon,title])=>'<div class="feature"><div class="ico">'+icon+'</div><b>'+title+'</b></div>').join('');
+ $('dashboardMenu').innerHTML=items.map(([icon,title])=>'<div class="feature" data-feature="'+title+'"><div class="ico">'+icon+'</div><b>'+title+'</b></div>').join('');
 }
 async function loadCurrent(){
  if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase কনফিগারেশন পাওয়া যায়নি';$('notReadyText').textContent=window.FourteenBackend?.error||'ব্যাকএন্ড স্ক্রিপ্ট চালু করা যায়নি।';$('notReady').classList.remove('hidden');return}
@@ -111,6 +122,56 @@ $('loginForm').addEventListener('submit',async e=>{
  }catch(err){showError(err.message||'লগইন করা যায়নি। ইমেইল ও পাসওয়ার্ড যাচাই করুন।')}
  finally{$('loginButton').disabled=false;$('loginButton').textContent='লগইন'}
 });
+
+let pendingLegacyBackup=null;
+function backupError(msg){const el=$('backupError');el.textContent=msg;el.classList.add('show')}
+function hideBackup(){ $('backupPanel').classList.add('hidden');$('backupFile').value='';$('backupPreview').classList.add('hidden');$('backupError').classList.remove('show');pendingLegacyBackup=null; }
+$('dashboardMenu').addEventListener('click',e=>{
+ const card=e.target.closest('[data-feature]');
+ if(!card)return;
+ if(card.dataset.feature==='ডেটা ব্যাকআপ'){
+  $('backupPanel').classList.remove('hidden');
+  $('backupPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ }
+});
+$('cancelBackup').addEventListener('click',hideBackup);
+$('backupFile').addEventListener('change',async e=>{
+ $('backupError').classList.remove('show');$('backupPreview').classList.add('hidden');pendingLegacyBackup=null;
+ const file=e.target.files?.[0];if(!file)return;
+ if(file.size>15*1024*1024){backupError('ফাইলটি ১৫ MB-এর বেশি। ছোট বা মূল JSON ব্যাকআপ ব্যবহার করো।');return}
+ try{
+  const raw=await file.text();const parsed=JSON.parse(raw);
+  if(parsed.app!=='Fourteen Association'||!parsed.data||!Array.isArray(parsed.data.members))throw new Error('এটি Fourteen Association-এর সঠিক JSON ব্যাকআপ নয়।');
+  if(![1,2].includes(Number(parsed.version)))throw new Error('এই ব্যাকআপ ভার্সন সমর্থিত নয়।');
+  const d=parsed.data,arr=k=>Array.isArray(d[k])?d[k]:[];
+  const payments=arr('payments'),activePayments=payments.filter(x=>x&&x.cancelled!==true);
+  const cancelled=payments.length-activePayments.length;
+  const names=['fines','shareHistory','share_history','fundTransactions','fund_transactions','investments','profitLoss','profit_loss','nominees','auditLogs','expenses','income'];
+  const extras=names.reduce((n,k)=>n+arr(k).length,0);
+  const invalid=d.members.filter(m=>!m||!Number.isInteger(Number(m.id))||!String(m.name||'').trim()||!Number.isFinite(Number(m.share))||Number(m.share)<0);
+  const badPayments=payments.filter(p=>!p||!Number.isInteger(Number(p.memberId))||!d.members.some(m=>Number(m.id)===Number(p.memberId))||!Number.isFinite(Number(p.amount))||Number(p.amount)<0||!p.date);
+  if(invalid.length)throw new Error(invalid.length+'টি সদস্য রেকর্ডে ID/নাম/শেয়ারের সমস্যা আছে।');
+  if(badPayments.length)throw new Error(badPayments.length+'টি পেমেন্ট রেকর্ডে সদস্য ID/পরিমাণ/তারিখের সমস্যা আছে।');
+  pendingLegacyBackup=parsed;
+  const stats=[['সদস্য',d.members.length],['মোট পেমেন্ট',payments.length],['কার্যকর পেমেন্ট',activePayments.length],['বাতিল পেমেন্ট',cancelled],['অন্য হিসাবের রেকর্ড',extras],['ব্যাকআপ ভার্সন',parsed.version]];
+  $('backupStats').innerHTML=stats.map(([k,v])=>'<div class="preview-stat"><strong>'+Number(v).toLocaleString('bn-BD')+'</strong><span>'+k+'</span></div>').join('');
+  $('backupNotes').textContent='ফাইল: '+file.name+' • তৈরি: '+(parsed.exportedAt||'তথ্য নেই')+'. সম্পূর্ণ JSON মূল কপি হিসেবে সংরক্ষণ করা হবে। বর্তমানে সদস্য, পেমেন্ট ও শেয়ার পরিবর্তনের ইতিহাসের কাঠামোগত যাচাই করা হয়েছে।';
+  $('backupPreview').classList.remove('hidden');
+ }catch(err){backupError(err.message||'ফাইলটি পড়া যায়নি।')}
+});
+$('runImport').addEventListener('click',async()=>{
+ if(!pendingLegacyBackup)return;
+ const btn=$('runImport');btn.disabled=true;btn.textContent='ইমপোর্ট হচ্ছে…';
+ try{
+  const result=await FourteenBackend.client.rpc('import_legacy_backup',{p_backup:pendingLegacyBackup});
+  if(result.error)throw result.error;
+  const data=Array.isArray(result.data)?result.data[0]:result.data;
+  alert('ইমপোর্ট সম্পন্ন।\nসদস্য: '+(data?.members_imported??'—')+'\nপেমেন্ট: '+(data?.payments_imported??'—')+'\nশেয়ার ইতিহাস: '+(data?.share_history_imported??'—'));
+  hideBackup();
+ }catch(err){backupError('ইমপোর্ট সম্পন্ন হয়নি: '+(err.message||'সার্ভার ত্রুটি')+'. ডেটা পুনরায় চেষ্টা করার আগে ত্রুটিটি যাচাই করো।')}
+ finally{btn.disabled=false;btn.textContent='ইমপোর্ট করুন'}
+});
+
 $('logoutButton').addEventListener('click',async()=>{try{await FourteenBackend.signOut();showLogin()}catch(e){alert('লগআউট করা যায়নি: '+e.message)}});
 loadCurrent();
 </script>
