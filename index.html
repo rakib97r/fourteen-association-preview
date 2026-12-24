@@ -159,7 +159,12 @@ function showMemberDetail(m){
  const profile=profilePayload(m);
  const core=[
  ['সদস্য আইডি',m.member_id||m.legacy_id||'—'],['নাম',m.full_name||'—'],['পিতার নাম',m.father_name||'—'],['মাতার নাম',m.mother_name||'—'],['মোবাইল',m.phone||'—'],['ঠিকানা',m.address||'—'],['যোগদানের তারিখ',m.join_date||'—'],['বর্তমান শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)],['অবস্থা',m.status==='active'?'সক্রিয়':'নিষ্ক্রিয়'],['জরিমানা স্থগিত',m.fine_paused?'হ্যাঁ':'না']
- ].map(([k,v])=>'<div class="detail-cell"><small>'+k+'</small><b>'+String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</b></div>').join('')+'</div><button class="btn soft" id="hideMemberDetail" type="button">বিস্তারিত বন্ধ</button>';
+ ];
+ const known=new Set(['father','mother','phone','address','joinDate','join_date','notes','documents']);
+ const extra=Object.entries(profile).filter(([k])=>!known.has(k));
+ const esc=v=>String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ const cells=core.concat(extra.map(([k,v])=>[k,safeText(v)])).map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('');
+ d.innerHTML='<div class="section">সদস্যের বিস্তারিত</div><div class="detail-grid">'+cells+'</div><button class="btn soft" id="hideMemberDetail" type="button">বিস্তারিত বন্ধ</button>';
  $('hideMemberDetail').addEventListener('click',()=>d.classList.add('hidden'));
 }
 function renderMembers(){
