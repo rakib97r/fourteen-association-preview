@@ -180,6 +180,9 @@ function safeText(v){
 }
 function showMemberDetail(m){
  const d=$('memberDetail');d.classList.remove('hidden');
+ $('membersPanel').classList.add('hidden');
+ d.classList.add('card','module-panel');
+ $('featureContent').appendChild(d);
  const profile=profilePayload(m);
  const email=String(profile.email||m.email||'');
  const esc=v=>String(v??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -227,7 +230,7 @@ function showMemberDetail(m){
   }catch(err){status.textContent='সংরক্ষণ হয়নি: '+(err.message||'ডেটাবেস ত্রুটি');}
   finally{btn.disabled=false;btn.textContent='পরিবর্তন সংরক্ষণ';}
  });
- $('hideMemberDetail').addEventListener('click',()=>d.classList.add('hidden'));
+ $('hideMemberDetail').addEventListener('click',()=>{d.classList.add('hidden');$('membersPanel').appendChild(d);$('membersPanel').classList.remove('hidden');window.scrollTo(0,0);});
 }
 function renderMembers(){
  const q=$('memberSearch').value.trim().toLocaleLowerCase();
@@ -283,6 +286,8 @@ function enterFeature(title){
 }
 function exitFeature(fromPop=false){
  if(!fromPop&&history.state?.fourteenFeature){history.back();return;}
+ const detail=$('memberDetail');
+ if(detail&&detail.parentElement===$('featureContent')){$('membersPanel').appendChild(detail);detail.classList.add('hidden');}
  $('membersPanel').classList.add('hidden');$('backupPanel').classList.add('hidden');
  $('featurePage').classList.add('hidden');$('dashboardHome').classList.remove('hidden');
  if(location.hash==='#feature')history.replaceState({},'',location.pathname+location.search);
