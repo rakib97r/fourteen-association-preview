@@ -84,6 +84,18 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 }
 #featureContent{width:100%;max-width:760px;margin:0 auto!important}
 #featureContent>.card,#featureContent>section{margin:0 auto!important;width:100%}
+
+.profile-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;max-width:732px;margin:0 auto 16px}
+.profile-top .title{margin:5px 0}.profile-top .sub{margin:3px 0}
+.profile-section{max-width:732px;margin:13px auto;padding:15px;background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:0 4px 15px #173d2408}
+.profile-section-title{font-size:14px;font-weight:800;color:var(--g);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.profile-field{min-width:0}.profile-field input{padding:11px;font-size:13px}
+.profile-field input[type=file]{padding:9px;font-size:11px}
+.profile-file-state{display:block;color:var(--muted);font-size:10px;margin-top:5px;overflow-wrap:anywhere}
+.profile-hint{font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0 0}
+@media(max-width:520px){.profile-grid{grid-template-columns:1fr}.profile-top{align-items:flex-start}.profile-top .btn{padding:10px;font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -213,56 +225,111 @@ function showMemberDetail(m){
  $('membersPanel').classList.add('hidden');
  d.classList.add('card','module-panel');
  $('featureContent').appendChild(d);
- d.scrollTop=0;
- requestAnimationFrame(()=>{d.scrollTop=0;window.scrollTo(0,0);});
+ d.scrollTop=0;requestAnimationFrame(()=>{d.scrollTop=0;window.scrollTo(0,0);});
  const profile=profilePayload(m);
- const email=String(profile.email||m.email||'');
+ const nominee=profile.nominee&&typeof profile.nominee==='object'?profile.nominee:{};
  const esc=v=>String(v??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ const val=(k, fallback='')=>profile[k]??fallback;
  const fields=[
-  ['full_name','সদস্যের নাম',m.full_name||'','text'],
+  ['full_name','সদস্যের পূর্ণ নাম',m.full_name||'','text'],
   ['father_name','পিতার নাম',m.father_name||'','text'],
   ['mother_name','মাতার নাম',m.mother_name||'','text'],
+  ['date_of_birth','জন্মতারিখ',val('date_of_birth'),'date'],
+  ['occupation','পেশা',val('occupation'),'text'],
+  ['nid_number','জাতীয় পরিচয়পত্র (NID) নম্বর',val('nid_number'),'text'],
   ['phone','মোবাইল নম্বর',m.phone||'','tel'],
-  ['email','ইমেইল',email,'email'],
-  ['address','ঠিকানা',m.address||'','text'],
-  ['join_date','যোগদানের তারিখ',m.join_date||'','date']
+  ['email','ইমেইল',val('email'),'email'],
+  ['address','সম্পূর্ণ ঠিকানা',m.address||'','text'],
+  ['join_date','সদস্য হওয়ার তারিখ',m.join_date||'','date']
  ];
- const inputs=fields.map(([key,label,value,type])=>'<label for="edit_'+key+'">'+label+'</label><input id="edit_'+key+'" type="'+type+'" value="'+esc(value)+'" placeholder="'+label+'">').join('');
- d.innerHTML='<div class="section">সদস্যের প্রোফাইল</div><div class="notice">এখানে তথ্য সংশোধন করে সংরক্ষণ করতে পারবে।</div>'+inputs+
- '<button class="btn primary" id="saveMemberProfile" type="button">পরিবর্তন সংরক্ষণ</button><div id="memberProfileStatus" class="notice">সংশোধিত তথ্য সংরক্ষণ করো।</div><button class="btn soft" id="hideMemberDetail" type="button">বন্ধ করুন</button>';
+ const input=(key,label,value,type='text')=>'<div class="profile-field"><label for="edit_'+key+'">'+label+'</label><input id="edit_'+key+'" type="'+type+'" value="'+esc(value)+'" placeholder="'+label+'"></div>';
+ const fileInput=(key,label,accept,path)=>'<div class="profile-field"><label for="file_'+key+'">'+label+'</label><input id="file_'+key+'" type="file" accept="'+accept+'"><small class="profile-file-state" id="state_'+key+'">'+(path?'আগের ফাইল সংরক্ষিত':'এখনো ফাইল দেওয়া হয়নি')+'</small></div>';
+ const nomineeFields=[
+  ['name','নমিনির নাম',nominee.name||'','text'],
+  ['relationship','সদস্যের সঙ্গে সম্পর্ক',nominee.relationship||'','text'],
+  ['nid_number','নমিনির NID নম্বর',nominee.nid_number||'','text'],
+  ['phone','নমিনির মোবাইল নম্বর',nominee.phone||'','tel'],
+  ['address','নমিনির ঠিকানা',nominee.address||'','text'],
+  ['share_percent','প্রাপ্য অংশ (%)',nominee.share_percent??'','number']
+ ];
+ d.innerHTML=
+ '<div class="profile-top"><div><div class="eyebrow">MEMBER PROFILE</div><div class="title">সদস্যের পূর্ণাঙ্গ প্রোফাইল</div><p class="sub">সদস্যের পরিচয়, যোগাযোগ, নথি ও নমিনির তথ্য</p></div><button class="btn soft" id="hideMemberDetail" type="button">← সদস্য তালিকা</button></div>'+
+ '<div class="profile-section"><div class="profile-section-title">১. ব্যক্তিগত তথ্য</div><div class="profile-grid">'+fields.slice(0,5).map(x=>input(...x)).join('')+'</div></div>'+
+ '<div class="profile-section"><div class="profile-section-title">২. পরিচয় ও যোগাযোগ</div><div class="profile-grid">'+fields.slice(5).map(x=>input(...x)).join('')+'</div></div>'+
+ '<div class="profile-section"><div class="profile-section-title">৩. সদস্যপদ</div><div class="profile-grid"><div class="profile-field"><label>সদস্য নম্বর</label><input value="'+esc(m.member_id||m.legacy_id||'')+'" disabled></div><div class="profile-field"><label>সদস্যের অবস্থা</label><input value="'+esc(m.status|| (m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'))+'" disabled></div></div></div>'+
+ '<div class="profile-section"><div class="profile-section-title">৪. ছবি ও প্রয়োজনীয় নথি</div><div class="profile-grid">'+fileInput('photo','সদস্যের ছবি','image/jpeg,image/png,image/webp',val('photo_path'))+fileInput('signature','সদস্যের স্বাক্ষর','image/jpeg,image/png,image/webp',val('signature_path'))+fileInput('membership_form','সদস্য ফরম (PDF/ছবি)','.pdf,image/jpeg,image/png,image/webp',val('membership_form_path'))+'</div><p class="profile-hint">প্রতি ফাইল সর্বোচ্চ ৫ MB। NID কার্ডের ছবি প্রয়োজন নেই; শুধু NID নম্বর লিখবে।</p></div>'+
+ '<div class="profile-section"><div class="profile-section-title">৫. নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>input('nominee_'+k,l,v,t)).join('')+'</div></div>'+
+ '<div class="profile-section"><div class="profile-section-title">৬. অতিরিক্ত মন্তব্য</div><div class="profile-field"><label for="edit_notes">মন্তব্য</label><input id="edit_notes" value="'+esc(val('notes'))+'" placeholder="প্রয়োজনীয় অতিরিক্ত তথ্য"></div></div>'+
+ '<button class="btn primary" id="saveMemberProfile" type="button">সব তথ্য সংরক্ষণ</button><div id="memberProfileStatus" class="notice">তথ্য সম্পাদনা করে সংরক্ষণ করো।</div>';
+ $('hideMemberDetail').addEventListener('click',()=>{d.classList.add('hidden');$('membersPanel').appendChild(d);$('membersPanel').classList.remove('hidden');window.scrollTo(0,0);});
+ // Show links to files already stored in the private bucket.
+ (async()=>{
+  for(const [key,path] of [['photo',val('photo_path')],['signature',val('signature_path')],['membership_form',val('membership_form_path')]]){
+   if(!path)continue;
+   try{
+    const {data,error}=await FourteenBackend.client.storage.from('member-files').createSignedUrl(path,3600);
+    if(error)throw error;
+    const state=$('state_'+key);if(state)state.innerHTML='<a href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener">আগের ফাইল দেখুন</a>';
+   }catch(e){const state=$('state_'+key);if(state)state.textContent='আগের ফাইলের লিংক তৈরি হয়নি';}
+  }
+ })();
  $('saveMemberProfile').addEventListener('click',async()=>{
   const btn=$('saveMemberProfile'),status=$('memberProfileStatus');
   const value=key=>$('edit_'+key).value.trim();
-  const newEmail=value('email');
-  if(newEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)){status.textContent='সঠিক ইমেইল ঠিকানা লিখো।';return;}
+  const email=value('email');
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent='সঠিক ইমেইল ঠিকানা লিখো।';return;}
   if(!value('full_name')){status.textContent='সদস্যের নাম ফাঁকা রাখা যাবে না।';return;}
+  const pct=value('nominee_share_percent');
+  if(pct!==''&&(!Number.isFinite(Number(pct))||Number(pct)<0||Number(pct)>100)){status.textContent='নমিনির প্রাপ্য অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে।';return;}
   btn.disabled=true;btn.textContent='সংরক্ষণ হচ্ছে…';
   try{
    let raw=m.legacy_payload||{};
    if(typeof raw==='string'){try{raw=JSON.parse(raw)}catch{raw={}}}
    raw=raw&&typeof raw==='object'?{...raw}:{};
-   if(raw.profile&&typeof raw.profile==='object'){
-    raw.profile={...raw.profile,email:newEmail};
-   }else{raw.email=newEmail;}
+   const oldProfile=raw.profile&&typeof raw.profile==='object'?{...raw.profile}:{};
+   const nextProfile={...oldProfile,
+    date_of_birth:value('date_of_birth'),occupation:value('occupation'),nid_number:value('nid_number'),email,
+    notes:value('notes')
+   };
+   const nextNominee={
+    name:value('nominee_name'),relationship:value('nominee_relationship'),
+    nid_number:value('nominee_nid_number'),phone:value('nominee_phone'),
+    address:value('nominee_address'),share_percent:pct===''?'':Number(pct)
+   };
+   nextProfile.nominee=nextNominee;
+   const uploads=[
+    ['photo','photo_path','photo'],
+    ['signature','signature_path','signature'],
+    ['membership_form','membership_form_path','membership-form']
+   ];
+   for(const [key,pathKey,folder] of uploads){
+    const file=$('file_'+key).files?.[0];
+    if(!file)continue;
+    if(file.size>5*1024*1024)throw new Error('ফাইলের আকার ৫ MB-এর বেশি: '+file.name);
+    const allowed=key==='membership_form'?/^(application\/pdf|image\/(jpeg|png|webp))$/:/^image\/(jpeg|png|webp)$/;
+    if(!allowed.test(file.type))throw new Error('এই ফাইলের ধরন গ্রহণযোগ্য নয়: '+file.name);
+    const clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    const path=m.id+'/'+folder+'/'+Date.now()+'_'+clean;
+    const {error:uploadError}=await FourteenBackend.client.storage.from('member-files').upload(path,file,{upsert:false,contentType:file.type});
+    if(uploadError)throw uploadError;
+    nextProfile[pathKey]=path;
+   }
+   raw.profile=nextProfile;
    const changes={
-    full_name:value('full_name'),
-    father_name:value('father_name'),
-    mother_name:value('mother_name'),
-    phone:value('phone'),
-    address:value('address'),
-    join_date:value('join_date')||null,
-    legacy_payload:raw
+    full_name:value('full_name'),father_name:value('father_name'),mother_name:value('mother_name'),
+    phone:value('phone'),address:value('address'),join_date:value('join_date')||null,legacy_payload:raw
    };
    const {error}=await FourteenBackend.client.from('members').update(changes).eq('id',m.id);
    if(error)throw error;
    Object.assign(m,changes);
-   status.textContent='সদস্যের সব পরিবর্তিত তথ্য সফলভাবে সংরক্ষিত হয়েছে।';
+   status.textContent='সদস্যের পূর্ণাঙ্গ প্রোফাইল ও নথির তথ্য সংরক্ষিত হয়েছে।';
    $('membersStatus').textContent='সদস্যের তথ্য হালনাগাদ হয়েছে।';
    renderMembers();
+   showMemberDetail(m);
+   $('memberProfileStatus').textContent='সদস্যের পূর্ণাঙ্গ প্রোফাইল ও নথির তথ্য সংরক্ষিত হয়েছে।';
   }catch(err){status.textContent='সংরক্ষণ হয়নি: '+(err.message||'ডেটাবেস ত্রুটি');}
-  finally{btn.disabled=false;btn.textContent='পরিবর্তন সংরক্ষণ';}
+  finally{btn.disabled=false;btn.textContent='সব তথ্য সংরক্ষণ';}
  });
- $('hideMemberDetail').addEventListener('click',()=>{d.classList.add('hidden');$('membersPanel').appendChild(d);$('membersPanel').classList.remove('hidden');window.scrollTo(0,0);});
 }
 function renderMembers(){
  const q=$('memberSearch').value.trim().toLocaleLowerCase();
