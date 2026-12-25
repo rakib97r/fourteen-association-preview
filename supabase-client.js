@@ -25,6 +25,15 @@
   window.FourteenBackend = {
     ready: true,
     client,
+    async signUp(email, password, fullName) {
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullName || "" } }
+      });
+      if (error) throw error;
+      return data;
+    },
     async signIn(email, password) {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw error;
