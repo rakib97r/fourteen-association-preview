@@ -198,9 +198,8 @@ async function loadDashboardMember(profile){
   const img=document.createElement('img');
   img.alt='প্রোফাইল ছবি';
   img.decoding='async';
-  img.onload=()=>{avatar.replaceChildren(img);};
-  img.onerror=()=>{console.warn('Home profile image failed to render.');};
   img.src=fileData.signedUrl;
+  avatar.replaceChildren(img);
  }catch(err){console.warn('Home member profile could not be loaded:',err.message);}
 }
 function showDashboard(profile){
