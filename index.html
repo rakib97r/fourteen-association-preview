@@ -96,6 +96,18 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 .profile-hint{font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0 0}
 @media(max-width:520px){.profile-grid{grid-template-columns:1fr}.profile-top{align-items:flex-start}.profile-top .btn{padding:10px;font-size:11px}}
 
+
+/* Read-only member profile presentation */
+.member-profile-hero{max-width:732px;margin:0 auto 16px;padding:20px;background:linear-gradient(125deg,#07552d,#08783b);border-radius:20px;color:#fff;display:flex;align-items:center;gap:16px}
+.member-avatar{width:104px;height:104px;flex:0 0 104px;border-radius:50%;background:#ffffff24;border:3px solid #ffffffb8;display:grid;place-items:center;overflow:hidden;font-size:34px;font-weight:800}
+.member-avatar img{width:100%;height:100%;object-fit:cover}
+.member-profile-hero h2{font-size:20px;margin:0 0 5px;overflow-wrap:anywhere}.member-profile-hero p{font-size:12px;margin:3px 0;color:#e0f5e7}
+.profile-view-section{max-width:732px;margin:13px auto;padding:15px;background:var(--card);border:1px solid var(--line);border-radius:17px}
+.profile-view-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.profile-view-item{min-width:0;background:var(--pale);border-radius:11px;padding:11px}.profile-view-item small{display:block;font-size:10px;color:var(--muted);margin-bottom:4px}.profile-view-item b{display:block;font-size:13px;overflow-wrap:anywhere;font-weight:700}
+.profile-view-files{display:flex;flex-wrap:wrap;gap:9px}.profile-view-files a{display:inline-block;padding:10px 12px;background:var(--pale);border-radius:10px;color:var(--g);font-size:12px;font-weight:700;text-decoration:none}
+.profile-actions{max-width:732px;margin:12px auto;display:flex;gap:10px}.profile-actions button{flex:1}
+@media(max-width:520px){.member-profile-hero{padding:16px;gap:12px}.member-avatar{width:82px;height:82px;flex-basis:82px}.member-profile-hero h2{font-size:17px}.profile-view-grid{grid-template-columns:1fr}.profile-actions{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -244,6 +256,17 @@ function showMemberDetail(m){
  ];
  const input=(key,label,value,type='text')=>'<div class="profile-field"><label for="edit_'+key+'">'+label+'</label><input id="edit_'+key+'" type="'+type+'" value="'+esc(value)+'" placeholder="'+label+'"></div>';
  const fileInput=(key,label,accept,path)=>'<div class="profile-field"><label for="file_'+key+'">'+label+'</label><input id="file_'+key+'" type="file" accept="'+accept+'"><small class="profile-file-state" id="state_'+key+'">'+(path?'আগের ফাইল সংরক্ষিত':'এখনো ফাইল দেওয়া হয়নি')+'</small></div>';
+ const viewItem=(label,value)=>'<div class="profile-view-item"><small>'+label+'</small><b>'+esc(value||'—')+'</b></div>';
+ const viewSection=(title,items)=>'<div class="profile-view-section"><div class="profile-section-title">'+title+'</div><div class="profile-view-grid">'+items.map(([label,value])=>viewItem(label,value)).join('')+'</div></div>';
+ const photoPath=val('photo_path');
+ const profileView=
+  '<div class="member-profile-hero"><div class="member-avatar" id="memberAvatar">'+esc((m.full_name||'সদস্য').trim().charAt(0))+'</div><div><h2>'+esc(m.full_name||'নাম নেই')+'</h2><p>সদস্য নম্বর: '+esc(m.member_id||m.legacy_id||'—')+'</p><p>অবস্থা: '+esc(m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'))+'</p><p>শেয়ার মূল্য: '+moneyBDT(m.legacy_current_share_amount)+'</p></div></div>'+
+  viewSection('১. ব্যক্তিগত তথ্য',[['পিতার নাম',m.father_name],['মাতার নাম',m.mother_name],['জন্মতারিখ',val('date_of_birth')],['পেশা',val('occupation')]])+
+  viewSection('২. পরিচয় ও যোগাযোগ',[['NID নম্বর',val('nid_number')],['মোবাইল নম্বর',m.phone],['ইমেইল',val('email')],['ঠিকানা',m.address]])+
+  viewSection('৩. সদস্যপদ',[['সদস্য হওয়ার তারিখ',m.join_date],['সদস্য নম্বর',m.member_id||m.legacy_id],['সদস্যের অবস্থা',m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়')],['শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)]])+
+  '<div class="profile-view-section"><div class="profile-section-title">৪. ছবি ও প্রয়োজনীয় নথি</div><div class="profile-view-files" id="profileViewFiles"><span class="profile-hint">সংযুক্ত ফাইল লোড হচ্ছে…</span></div></div>'+
+  viewSection('৫. নমিনির তথ্য',[['নমিনির নাম',nominee.name],['সম্পর্ক',nominee.relationship],['NID নম্বর',nominee.nid_number],['মোবাইল',nominee.phone],['ঠিকানা',nominee.address],['প্রাপ্য অংশ',nominee.share_percent===''||nominee.share_percent==null?'':nominee.share_percent+'%']])+
+  viewSection('৬. অতিরিক্ত মন্তব্য',[['মন্তব্য',val('notes')]]);
  const nomineeFields=[
   ['name','নমিনির নাম',nominee.name||'','text'],
   ['relationship','সদস্যের সঙ্গে সম্পর্ক',nominee.relationship||'','text'],
@@ -254,14 +277,20 @@ function showMemberDetail(m){
  ];
  d.innerHTML=
  '<div class="profile-top"><div><div class="eyebrow">MEMBER PROFILE</div><div class="title">সদস্যের পূর্ণাঙ্গ প্রোফাইল</div><p class="sub">সদস্যের পরিচয়, যোগাযোগ, নথি ও নমিনির তথ্য</p></div><button class="btn soft" id="hideMemberDetail" type="button">← সদস্য তালিকা</button></div>'+
+ '<div id="profileReadView">'+profileView+'</div>'+
+ '<div class="profile-actions"><button class="btn soft" id="profileEditToggle" type="button">তথ্য সম্পাদনা</button></div>'+
+ '<div id="profileEditForm" class="hidden">'+
+ '<div class="notice">সম্পাদনা মোড: প্রয়োজনীয় তথ্য পরিবর্তন করে সংরক্ষণ করো।</div>'+
  '<div class="profile-section"><div class="profile-section-title">১. ব্যক্তিগত তথ্য</div><div class="profile-grid">'+fields.slice(0,5).map(x=>input(...x)).join('')+'</div></div>'+
  '<div class="profile-section"><div class="profile-section-title">২. পরিচয় ও যোগাযোগ</div><div class="profile-grid">'+fields.slice(5).map(x=>input(...x)).join('')+'</div></div>'+
  '<div class="profile-section"><div class="profile-section-title">৩. সদস্যপদ</div><div class="profile-grid"><div class="profile-field"><label>সদস্য নম্বর</label><input value="'+esc(m.member_id||m.legacy_id||'')+'" disabled></div><div class="profile-field"><label>সদস্যের অবস্থা</label><input value="'+esc(m.status|| (m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'))+'" disabled></div></div></div>'+
  '<div class="profile-section"><div class="profile-section-title">৪. ছবি ও প্রয়োজনীয় নথি</div><div class="profile-grid">'+fileInput('photo','সদস্যের ছবি','image/jpeg,image/png,image/webp',val('photo_path'))+fileInput('signature','সদস্যের স্বাক্ষর','image/jpeg,image/png,image/webp',val('signature_path'))+fileInput('membership_form','সদস্য ফরম (PDF/ছবি)','.pdf,image/jpeg,image/png,image/webp',val('membership_form_path'))+'</div><p class="profile-hint">প্রতি ফাইল সর্বোচ্চ ৫ MB। NID কার্ডের ছবি প্রয়োজন নেই; শুধু NID নম্বর লিখবে।</p></div>'+
  '<div class="profile-section"><div class="profile-section-title">৫. নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>input('nominee_'+k,l,v,t)).join('')+'</div></div>'+
  '<div class="profile-section"><div class="profile-section-title">৬. অতিরিক্ত মন্তব্য</div><div class="profile-field"><label for="edit_notes">মন্তব্য</label><input id="edit_notes" value="'+esc(val('notes'))+'" placeholder="প্রয়োজনীয় অতিরিক্ত তথ্য"></div></div>'+
- '<button class="btn primary" id="saveMemberProfile" type="button">সব তথ্য সংরক্ষণ</button><div id="memberProfileStatus" class="notice">তথ্য সম্পাদনা করে সংরক্ষণ করো।</div>';
+ '<button class="btn primary" id="saveMemberProfile" type="button">সব তথ্য সংরক্ষণ</button><div id="memberProfileStatus" class="notice">তথ্য সম্পাদনা করে সংরক্ষণ করো।</div></div>';
  $('hideMemberDetail').addEventListener('click',()=>{d.classList.add('hidden');$('membersPanel').appendChild(d);$('membersPanel').classList.remove('hidden');window.scrollTo(0,0);});
+ $('profileEditToggle').addEventListener('click',()=>{$('profileReadView').classList.add('hidden');$('profileEditForm').classList.remove('hidden');$('profileEditToggle').classList.add('hidden');});
+
  // Show links to files already stored in the private bucket.
  (async()=>{
   for(const [key,path] of [['photo',val('photo_path')],['signature',val('signature_path')],['membership_form',val('membership_form_path')]]){
@@ -270,8 +299,12 @@ function showMemberDetail(m){
     const {data,error}=await FourteenBackend.client.storage.from('member-files').createSignedUrl(path,3600);
     if(error)throw error;
     const state=$('state_'+key);if(state)state.innerHTML='<a href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener">আগের ফাইল দেখুন</a>';
+    const viewFiles=$('profileViewFiles');
+    if(viewFiles){const labels={photo:'সদস্যের ছবি দেখুন',signature:'স্বাক্ষর দেখুন',membership_form:'সদস্য ফরম দেখুন'};const link=document.createElement('a');link.href=data.signedUrl;link.target='_blank';link.rel='noopener';link.textContent=labels[key];viewFiles.appendChild(link);}
+    if(key==='photo'){const avatar=$('memberAvatar');if(avatar)avatar.innerHTML='<img src="'+esc(data.signedUrl)+'" alt="সদস্যের ছবি">';}
    }catch(e){const state=$('state_'+key);if(state)state.textContent='আগের ফাইলের লিংক তৈরি হয়নি';}
   }
+  const vf=$('profileViewFiles');if(vf&&!vf.querySelector('a'))vf.innerHTML='<span class="profile-hint">কোনো ফাইল সংযুক্ত নেই।</span>';
  })();
  $('saveMemberProfile').addEventListener('click',async()=>{
   const btn=$('saveMemberProfile'),status=$('memberProfileStatus');
