@@ -160,6 +160,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-client.js"></script>
+<script src="modules.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 // Keep feature screen outside the dashboard DOM so it overlays as a separate page.
@@ -449,15 +450,13 @@ function enterFeature(title){
   $(panel).classList.remove('hidden');
   $('featureContent').appendChild($(panel));
   if(panel==='membersPanel')loadMembers();
+ }else if(window.FourteenModules){
+  const role=$('welcomeRole').textContent.trim().toLowerCase()==='treasurer'?'treasurer':'member';
+  window.FourteenModules.render(title,$('featureContent'),{role});
  }else{
   const section=document.createElement('section');
   section.className='card module-panel';
-  const heading=document.createElement('div');heading.className='module-head';
-  const titleBox=document.createElement('div');titleBox.innerHTML='<div class="eyebrow">FOURTEEN ASSOCIATION</div>';
-  const h=document.createElement('div');h.className='title';h.textContent=title;titleBox.appendChild(h);
-  const back=document.createElement('button');back.className='btn soft';back.type='button';back.textContent='← ফিরে যাও';back.addEventListener('click',exitFeature);
-  heading.append(titleBox,back);section.appendChild(heading);
-  const msg=document.createElement('p');msg.className='sub';msg.textContent='এই ফিচারটির কাজ এখনো সম্পন্ন হয়নি। প্রস্তুত হলে এখানেই প্রয়োজনীয় তথ্য ও কার্যক্রম দেখা যাবে।';
+  const msg=document.createElement('p');msg.className='sub';msg.textContent='ফিচার মডিউল লোড করা যায়নি। পেজ রিফ্রেশ করো।';
   section.appendChild(msg);$('featureContent').appendChild(section);
  }
  window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
