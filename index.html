@@ -119,7 +119,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
  <form id="loginForm">
   <label for="email">ইমেইল</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required>
   <label for="password">পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন" required>
-  <button class="btn primary" id="loginButton" type="submit">লগইন করুন</button>
+  <button class="btn primary" id="loginButton" type="submit">লগইন করুন</button><button class="btn soft" id="createAccountButton" type="button" style="width:100%;margin-top:9px">প্রথমবার? অ্যাকাউন্ট তৈরি</button>
  </form>
  <div id="loginError" class="error" role="alert"></div>
  <div class="status"><i class="dot"></i><span id="connectionStatus">সার্ভারের সঙ্গে সংযোগ পরীক্ষা হচ্ছে…</span></div>
@@ -236,6 +236,24 @@ async function loadCurrent(){
  const result=await FourteenBackend.getMyProfile();if(result?.profile)showDashboard({...result.profile,user:result.user});else showError('এই অ্যাকাউন্টের ব্যবহারকারী প্রোফাইল পাওয়া যায়নি।');
  }catch(e){console.error(e);showError('অ্যাকাউন্টের তথ্য আনা যায়নি: '+e.message)}
 }
+$('createAccountButton').addEventListener('click',async()=>{
+ $('loginError').classList.remove('show');
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password){showError('ইমেইল ও নিজের পছন্দের পাসওয়ার্ড লিখে অ্যাকাউন্ট তৈরি করো।');return;}
+ if(password.length<8){showError('নিরাপত্তার জন্য পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');return;}
+ const btn=$('createAccountButton');btn.disabled=true;btn.textContent='অ্যাকাউন্ট তৈরি হচ্ছে…';
+ try{
+  const result=await FourteenBackend.signUp(email,password);
+  if(result.session){
+   const me=await FourteenBackend.getMyProfile();
+   if(!me?.profile)throw new Error('অ্যাকাউন্ট তৈরি হয়েছে, তবে প্রোফাইল প্রস্তুত হয়নি। ইমেইল নিশ্চিত করে আবার লগইন করো।');
+   showDashboard({...me.profile,user:me.user});
+  }else{
+   showError('অ্যাকাউন্ট তৈরির অনুরোধ গ্রহণ করা হয়েছে। ইমেইলে পাঠানো নিশ্চিতকরণ লিংকে চাপ দিয়ে তারপর লগইন করো। Treasurer-এর দেওয়া সদস্য-প্রোফাইলের ইমেইলের সঙ্গে একই ইমেইল ব্যবহার করতে হবে।');
+  }
+ }catch(err){showError(err.message||'অ্যাকাউন্ট তৈরি করা যায়নি। ইমেইলটি সদস্য প্রোফাইলে দেওয়া আছে কি না যাচাই করো।');}
+ finally{btn.disabled=false;btn.textContent='প্রথমবার? অ্যাকাউন্ট তৈরি';}
+});
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();$('loginError').classList.remove('show');$('loginButton').disabled=true;$('loginButton').textContent='লগইন হচ্ছে…';
  try{if(!window.FourteenBackend?.ready)throw new Error('Supabase সংযোগ প্রস্তুত নয়।');
