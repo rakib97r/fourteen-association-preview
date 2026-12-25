@@ -131,7 +131,7 @@ textarea{font:inherit;color:var(--ink)}
 </section>
 <section id="dashboardView" class="hidden">
  <div id="dashboardHome">
- <div class="hero"><div class="identity-row"><div class="home-avatar-wrap"><label class="home-avatar" id="homeAvatar" for="homePhotoInput" role="button" tabindex="0" title="ছবি যুক্ত বা পরিবর্তন করতে ক্লিক করো">14</label><input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="homePhotoStatus" class="home-photo-status" aria-live="polite"></small></div><div class="identity-meta"><h2 id="welcomeName">Member Name</h2><p id="welcomePosition">সদস্য</p><div class="identity-details"><span id="homeMemberNo">সদস্য নম্বর: —</span><span id="homeShare">শেয়ার: —</span><span id="homeArrears">বকেয়া মাস: হিসাব সংযুক্ত হয়নি</span><span id="homePhone"></span><span id="homeStatus"></span></div></div></div></div>
+ <div class="hero"><div class="identity-row"><div class="home-avatar-wrap"><label class="home-avatar" id="homeAvatar" for="homePhotoInput" role="button" tabindex="0" title="ছবি যুক্ত বা পরিবর্তন করতে ক্লিক করো">14</label><input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="homePhotoStatus" class="home-photo-status" aria-live="polite"></small></div><div class="identity-meta"><h2 id="welcomeName">Member Name</h2><p id="welcomePosition">সদস্য</p><div class="identity-details"><span id="homeMemberNo">সদস্য নম্বর: —</span><span id="homeShare">শেয়ার: —</span><span id="homeArrears">বকেয়া মাস: হিসাব সংযুক্ত হয়নি</span><span id="homePhone"></span></div></div></div></div>
  <div class="section" id="menuTitle">ড্যাশবোর্ড</div>
  <div class="grid" id="dashboardMenu"></div>
 
@@ -214,7 +214,7 @@ function showDashboard(profile){
  $('welcomeName').textContent=name;
  $('welcomePosition').textContent=profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সদস্য');
  $('homeAvatar').textContent=(name||'14').trim().charAt(0).toUpperCase();
- $('homeMemberNo').textContent='সদস্য নম্বর: —';$('homePhone').textContent='';$('homeShare').textContent='মোট শেয়ার: —';$('homeArrears').textContent='বকেয়া মাস: হিসাব সংযুক্ত হয়নি';$('homeStatus').textContent='';
+ $('homeMemberNo').textContent='সদস্য নম্বর: —';$('homePhone').textContent='';$('homeShare').textContent='মোট শেয়ার: —';$('homeArrears').textContent='বকেয়া মাস: হিসাব সংযুক্ত হয়নি';
  loadDashboardMember(profile);
  const treasurerItems=[
   ['👥','সদস্য ব্যবস্থাপনা',''],
