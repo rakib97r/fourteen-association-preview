@@ -6,5 +6,7 @@
   "background_color": "#f6faf7",
   "theme_color": "#08783b",
   "description": "Fourteen Association হিসাব ব্যবস্থাপনা",
-  "icons": []
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
 }
