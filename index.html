@@ -127,7 +127,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 </section>
 <section id="dashboardView" class="hidden">
  <div id="dashboardHome">
- <div class="hero"><h2 id="welcomeName">Member Name</h2><p id="welcomeRole">Member</p></div>
+ <div class="hero"><h2 id="welcomeName">Member Name</h2><p id="welcomeRole">Member</p><small id="welcomePosition" style="display:block;margin-top:9px;font-size:12px;color:#d8f1df"></small></div>
  <div class="section" id="menuTitle">ড্যাশবোর্ড</div>
  <div class="grid" id="dashboardMenu"></div>
 
@@ -172,6 +172,7 @@ function showDashboard(profile){
  const role=(profile.role||'member').toLowerCase();
  $('welcomeName').textContent=name;
  $('welcomeRole').textContent=role==='treasurer'?'Treasurer':'Member';
+ $('welcomePosition').textContent=profile.position||profile.association_position||'';
  const treasurerItems=[
   ['👥','সদস্য ব্যবস্থাপনা',''],
   ['📝','প্রোফাইল আবেদন',''],
@@ -248,6 +249,7 @@ function showMemberDetail(m){
   ['mother_name','মাতার নাম',m.mother_name||'','text'],
   ['date_of_birth','জন্মতারিখ',val('date_of_birth'),'date'],
   ['occupation','পেশা',val('occupation'),'text'],
+  ['position','অ্যাসোসিয়েশনে পদবি',val('position'),'text'],
   ['nid_number','জাতীয় পরিচয়পত্র (NID) নম্বর',val('nid_number'),'text'],
   ['phone','মোবাইল নম্বর',m.phone||'','tel'],
   ['email','ইমেইল',val('email'),'email'],
@@ -263,7 +265,7 @@ function showMemberDetail(m){
   '<div class="member-profile-hero"><div class="member-avatar" id="memberAvatar">'+esc((m.full_name||'সদস্য').trim().charAt(0))+'</div><div><h2>'+esc(m.full_name||'নাম নেই')+'</h2><p>সদস্য নম্বর: '+esc(m.member_id||m.legacy_id||'—')+'</p><p>অবস্থা: '+esc(m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'))+'</p><p>শেয়ার মূল্য: '+moneyBDT(m.legacy_current_share_amount)+'</p></div></div>'+
   viewSection('১. ব্যক্তিগত তথ্য',[['পিতার নাম',m.father_name],['মাতার নাম',m.mother_name],['জন্মতারিখ',val('date_of_birth')],['পেশা',val('occupation')]])+
   viewSection('২. পরিচয় ও যোগাযোগ',[['NID নম্বর',val('nid_number')],['মোবাইল নম্বর',m.phone],['ইমেইল',val('email')],['ঠিকানা',m.address]])+
-  viewSection('৩. সদস্যপদ',[['সদস্য হওয়ার তারিখ',m.join_date],['সদস্য নম্বর',m.member_id||m.legacy_id],['সদস্যের অবস্থা',m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়')],['শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)]])+
+  viewSection('৩. সদস্যপদ',[['অ্যাসোসিয়েশনে পদবি',val('position')],['সদস্য হওয়ার তারিখ',m.join_date],['সদস্য নম্বর',m.member_id||m.legacy_id],['সদস্যের অবস্থা',m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়')],['শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)]])+
   '<div class="profile-view-section"><div class="profile-section-title">৪. ছবি ও প্রয়োজনীয় নথি</div><div class="profile-view-files" id="profileViewFiles"><span class="profile-hint">সংযুক্ত ফাইল লোড হচ্ছে…</span></div></div>'+
   viewSection('৫. নমিনির তথ্য',[['নমিনির নাম',nominee.name],['সম্পর্ক',nominee.relationship],['NID নম্বর',nominee.nid_number],['মোবাইল',nominee.phone],['ঠিকানা',nominee.address],['প্রাপ্য অংশ',nominee.share_percent===''||nominee.share_percent==null?'':nominee.share_percent+'%']])+
   viewSection('৬. অতিরিক্ত মন্তব্য',[['মন্তব্য',val('notes')]]);
@@ -321,7 +323,7 @@ function showMemberDetail(m){
    raw=raw&&typeof raw==='object'?{...raw}:{};
    const oldProfile=raw.profile&&typeof raw.profile==='object'?{...raw.profile}:{};
    const nextProfile={...oldProfile,
-    date_of_birth:value('date_of_birth'),occupation:value('occupation'),nid_number:value('nid_number'),email,
+    date_of_birth:value('date_of_birth'),occupation:value('occupation'),position:value('position'),nid_number:value('nid_number'),email,
     notes:value('notes')
    };
    const nextNominee={
