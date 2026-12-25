@@ -60,15 +60,16 @@ function render(title,target,ctx){
   area.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>form(rows.find(r=>r.id===b.dataset.edit))));
   function form(row){
    const host=area.querySelector("#moduleFormHost");
-   const baseFields=[["title","শিরোনাম","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (ঐচ্ছিক)","number"]];
-   const all=[...baseFields,...fields];
+   const all=[["title","শিরোনাম","text"],...fields.filter(([k])=>!["title","record_date","amount"].includes(k))];
+   if(!fields.some(([k])=>k==="record_date"))all.push(["record_date","তারিখ","date"]);
+   if(!fields.some(([k])=>k==="amount"))all.push(["amount","পরিমাণ (ঐচ্ছিক)","number"]);
    const data=row?.data||{};
    host.innerHTML='<div class="profile-section"><div class="profile-section-title">'+(row?"রেকর্ড সংশোধন":"নতুন রেকর্ড")+'</div><form id="moduleEntryForm">'+all.map(([k,l,t])=>'<label>'+esc(l)+'</label>'+(t==="textarea"?'<textarea name="'+k+'" rows="3" style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit">'+esc(k==="title"?row?.title||"":k==="record_date"?row?.record_date||"":k==="amount"?row?.amount??"":data[k]??"")+'</textarea>':'<input name="'+k+'" type="'+t+'" value="'+esc(k==="title"?row?.title||"":k==="record_date"?row?.record_date||"":k==="amount"?row?.amount??"":data[k]??"")+'">')).join("")+'<div class="import-actions"><button type="button" class="btn soft" id="cancelModuleForm">বাতিল</button><button type="submit" class="btn primary" style="margin:0">সংরক্ষণ</button></div><div class="notice" id="moduleFormStatus"></div></form></div>';
    host.querySelector("#cancelModuleForm").addEventListener("click",()=>host.innerHTML="");
    host.querySelector("#moduleEntryForm").addEventListener("submit",async e=>{
     e.preventDefault();const f=e.currentTarget,btn=f.querySelector('[type="submit"]'),status=f.querySelector("#moduleFormStatus");btn.disabled=true;
     try{
-     const fd=new FormData(f),nextData={};fields.forEach(([k])=>{nextData[k]=String(fd.get(k)||"").trim();});
+     const fd=new FormData(f),nextData={};fields.filter(([k])=>!["title","record_date","amount"].includes(k)).forEach(([k])=>{nextData[k]=String(fd.get(k)||"").trim();});
      const payload={module_key:key,title:String(fd.get("title")||"").trim(),record_date:String(fd.get("record_date")||"")||null,amount:String(fd.get("amount")||"")===""?null:Number(fd.get("amount")),data:nextData};
      if(!payload.title)throw new Error("শিরোনাম লিখতে হবে।");
      if(payload.amount!==null&&!Number.isFinite(payload.amount))throw new Error("পরিমাণ সঠিক নয়।");
