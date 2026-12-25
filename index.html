@@ -361,7 +361,7 @@ function showMemberDetail(m){
  $('saveMemberProfile').addEventListener('click',async()=>{
   const btn=$('saveMemberProfile'),status=$('memberProfileStatus');
   const value=key=>$('edit_'+key).value.trim();
-  const email=value('email');
+  const email=value('email').toLowerCase();
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent='সঠিক ইমেইল ঠিকানা লিখো।';return;}
   if(!value('full_name')){status.textContent='সদস্যের নাম ফাঁকা রাখা যাবে না।';return;}
   const pct=value('nominee_share_percent');
