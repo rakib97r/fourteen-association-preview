@@ -67,9 +67,9 @@ function render(title,target,ctx){
   area.querySelectorAll("[data-reject]").forEach(b=>b.addEventListener("click",()=>decideRequest(b.dataset.reject,"rejected")));
   function form(row){
    const host=area.querySelector("#moduleFormHost");
-   const all=[["title","শিরোনাম","text"],...fields.filter(([k])=>!["title","record_date","amount"].includes(k))];
-   if(!fields.some(([k])=>k==="record_date"))all.push(["record_date","তারিখ","date"]);
-   if(!fields.some(([k])=>k==="amount"))all.push(["amount","পরিমাণ (ঐচ্ছিক)","number"]);
+   const all=[["title","শিরোনাম","text"],...fields.filter(([k])=>k!=="title")];
+   if(!all.some(([k])=>k==="record_date"))all.push(["record_date","তারিখ","date"]);
+   if(!all.some(([k])=>k==="amount"))all.push(["amount","পরিমাণ (ঐচ্ছিক)","number"]);
    const data=row?.data||{};
    host.innerHTML='<div class="profile-section"><div class="profile-section-title">'+(row?"রেকর্ড সংশোধন":"নতুন রেকর্ড")+'</div><form id="moduleEntryForm">'+all.map(([k,l,t])=>'<label>'+esc(l)+'</label>'+(t==="textarea"?'<textarea name="'+k+'" rows="3" style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit">'+esc(k==="title"?row?.title||"":k==="record_date"?row?.record_date||"":k==="amount"?row?.amount??"":data[k]??"")+'</textarea>':'<input name="'+k+'" type="'+t+'" value="'+esc(k==="title"?row?.title||"":k==="record_date"?row?.record_date||"":k==="amount"?row?.amount??"":data[k]??"")+'">')).join("")+'<div class="import-actions"><button type="button" class="btn soft" id="cancelModuleForm">বাতিল</button><button type="submit" class="btn primary" style="margin:0">সংরক্ষণ</button></div><div class="notice" id="moduleFormStatus"></div></form></div>';
    host.querySelector("#cancelModuleForm").addEventListener("click",()=>host.innerHTML="");
