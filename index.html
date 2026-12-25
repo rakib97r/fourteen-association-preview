@@ -177,7 +177,7 @@ async function loadDashboardMember(profile){
  try{
   const {data,error}=await FourteenBackend.client.from('members')
    .select('id,member_id,legacy_id,full_name,phone,status,legacy_current_share_amount,legacy_active,legacy_payload')
-   .eq('legacy_payload->profile->>email',email).maybeSingle();
+   .ilike('legacy_payload->profile->>email',email).maybeSingle();
   if(error)throw error;
   if(!data)return;
   const p=profilePayload(data);
