@@ -248,7 +248,7 @@ function showDashboard(profile){
 async function uploadHomePhoto(file){
  const status=$('homePhotoStatus'),avatar=$('homeAvatar'),input=$('homePhotoInput');
  if(!file)return;
- if(!/^image\\/(jpeg|png|webp)$/.test(file.type)){status.textContent='শুধু JPG, PNG বা WEBP ছবি দেওয়া যাবে।';input.value='';return;}
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)){status.textContent='শুধু JPG, PNG বা WEBP ছবি দেওয়া যাবে।';input.value='';return;}
  if(file.size>5*1024*1024){status.textContent='ছবির আকার ৫ MB-এর বেশি হতে পারবে না।';input.value='';return;}
  status.textContent='ছবি আপলোড হচ্ছে…';
  avatar.style.pointerEvents='none';
