@@ -162,7 +162,10 @@ drop policy if exists association_records_member_read_own on public.association_
 create policy association_records_member_read_own
 on public.association_records
 for select to authenticated
-using (member_id = public.current_fourteen_member_id());
+using (
+  member_id = public.current_fourteen_member_id()
+  or (module_key = 'member_notifications' and member_id is null)
+);
 
 drop policy if exists association_records_member_create_requests on public.association_records;
 create policy association_records_member_create_requests
@@ -225,22 +228,24 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.association_audit_events
-    (table_name, record_id, action, actor_id, old_data, new_data)
-  values (
-    'association_records',
-    coalesce(new.id, old.id),
-    tg_op,
-    auth.uid(),
-    case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) else null end,
-    case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) else null end
-  );
   if tg_op = 'DELETE' then
+    insert into public.association_audit_events
+      (table_name, record_id, action, actor_id, old_data, new_data)
+    values ('association_records', old.id, tg_op, auth.uid(), to_jsonb(old), null);
     return old;
+  elsif tg_op = 'INSERT' then
+    insert into public.association_audit_events
+      (table_name, record_id, action, actor_id, old_data, new_data)
+    values ('association_records', new.id, tg_op, auth.uid(), null, to_jsonb(new));
+    return new;
+  else
+    insert into public.association_audit_events
+      (table_name, record_id, action, actor_id, old_data, new_data)
+    values ('association_records', new.id, tg_op, auth.uid(), to_jsonb(old), to_jsonb(new));
+    return new;
   end if;
-  return new;
 end;
-$;
+$$;
 
 drop trigger if exists association_records_audit_trigger on public.association_records;
 create trigger association_records_audit_trigger
