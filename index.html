@@ -210,6 +210,7 @@ function showDashboard(profile){
  document.body.classList.add('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
  const role=(profile.role||'member').toLowerCase();
+ window.currentFourteenRole=role;
  $('welcomeName').textContent=name;
  $('welcomePosition').textContent=profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সদস্য');
  $('homeAvatar').textContent=(name||'14').trim().charAt(0).toUpperCase();
@@ -505,7 +506,7 @@ function enterFeature(title){
   $('featureContent').appendChild($(panel));
   if(panel==='membersPanel')loadMembers();
  }else if(window.FourteenModules){
-  const role=$('welcomeRole').textContent.trim().toLowerCase()==='treasurer'?'treasurer':'member';
+  const role=window.currentFourteenRole==='treasurer'?'treasurer':'member';
   window.FourteenModules.render(title,$('featureContent'),{role});
  }else{
   const section=document.createElement('section');
