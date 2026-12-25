@@ -204,6 +204,7 @@ begin
       where p.id = auth.uid() and lower(p.role) = 'treasurer'
     ) then
       new.member_id := public.current_fourteen_member_id();
+      new.status := 'pending';
       if new.module_key not in ('profile_requests','nominee_requests','account_queries') then
         raise exception 'সদস্য এই ধরনের রেকর্ড তৈরি করতে পারবেন না';
       end if;
