@@ -40,6 +40,32 @@ function render(title,target,ctx){
  if(cfg.finance){const note=document.createElement("div");note.className="notice";note.textContent="গুরুত্বপূর্ণ: এই স্ক্রিনে আপাতত সহায়ক রেকর্ড/রেফারেন্স সংরক্ষিত হবে। এগুলো এখনো মূল চাঁদা, পেমেন্ট, বকেয়া বা তহবিলের হিসাব পরিবর্তন করে না। অফিসিয়াল আর্থিক হিসাবের জন্য পৃথক লেজার ও সমন্বয় প্রক্রিয়া যাচাই করে যুক্ত করতে হবে।";shell.append(note);}
  const tabs=document.createElement("div");tabs.className="grid";tabs.style.margin="14px 0";shell.append(tabs);
  const area=document.createElement("div");shell.append(area);target.append(shell);
+ if(["আমার প্রোফাইল","আমার হিসাব","নমিনি তথ্য","আমার অ্যাকাউন্ট"].includes(title)){
+  const own=document.createElement("div");own.className="profile-section";own.innerHTML='<div class="profile-section-title">আমার সংরক্ষিত তথ্য</div><div class="notice">তথ্য লোড হচ্ছে…</div>';shell.insertBefore(own,tabs);
+  (async()=>{
+   try{
+    const {data:{user},error:authError}=await window.FourteenBackend.client.auth.getUser();
+    if(authError)throw authError;
+    if(!user?.email)throw new Error("লগইন ইমেইল পাওয়া যায়নি।");
+    const {data:m,error}=await window.FourteenBackend.client.from("members").select("id,member_id,legacy_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,legacy_payload").eq("legacy_payload->profile->>email",user.email.toLowerCase()).maybeSingle();
+    if(error)throw error;
+    if(!m){own.innerHTML='<div class="profile-section-title">আমার সংরক্ষিত তথ্য</div><div class="notice">এই ইমেইলের সঙ্গে কোনো সদস্য প্রোফাইল মেলেনি। Treasurer-কে তোমার সদস্য প্রোফাইলে একই ইমেইল যুক্ত করতে বলো।</div>';return;}
+    let raw=m.legacy_payload||{};if(typeof raw==="string"){try{raw=JSON.parse(raw)}catch{raw={}}}
+    const p=raw.profile&&typeof raw.profile==="object"?raw.profile:raw;
+    const n=p.nominee&&typeof p.nominee==="object"?p.nominee:{};
+    const item=(k,v)=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v||"—")+'</b></div>';
+    let body="";
+    if(title==="নমিনি তথ্য"){
+     body=[["নমিনির নাম",n.name],["সম্পর্ক",n.relationship],["NID",n.nid_number],["মোবাইল",n.phone],["ঠিকানা",n.address],["প্রাপ্য অংশ",n.share_percent==null||n.share_percent===""?"":n.share_percent+"%"]].map(x=>item(...x)).join("");
+    }else if(title==="আমার হিসাব"){
+     body=[["সদস্য নম্বর",m.member_id||m.legacy_id],["বর্তমান শেয়ার",m.legacy_current_share_amount],["সদস্যপদ",m.status||(m.legacy_active===false?"নিষ্ক্রিয়":"সক্রিয়")],["মোবাইল",m.phone]].map(x=>item(...x)).join("");
+    }else{
+     body=[["নাম",m.full_name],["পদবি",p.position],["পিতা",m.father_name],["মাতা",m.mother_name],["জন্মতারিখ",p.date_of_birth],["পেশা",p.occupation],["NID",p.nid_number],["মোবাইল",m.phone],["ইমেইল",user.email],["ঠিকানা",m.address],["সদস্য নম্বর",m.member_id||m.legacy_id],["যোগদানের তারিখ",m.join_date]].map(x=>item(...x)).join("");
+    }
+    own.innerHTML='<div class="profile-section-title">আমার সংরক্ষিত তথ্য</div><div class="detail-grid">'+body+'</div>';
+   }catch(e){own.innerHTML='<div class="profile-section-title">আমার সংরক্ষিত তথ্য</div><div class="notice">তথ্য আনা যায়নি: '+esc(e.message)+'</div>';}
+  })();
+ }
  if(!cfg.sections.length){area.innerHTML='<div class="notice">এই ফিচারের কাঠামো প্রস্তুত হচ্ছে।</div>';return;}
  cfg.sections.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(i===0?"primary":"soft");b.style.margin="0";b.textContent=s[0];b.addEventListener("click",()=>{sectionIndex=i;[...tabs.children].forEach((x,j)=>x.className="btn "+(j===i?"primary":"soft"));loadSection();});tabs.append(b);});
  async function loadSection(){
