@@ -1,5 +1,5 @@
-const CACHE='fourteen-association-v4';
-const FILES=['./','./index.html','./manifest.webmanifest'];
+const CACHE='fourteen-association-v5';
+const FILES=['./','./index.html','./manifest.webmanifest','./modules.js','./supabase-client.js','./supabase-config.js'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
