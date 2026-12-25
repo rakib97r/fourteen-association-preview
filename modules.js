@@ -47,7 +47,7 @@ function render(title,target,ctx){
     const {data:{user},error:authError}=await window.FourteenBackend.client.auth.getUser();
     if(authError)throw authError;
     if(!user?.email)throw new Error("লগইন ইমেইল পাওয়া যায়নি।");
-    const {data:m,error}=await window.FourteenBackend.client.from("members").select("id,member_id,legacy_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,legacy_payload").eq("legacy_payload->profile->>email",user.email.toLowerCase()).maybeSingle();
+    const {data:m,error}=await window.FourteenBackend.client.from("members").select("id,member_id,legacy_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,legacy_payload").ilike("legacy_payload->profile->>email",user.email).maybeSingle();
     if(error)throw error;
     if(!m){own.innerHTML='<div class="profile-section-title">আমার সংরক্ষিত তথ্য</div><div class="notice">এই ইমেইলের সঙ্গে কোনো সদস্য প্রোফাইল মেলেনি। Treasurer-কে তোমার সদস্য প্রোফাইলে একই ইমেইল যুক্ত করতে বলো।</div>';return;}
     let raw=m.legacy_payload||{};if(typeof raw==="string"){try{raw=JSON.parse(raw)}catch{raw={}}}
