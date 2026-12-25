@@ -172,9 +172,11 @@ document.body.appendChild(document.getElementById('featurePage'));
 function showError(message){$('loginError').textContent=message;$('loginError').classList.add('show')}
 function showLogin(){ $('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden'); }
 async function loadDashboardMember(profile){
- const email=String(profile.user?.email||'').trim().toLowerCase();
- if(!email)return;
  try{
+  const {data:{user},error:authError}=await FourteenBackend.client.auth.getUser();
+  if(authError)throw authError;
+  const email=String(user?.email||profile.user?.email||'').trim();
+  if(!email)return;
   const {data,error}=await FourteenBackend.client.from('members')
    .select('id,member_id,legacy_id,full_name,phone,status,legacy_current_share_amount,legacy_active,legacy_payload')
    .ilike('legacy_payload->profile->>email',email).maybeSingle();
@@ -187,12 +189,18 @@ async function loadDashboardMember(profile){
   $('homePhone').textContent=data.phone?'মোবাইল: '+data.phone:'';
   $('homeShare').textContent='শেয়ার: '+moneyBDT(data.legacy_current_share_amount);
   $('homeStatus').textContent='অবস্থা: '+(data.status||(data.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'));
-  const photoPath=p.photo_path;
-  if(photoPath){
-   const {data:fileData,error:fileError}=await FourteenBackend.client.storage.from('member-files').createSignedUrl(photoPath,3600);
-   if(fileError)throw fileError;
-   $('homeAvatar').innerHTML='<img src="'+String(fileData.signedUrl).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" alt="প্রোফাইল ছবি">';
-  }
+  const photoPath=String(p.photo_path||'').trim();
+  if(!photoPath)return;
+  const {data:fileData,error:fileError}=await FourteenBackend.client.storage.from('member-files').createSignedUrl(photoPath,3600);
+  if(fileError)throw fileError;
+  const avatar=$('homeAvatar');
+  if(!avatar||!fileData?.signedUrl)throw new Error('প্রোফাইল ছবির লিংক পাওয়া যায়নি।');
+  const img=document.createElement('img');
+  img.alt='প্রোফাইল ছবি';
+  img.decoding='async';
+  img.onload=()=>{avatar.replaceChildren(img);};
+  img.onerror=()=>{console.warn('Home profile image failed to render.');};
+  img.src=fileData.signedUrl;
  }catch(err){console.warn('Home member profile could not be loaded:',err.message);}
 }
 function showDashboard(profile){
