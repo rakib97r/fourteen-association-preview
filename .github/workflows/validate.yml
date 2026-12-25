@@ -26,7 +26,7 @@ jobs:
           import re
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          match = re.search(r"<script>\\s*([\\s\\S]*?)</script>", html)
+          match = re.search(r"<script>\s*([\s\S]*?)</script>", html)
           if not match:
               raise SystemExit("Inline application script not found")
           Path("/tmp/index-inline.js").write_text(match.group(1), encoding="utf-8")
