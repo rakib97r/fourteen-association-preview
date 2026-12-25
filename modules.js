@@ -55,9 +55,16 @@ function render(title,target,ctx){
   area.innerHTML='<div class="module-head"><div class="section">'+esc(label)+'</div>'+(canCreate?button("＋ নতুন রেকর্ড","primary",'id="addModuleRecord"'):"")+'</div><div id="moduleFormHost"></div><div class="member-list" id="moduleRows"></div>';
   const list=area.querySelector("#moduleRows");
   if(!rows.length)list.innerHTML='<div class="module-empty">এখনো কোনো রেকর্ড নেই।</div>';
-  else list.innerHTML=rows.map(r=>'<div class="member-item"><span style="min-width:0;flex:1"><b>'+esc(r.title||"শিরোনাম নেই")+'</b><small>'+esc(r.record_date||"তারিখ নেই")+' · '+esc(r.status||"active")+(r.amount!==null?" · "+money(r.amount):"")+'</small><small>'+esc(Object.entries(r.data||{}).filter(([k,v])=>v!==""&&v!==null&&v!==undefined).map(([k,v])=>k+": "+v).join(" • "))+'</small></span>'+(isTreasurer?button("সম্পাদনা","soft",'data-edit="'+r.id+'"'):"")+'</div>').join("");
+  else list.innerHTML=rows.map(r=>'<div class="member-item"><span style="min-width:0;flex:1"><b>'+esc(r.title||"শিরোনাম নেই")+'</b><small>'+esc(r.record_date||"তারিখ নেই")+' · '+esc(r.status||"active")+(r.amount!==null?" · "+money(r.amount):"")+'</small><small>'+esc(Object.entries(r.data||{}).filter(([k,v])=>v!==""&&v!==null&&v!==undefined).map(([k,v])=>k+": "+v).join(" • "))+'</small></span>'+(isTreasurer?button("সম্পাদনা","soft",'data-edit="'+r.id+'"'):"")+(isTreasurer&&["profile_requests","nominee_requests"].includes(key)?button("অনুমোদন","soft",'data-approve="'+r.id+'"')+button("প্রত্যাখ্যান","soft",'data-reject="'+r.id+'"'):"")+'</div>').join("");
   if(canCreate)area.querySelector("#addModuleRecord").addEventListener("click",()=>form(null));
   area.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>form(rows.find(r=>r.id===b.dataset.edit))));
+  async function decideRequest(id,status){
+   const {error}=await window.FourteenBackend.client.from("association_records").update({status}).eq("id",id);
+   if(error){alert("আবেদনের অবস্থা পরিবর্তন হয়নি: "+error.message);return;}
+   await loadSection();
+  }
+  area.querySelectorAll("[data-approve]").forEach(b=>b.addEventListener("click",()=>decideRequest(b.dataset.approve,"approved")));
+  area.querySelectorAll("[data-reject]").forEach(b=>b.addEventListener("click",()=>decideRequest(b.dataset.reject,"rejected")));
   function form(row){
    const host=area.querySelector("#moduleFormHost");
    const all=[["title","শিরোনাম","text"],...fields.filter(([k])=>!["title","record_date","amount"].includes(k))];
