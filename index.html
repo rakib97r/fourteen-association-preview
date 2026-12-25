@@ -20,7 +20,7 @@
 label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}input,select{width:100%;padding:13px;border:1px solid #d5e2d8;border-radius:12px;background:#fff;color:#17271d;outline:none}input:focus,select:focus{border-color:var(--g);box-shadow:0 0 0 3px #08783b18}
 .btn{border:0;border-radius:12px;padding:13px 16px;font-size:13px;font-weight:800}.primary{background:var(--g);color:#fff;width:100%;margin-top:17px}.soft{background:var(--pale);color:var(--g)}.logout{background:#fff0ef;color:var(--red)}
 .error{display:none;background:#fff0ef;color:#a52b20;border-radius:11px;padding:11px;font-size:12px;line-height:1.6;margin-top:12px}.error.show{display:block}.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:14px}.dot{height:8px;width:8px;border-radius:50%;background:#16a34a}
-.hero{background:linear-gradient(125deg,#172f43,#254e5b);color:#fff;border-radius:22px;padding:24px 22px;margin:4px 0 20px;box-shadow:0 10px 26px #172f4326;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid #ffffff20;border-radius:50%;right:-48px;top:-58px;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff06}.hero .eyebrow{color:#9ee2c0;letter-spacing:2px;font-size:10px}.hero h2{font-size:clamp(25px,6vw,32px);line-height:1.2;margin:11px 0 9px;font-weight:800;overflow-wrap:anywhere;position:relative;z-index:1}.hero p{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#173d32;background:#b9f0d4;padding:7px 12px;border-radius:30px;margin:0;position:relative;z-index:1}
+.hero{background:linear-gradient(125deg,#172f43,#254e5b);color:#fff;border-radius:22px;padding:20px 18px;margin:4px 0 20px;box-shadow:0 10px 26px #172f4326;position:relative;overflow:hidden}.identity-row{display:flex;align-items:center;gap:15px;position:relative;z-index:1}.home-avatar{width:82px;height:82px;flex:0 0 82px;border-radius:50%;border:3px solid #ffffffb8;background:#ffffff20;display:grid;place-items:center;overflow:hidden;font-size:29px;font-weight:800}.home-avatar img{width:100%;height:100%;object-fit:cover}.identity-meta{min-width:0}.identity-meta h2{margin:0 0 8px}.identity-details{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:11px;color:#e4f4ea}.identity-details span{overflow-wrap:anywhere}.identity-meta p{margin-top:0}.hero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid #ffffff20;border-radius:50%;right:-48px;top:-58px;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff06}.hero .eyebrow{color:#9ee2c0;letter-spacing:2px;font-size:10px}.hero h2{font-size:clamp(25px,6vw,32px);line-height:1.2;margin:11px 0 9px;font-weight:800;overflow-wrap:anywhere;position:relative;z-index:1}.hero p{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#173d32;background:#b9f0d4;padding:7px 12px;border-radius:30px;margin:0;position:relative;z-index:1}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.feature{background:#fff;border:1px solid var(--line);border-radius:17px;padding:15px;min-height:112px}.feature .ico{width:37px;height:37px;border-radius:12px;background:var(--pale);display:grid;place-items:center;color:var(--g);font-size:19px;margin-bottom:10px}.feature b{display:block;font-size:13px}.feature small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.45}
 .section{font-size:15px;font-weight:800;margin:23px 2px 10px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:12px}.row:last-child{border-bottom:0}.row span{color:var(--muted)}.tag{font-size:10px;font-weight:800;background:var(--pale);color:var(--g);padding:5px 9px;border-radius:30px}
 .notice{background:#f0f7f1;border:1px solid #dcebe0;padding:12px;border-radius:13px;color:#52675a;font-size:11px;line-height:1.65;margin-top:14px}
@@ -127,7 +127,7 @@ body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b40
 </section>
 <section id="dashboardView" class="hidden">
  <div id="dashboardHome">
- <div class="hero"><h2 id="welcomeName">Member Name</h2><p id="welcomeRole">Member</p><small id="welcomePosition" style="display:block;margin-top:9px;font-size:12px;color:#d8f1df"></small></div>
+ <div class="hero"><div class="identity-row"><div class="home-avatar" id="homeAvatar">14</div><div class="identity-meta"><h2 id="welcomeName">Member Name</h2><p id="welcomeRole">Member</p><small id="welcomePosition" style="display:block;margin-top:8px;font-size:12px;color:#d8f1df"></small><div class="identity-details"><span id="homeMemberNo"></span><span id="homePhone"></span><span id="homeShare"></span><span id="homeStatus"></span></div></div></div></div>
  <div class="section" id="menuTitle">ড্যাশবোর্ড</div>
  <div class="grid" id="dashboardMenu"></div>
 
@@ -166,6 +166,30 @@ const $=id=>document.getElementById(id);
 document.body.appendChild(document.getElementById('featurePage'));
 function showError(message){$('loginError').textContent=message;$('loginError').classList.add('show')}
 function showLogin(){ $('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden'); }
+async function loadDashboardMember(profile){
+ const email=String(profile.user?.email||'').trim().toLowerCase();
+ if(!email)return;
+ try{
+  const {data,error}=await FourteenBackend.client.from('members')
+   .select('id,member_id,legacy_id,full_name,phone,status,legacy_current_share_amount,legacy_active,legacy_payload')
+   .eq('legacy_payload->profile->>email',email).maybeSingle();
+  if(error)throw error;
+  if(!data)return;
+  const p=profilePayload(data);
+  $('welcomeName').textContent=data.full_name||profile.full_name||email;
+  $('welcomePosition').textContent=p.position||'';
+  $('homeMemberNo').textContent='সদস্য নম্বর: '+(data.member_id||data.legacy_id||'—');
+  $('homePhone').textContent=data.phone?'মোবাইল: '+data.phone:'';
+  $('homeShare').textContent='শেয়ার: '+moneyBDT(data.legacy_current_share_amount);
+  $('homeStatus').textContent='অবস্থা: '+(data.status||(data.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'));
+  const photoPath=p.photo_path;
+  if(photoPath){
+   const {data:fileData,error:fileError}=await FourteenBackend.client.storage.from('member-files').createSignedUrl(photoPath,3600);
+   if(fileError)throw fileError;
+   $('homeAvatar').innerHTML='<img src="'+String(fileData.signedUrl).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" alt="প্রোফাইল ছবি">';
+  }
+ }catch(err){console.warn('Home member profile could not be loaded:',err.message);}
+}
 function showDashboard(profile){
  $('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
@@ -173,6 +197,9 @@ function showDashboard(profile){
  $('welcomeName').textContent=name;
  $('welcomeRole').textContent=role==='treasurer'?'Treasurer':'Member';
  $('welcomePosition').textContent=profile.position||profile.association_position||'';
+ $('homeAvatar').textContent=(name||'14').trim().charAt(0).toUpperCase();
+ $('homeMemberNo').textContent='';$('homePhone').textContent='';$('homeShare').textContent='';$('homeStatus').textContent='';
+ loadDashboardMember(profile);
  const treasurerItems=[
   ['👥','সদস্য ব্যবস্থাপনা',''],
   ['📝','প্রোফাইল আবেদন',''],
