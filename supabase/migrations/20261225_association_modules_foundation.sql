@@ -13,7 +13,6 @@ as $$
   join auth.users u on u.id = auth.uid()
   where u.email_confirmed_at is not null
     and lower(coalesce(m.legacy_payload #>> '{profile,email}', '')) = lower(u.email)
-  order by m.created_at nulls last
   limit 1;
 $$;
 
@@ -92,7 +91,7 @@ on public.association_records
 for insert to authenticated
 with check (
   member_id = public.current_fourteen_member_id()
-  and module_key in ('profile_requests','nominee_requests')
+  and module_key in ('profile_requests','nominee_requests','account_queries')
   and created_by = auth.uid()
 );
 
@@ -123,7 +122,7 @@ begin
       where p.id = auth.uid() and lower(p.role) = 'treasurer'
     ) then
       new.member_id := public.current_fourteen_member_id();
-      if new.module_key not in ('profile_requests','nominee_requests') then
+      if new.module_key not in ('profile_requests','nominee_requests','account_queries') then
         raise exception 'সদস্য এই ধরনের রেকর্ড তৈরি করতে পারবেন না';
       end if;
     end if;
@@ -157,9 +156,12 @@ begin
     case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) else null end,
     case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) else null end
   );
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
-$$;
+$;
 
 drop trigger if exists association_records_audit_trigger on public.association_records;
 create trigger association_records_audit_trigger
