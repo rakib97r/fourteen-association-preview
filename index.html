@@ -522,5 +522,6 @@ $('runImport').addEventListener('click',async()=>{
 
 $('logoutButton').addEventListener('click',async()=>{try{await FourteenBackend.signOut();showLogin()}catch(e){alert('লগআউট করা যায়নি: '+e.message)}});
 loadCurrent();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('App shell registration failed:',err)));}
 </script>
 </body></html>
