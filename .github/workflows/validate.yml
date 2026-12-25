@@ -1,0 +1,36 @@
+name: Validate app scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript modules
+        run: |
+          node --check modules.js
+          node --check supabase-client.js
+      - name: Check inline application script
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          match = re.search(r"<script>\\s*([\\s\\S]*?)</script>", html)
+          if not match:
+              raise SystemExit("Inline application script not found")
+          Path("/tmp/index-inline.js").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/index-inline.js
+      - name: Validate app manifest
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
