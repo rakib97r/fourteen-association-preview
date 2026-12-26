@@ -154,6 +154,18 @@ textarea{font:inherit;color:var(--ink)}
   <label for="password">পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন" required>
   <button class="btn primary" id="loginButton" type="submit">লগইন করুন</button>
  </form>
+ <button type="button" id="showSignupButton" class="btn soft" style="width:100%;margin-top:9px">নতুন সদস্য? অ্যাকাউন্ট তৈরি করো</button>
+ <div id="signupPanel" class="profile-section hidden" style="margin-top:14px">
+  <div class="profile-section-title">নতুন সদস্য অ্যাকাউন্ট</div><p class="sub">সমিতির সদস্য হিসেবে নিবন্ধিত ইমেইল ব্যবহার করো। ইমেইলে যাচাইয়ের লিংক পাঠানো হবে।</p>
+  <form id="signupForm">
+   <label for="signupName">তোমার নাম</label><input id="signupName" type="text" autocomplete="name" required>
+   <label for="signupEmail">নিবন্ধিত ইমেইল</label><input id="signupEmail" type="email" autocomplete="email" required>
+   <label for="signupPassword">পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="10" required>
+   <label for="signupPasswordConfirm">পাসওয়ার্ড আবার লিখো</label><input id="signupPasswordConfirm" type="password" autocomplete="new-password" minlength="10" required>
+   <button class="btn primary" id="signupSubmit" type="submit">অ্যাকাউন্ট তৈরি করো</button>
+  </form>
+  <button type="button" id="hideSignupButton" class="btn soft" style="width:100%;margin-top:8px">লগইনে ফিরে যাও</button><div id="signupError" class="error" role="alert"></div>
+ </div>
  <button type="button" id="forgotPasswordButton" class="btn soft" style="width:100%;margin-top:9px">পাসওয়ার্ড ভুলে গেছ?</button>
  <div id="loginError" class="error" role="alert"></div>
  <div class="status"><i class="dot"></i><span id="connectionStatus">সার্ভারের সঙ্গে সংযোগ পরীক্ষা হচ্ছে…</span></div>
@@ -225,7 +237,14 @@ async function loadDashboardMember(profile){
    .select('id,member_id,legacy_id,full_name,phone,status,legacy_current_share_amount,legacy_active,legacy_payload')
    .ilike('legacy_payload->profile->>email',email).maybeSingle();
   if(error)throw error;
-  if(!data)return;
+  if(!data){
+   if((profile.role||'member').toLowerCase()!=='treasurer'){
+    await FourteenBackend.signOut();showLogin();showError('এই ইমেইলটি সমিতির সক্রিয় সদস্যের তালিকায় পাওয়া যায়নি। সদস্য তালিকায় নিবন্ধিত ইমেইল ব্যবহার করো।');
+   }return;
+  }
+  if((data.status&&String(data.status).toLowerCase()!=='active')||data.legacy_active===false){
+   await FourteenBackend.signOut();showLogin();showError('এই সদস্যপদটি বর্তমানে সক্রিয় নয়। কোষাধ্যক্ষের সঙ্গে যোগাযোগ করো।');return;
+  }
   const p=profilePayload(data);
   setWelcomeIdentity(data.full_name||profile.full_name||email,p.position||'সাধারণ সদস্য');
   $('homeMemberNo').textContent='সদস্য নম্বর: '+(data.member_id||data.legacy_id||'—');
@@ -248,7 +267,7 @@ async function loadDashboardMember(profile){
   }
  }catch(err){console.warn('Home member profile could not be loaded:',err.message);}
 }
-function routeAuthenticatedProfile(profile){if(profile.user?.app_metadata?.must_change_password){showPasswordChangeScreen(true);return;}showDashboard(profile);}
+function routeAuthenticatedProfile(profile){if(profile.user?.app_metadata?.must_change_password&&profile.user?.user_metadata?.password_changed_by_user!==true){showPasswordChangeScreen(true);return;}showDashboard(profile);}
 function showDashboard(profile){
  $('passwordChangeView').classList.add('hidden');document.body.classList.add('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
@@ -320,6 +339,21 @@ async function loadCurrent(){
  const result=await FourteenBackend.getMyProfile();if(result?.profile){const recovery=window.location.hash.includes('type=recovery')||new URLSearchParams(window.location.search).get('type')==='recovery';if(recovery)showPasswordChangeScreen(false);else routeAuthenticatedProfile({...result.profile,user:result.user});}else showError('এই অ্যাকাউন্টের ব্যবহারকারী প্রোফাইল পাওয়া যায়নি।');
  }catch(e){console.error(e);showError('অ্যাকাউন্টের তথ্য আনা যায়নি: '+e.message)}
 }
+$('showSignupButton').addEventListener('click',()=>{$('signupPanel').classList.remove('hidden');$('loginForm').classList.add('hidden');$('showSignupButton').classList.add('hidden');$('forgotPasswordButton').classList.add('hidden');$('loginError').classList.remove('show');});
+$('hideSignupButton').addEventListener('click',()=>{$('signupPanel').classList.add('hidden');$('loginForm').classList.remove('hidden');$('showSignupButton').classList.remove('hidden');$('forgotPasswordButton').classList.remove('hidden');$('signupError').classList.remove('show');});
+$('signupForm').addEventListener('submit',async e=>{
+ e.preventDefault();const name=$('signupName').value.trim(),email=$('signupEmail').value.trim().toLowerCase(),password=$('signupPassword').value,confirmPassword=$('signupPasswordConfirm').value,btn=$('signupSubmit'),err=$('signupError');
+ err.classList.remove('show');if(password.length<10){err.textContent='পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।';err.classList.add('show');return;}if(password!==confirmPassword){err.textContent='দুটি পাসওয়ার্ড এক নয়।';err.classList.add('show');return;}
+ btn.disabled=true;btn.textContent='অ্যাকাউন্ট তৈরি হচ্ছে…';
+ try{
+  if(!window.FourteenBackend?.ready)throw new Error('Supabase সংযোগ প্রস্তুত নয়।');
+  const {data,error}=await FourteenBackend.client.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:window.location.origin+window.location.pathname}});
+  if(error)throw error;
+  if(data.session){const me=await FourteenBackend.getMyProfile();if(!me?.profile)throw new Error('অ্যাকাউন্ট তৈরি হয়েছে, তবে প্রোফাইল প্রস্তুত হয়নি। আবার লগইন করো।');routeAuthenticatedProfile({...me.profile,user:me.user});}
+  else{$('signupPanel').classList.add('hidden');$('loginForm').classList.remove('hidden');$('showSignupButton').classList.remove('hidden');$('forgotPasswordButton').classList.remove('hidden');$('email').value=email;showError('অ্যাকাউন্ট তৈরির অনুরোধ গ্রহণ করা হয়েছে। ইমেইল ইনবক্স খুলে যাচাইয়ের লিংকে চাপ দাও। যাচাই শেষে এই ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করো।');}
+ }catch(err2){err.textContent=err2.message||'অ্যাকাউন্ট তৈরি করা যায়নি।';err.classList.add('show');}
+ finally{btn.disabled=false;btn.textContent='অ্যাকাউন্ট তৈরি করো';}
+});
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();$('loginError').classList.remove('show');$('loginButton').disabled=true;$('loginButton').textContent='লগইন হচ্ছে…';
  try{if(!window.FourteenBackend?.ready)throw new Error('Supabase সংযোগ প্রস্তুত নয়।');
@@ -330,7 +364,7 @@ $('loginForm').addEventListener('submit',async e=>{
  finally{$('loginButton').disabled=false;$('loginButton').textContent='লগইন'}
 });
 $('forgotPasswordButton').addEventListener('click',async()=>{const email=$('email').value.trim();if(!email){showError('আগে তোমার নিবন্ধিত ইমেইল লিখো।');return;}try{const {error}=await FourteenBackend.client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;showError('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে। ইমেইল খুলে লিংকে প্রবেশ করো।');}catch(e){showError('রিসেট লিংক পাঠানো যায়নি: '+e.message);}});
-$('passwordChangeForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('newPassword').value,c=$('confirmPassword').value,btn=$('passwordChangeSubmit'),err=$('passwordChangeError');err.classList.remove('show');if(p.length<10){err.textContent='পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।';err.classList.add('show');return;}if(p!==c){err.textContent='দুটি পাসওয়ার্ড এক নয়।';err.classList.add('show');return;}btn.disabled=true;btn.textContent='সংরক্ষণ হচ্ছে…';try{const {data,error}=await FourteenBackend.client.functions.invoke('member-account-admin',{body:{action:'update_own_password',password:p}});if(error)throw error;if(data?.error)throw new Error(data.error);const me=await FourteenBackend.getMyProfile();if(!me?.profile)throw new Error('পাসওয়ার্ড বদলেছে, তবে প্রোফাইল পাওয়া যায়নি। আবার লগইন করো।');routeAuthenticatedProfile({...me.profile,user:me.user});}catch(e){err.textContent='পাসওয়ার্ড পরিবর্তন হয়নি: '+(e.message||'সার্ভার ত্রুটি')+'. অ্যাকাউন্ট ফাংশনটি Supabase-এ Deploy করা আছে কি না যাচাই করো।';err.classList.add('show');}finally{btn.disabled=false;btn.textContent='পাসওয়ার্ড সংরক্ষণ';}});
+$('passwordChangeForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('newPassword').value,c=$('confirmPassword').value,btn=$('passwordChangeSubmit'),err=$('passwordChangeError');err.classList.remove('show');if(p.length<10){err.textContent='পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।';err.classList.add('show');return;}if(p!==c){err.textContent='দুটি পাসওয়ার্ড এক নয়।';err.classList.add('show');return;}btn.disabled=true;btn.textContent='সংরক্ষণ হচ্ছে…';try{const {data:{user},error}=await FourteenBackend.client.auth.updateUser({password:p,data:{password_changed_by_user:true}});if(error)throw error;const me=await FourteenBackend.getMyProfile();if(!me?.profile)throw new Error('পাসওয়ার্ড বদলেছে, তবে প্রোফাইল পাওয়া যায়নি। আবার লগইন করো।');showDashboard({...me.profile,user:me.user||user});}catch(e){err.textContent='পাসওয়ার্ড পরিবর্তন হয়নি: '+(e.message||'সার্ভার ত্রুটি');err.classList.add('show');}finally{btn.disabled=false;btn.textContent='পাসওয়ার্ড সংরক্ষণ';}});
 FourteenBackend.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'&&session)showPasswordChangeScreen(false);});
 
 
@@ -405,11 +439,6 @@ function showMemberDetail(m){
  '<div class="profile-section"><div class="profile-section-title">৫. নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>input('nominee_'+k,l,v,t)).join('')+'</div></div>'+
  '<div class="profile-section"><div class="profile-section-title">৬. অতিরিক্ত মন্তব্য</div><div class="profile-field"><label for="edit_notes">মন্তব্য</label><input id="edit_notes" value="'+esc(val('notes'))+'" placeholder="প্রয়োজনীয় অতিরিক্ত তথ্য"></div></div>'+
  '<button class="btn primary" id="saveMemberProfile" type="button">সব তথ্য সংরক্ষণ</button><div id="memberProfileStatus" class="notice">তথ্য সম্পাদনা করে সংরক্ষণ করো।</div></div>';
- if(window.currentFourteenRole==='treasurer'){
-  const accountPanel=document.createElement('div');accountPanel.className='profile-section';accountPanel.innerHTML='<div class="profile-section-title">সদস্যের লগইন অ্যাকাউন্ট</div><p class="settings-description">এই সদস্যের নিবন্ধিত ইমেইলে লগইন অ্যাকাউন্ট তৈরি বা অস্থায়ী পাসওয়ার্ড পুনরায় সেট করো। নতুন পাসওয়ার্ডটি শুধু একবার দেখানো হবে।</p><button type="button" class="btn primary" id="issueMemberPassword">অস্থায়ী পাসওয়ার্ড তৈরি / রিসেট</button><div id="memberAccountResult" class="notice hidden"></div>';
-  d.appendChild(accountPanel);
-  accountPanel.querySelector('#issueMemberPassword').addEventListener('click',async()=>{const email=String(val('email')||'').trim();const btn=accountPanel.querySelector('#issueMemberPassword'),out=accountPanel.querySelector('#memberAccountResult');out.classList.remove('hidden');if(!email){out.textContent='এই সদস্যের প্রোফাইলে নিবন্ধিত ইমেইল নেই। আগে ইমেইল যুক্ত করে সংরক্ষণ করো।';return;}if(!confirm('এই সদস্যের জন্য নতুন অস্থায়ী পাসওয়ার্ড তৈরি হবে। আগের পাসওয়ার্ড থাকলে সেটি আর কাজ করবে না। চালিয়ে যাবে?'))return;btn.disabled=true;btn.textContent='তৈরি হচ্ছে…';out.textContent='নিরাপদভাবে অ্যাকাউন্ট তৈরি হচ্ছে…';try{const {data,error}=await FourteenBackend.client.functions.invoke('member-account-admin',{body:{action:'create_or_reset_member_password',member_id:m.id}});if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.temporary_password)throw new Error('সার্ভার অস্থায়ী পাসওয়ার্ড ফেরত দেয়নি।');out.innerHTML='<b>অস্থায়ী পাসওয়ার্ড তৈরি হয়েছে</b><br>ইমেইল: '+esc(data.email)+'<br><label>অস্থায়ী পাসওয়ার্ড</label><input id="issuedTempPassword" type="text" readonly value="'+esc(data.temporary_password)+'" style="font-family:monospace;font-weight:800"><button type="button" class="btn soft" id="copyIssuedPassword" style="margin-top:8px">পাসওয়ার্ড কপি করো</button><p class="settings-description">সদস্যকে নিরাপদে পাসওয়ার্ডটি দাও। প্রথম লগইনেই তাকে নিজের পাসওয়ার্ড সেট করতে হবে। এই পাসওয়ার্ড পরে আর দেখা যাবে না।</p>';out.querySelector('#copyIssuedPassword').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(data.temporary_password);out.querySelector('#copyIssuedPassword').textContent='কপি হয়েছে';}catch(_){out.querySelector('#issuedTempPassword').select();document.execCommand('copy');out.querySelector('#copyIssuedPassword').textContent='কপি হয়েছে';}});}catch(e){out.textContent='অ্যাকাউন্ট তৈরি হয়নি: '+(e.message||'সার্ভার ত্রুটি')+'. Supabase Edge Function Deploy ও অনুমতি যাচাই করো।';}finally{btn.disabled=false;btn.textContent='অস্থায়ী পাসওয়ার্ড তৈরি / রিসেট';}});
- }
  $('hideMemberDetail').addEventListener('click',()=>{d.classList.add('hidden');$('membersPanel').appendChild(d);$('membersPanel').classList.remove('hidden');window.scrollTo(0,0);});
  $('profileEditToggle').addEventListener('click',()=>{$('profileReadView').classList.add('hidden');$('profileEditForm').classList.remove('hidden');$('profileEditToggle').classList.add('hidden');});
 
