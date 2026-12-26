@@ -185,6 +185,41 @@ async function renderFinancialReport(target,ctx){
 }
 
 
+
+async function renderMemberReplacementWorkspace(target,ctx){
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">সদস্য প্রতিস্থাপন শুধু Treasurer করতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MEMBER REPLACEMENT</div><div class="title">সদস্য প্রতিস্থাপন</div></div><button type="button" class="btn soft" id="replacementBack">← ফিরে যাও</button></div><p class="sub">পুরোনো সদস্যের জমা, শেয়ার, বকেয়া, অগ্রিম, জরিমানা ও ইতিহাস নতুন সদস্যের নামে স্থানান্তর হবে। নতুন সদস্যকে পুরোনো সদস্যের মোট জমাকৃত অর্থের সমপরিমাণ নিষ্পত্তি করতে হবে।</p><form id="replacementForm" class="profile-section"><label>যে সদস্য বের হবেন</label><select name="old_member_id" id="replacementOldMember" required><option value="">সদস্য তালিকা লোড হচ্ছে…</option></select><div id="replacementPreview" class="notice">সদস্য নির্বাচন করলে তার হিসাব দেখা যাবে।</div><div class="profile-section-title">নতুন সদস্যের তথ্য</div><label>নতুন সদস্যের নাম</label><input name="full_name" required maxlength="150"><label>নতুন সদস্যের ইমেইল</label><input name="email" type="email" required maxlength="200"><label>সদস্য নম্বর (ঐচ্ছিক)</label><input name="member_id" maxlength="50"><label>পিতার নাম</label><input name="father_name" maxlength="150"><label>মাতার নাম</label><input name="mother_name" maxlength="150"><label>মোবাইল</label><input name="phone" maxlength="40"><label>ঠিকানা</label><textarea name="address" rows="2"></textarea><div class="profile-section-title">পুরোনো সদস্যের সঙ্গে আর্থিক নিষ্পত্তি</div><label>নতুন সদস্যের প্রদত্ত সমপরিমাণ অর্থ</label><input name="settlement_amount" type="number" min="0" step="0.01" required readonly><label>নিষ্পত্তির তারিখ</label><input name="settlement_date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"><label>মাধ্যম</label><select name="settlement_method"><option>নগদ</option><option>বিকাশ</option><option>ব্যাংক</option></select><label>রেফারেন্স</label><input name="settlement_reference" maxlength="120"><label>কারণ / মন্তব্য</label><textarea name="reason" rows="2"></textarea><button class="btn primary" type="submit">প্রতিস্থাপন যাচাই ও অনুমোদন</button><div class="notice" id="replacementStatus"></div></form></section>';
+ target.querySelector("#replacementBack").addEventListener("click",()=>window.exitFeature?.());
+ const form=target.querySelector("#replacementForm"),select=target.querySelector("#replacementOldMember"),preview=target.querySelector("#replacementPreview"),status=target.querySelector("#replacementStatus"),amount=form.elements.settlement_amount;
+ try{
+  const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_active,status").eq("legacy_active",true).eq("status","active").order("full_name");
+  if(error)throw error;
+  select.innerHTML='<option value="">পুরোনো সদস্য নির্বাচন করো</option>'+(data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.full_name)+' · '+esc(m.member_id||m.legacy_id||"আইডি নেই")+'</option>').join("");
+ }catch(e){select.innerHTML='<option value="">সদস্য তালিকা পাওয়া যায়নি</option>';status.textContent="সদস্য তালিকা লোড হয়নি: "+e.message;}
+ select.addEventListener("change",async()=>{
+  amount.value="";preview.textContent="হিসাব যাচাই হচ্ছে…";
+  if(!select.value){preview.textContent="সদস্য নির্বাচন করলে তার হিসাব দেখা যাবে।";return;}
+  try{
+   const {data,error}=await client.rpc("get_member_replacement_preview",{p_old_member_id:select.value});if(error)throw error;
+   amount.value=Number(data.deposited_amount||0).toFixed(2);
+   preview.innerHTML='<b>'+esc(data.full_name||"")+'</b><br>মোট জমাকৃত অর্থ: '+esc(money(data.deposited_amount))+'<br>শেয়ার মূল্য: '+esc(money(data.share_value))+'<br>চাঁদার বকেয়া: '+esc(money(Math.max(Number(data.dues_total||0)-Number(data.dues_paid||0),0)))+'<br>অগ্রিম: '+esc(money(data.advance_amount))+'<br>জরিমানার বকেয়া: '+esc(money(Math.max(Number(data.fine_total||0)-Number(data.fine_paid||0),0)))+'<br><small>বকেয়া, অগ্রিম ও জরিমানাসহ সব হিসাব নতুন সদস্যের নামে স্থানান্তর হবে।</small>';
+  }catch(e){preview.textContent="হিসাব পাওয়া যায়নি: "+e.message;amount.value="";}
+ });
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const b=form.querySelector('[type="submit"]');b.disabled=true;status.textContent="";
+  try{
+   if(!select.value)throw new Error("পুরোনো সদস্য নির্বাচন করো।");
+   const p={full_name:form.elements.full_name.value.trim(),email:form.elements.email.value.trim(),member_id:form.elements.member_id.value.trim(),father_name:form.elements.father_name.value.trim(),mother_name:form.elements.mother_name.value.trim(),phone:form.elements.phone.value.trim(),address:form.elements.address.value.trim(),profile:{email:form.elements.email.value.trim()}};
+   const {data,error}=await client.rpc("replace_association_member",{p_old_member_id:select.value,p_new_member:p,p_settlement_amount:Number(amount.value),p_settlement_date:form.elements.settlement_date.value,p_settlement_method:form.elements.settlement_method.value,p_settlement_reference:form.elements.settlement_reference.value.trim(),p_reason:form.elements.reason.value.trim()});
+   if(error)throw error;
+   status.textContent="সদস্য প্রতিস্থাপন সম্পন্ন হয়েছে। নতুন সদস্য নম্বর: "+(data.member_no||"—")+" · স্থানান্তরিত জমার পরিমাণ: "+money(data.settlement_amount);
+   form.reset();amount.value="";preview.textContent="প্রতিস্থাপন সম্পন্ন হয়েছে। নতুন সদস্যের তথ্য সদস্য তালিকায় পাওয়া যাবে।";
+  }catch(err){status.textContent="প্রতিস্থাপন সম্পন্ন হয়নি: "+err.message;}
+  finally{b.disabled=false;}
+ });
+}
+
 async function renderMemberInvestmentWorkspace(target,ctx){
  const client=window.FourteenBackend.client;
  target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MEMBER INVESTMENT & ENTITLEMENT</div><div class="title">বিনিয়োগ ও প্রাপ্য</div></div><button type="button" class="btn soft" id="memberInvestmentBack">← ফিরে যাও</button></div><p class="sub">এখানকার তথ্য শুধু দেখা যাবে। বিনিয়োগ, মূলধন বা মুনাফার কোনো তথ্য সদস্য পরিবর্তন করতে পারবেন না।</p><div id="memberInvestmentStatus" class="notice">হিসাব লোড হচ্ছে…</div><div id="memberInvestmentContent"></div></section>';
@@ -239,6 +274,7 @@ async function renderProfitControlWorkspace(target,ctx){
 function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
+ if(title==="সদস্য প্রতিস্থাপন"){renderMemberReplacementWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ও প্রাপ্য"){renderMemberInvestmentWorkspace(target,ctx);return;}
  if(title==="মুনাফা ব্যবস্থাপনা"){renderProfitControlWorkspace(target,ctx);return;}
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
