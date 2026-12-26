@@ -294,25 +294,20 @@ async function renderMyProfileWorkspace(target,ctx){
   win.document.open();win.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>প্রোফাইল PDF</title><body style="font-family: sans-serif;padding:24px">তথ্য তৈরি হচ্ছে…</body></html>');win.document.close();
   (async()=>{
    try{
-    const {data:totals,error}=await client.rpc("get_member_profile_pdf_totals");
-    if(error)throw error;
-    const totalShares=Number(totals?.total_share_value||0);
     const ownShare=Number(member.legacy_current_share_amount||0);
-    const percent=totalShares>0?(ownShare/totalShares*100):0;
-    const totalDeposits=Number(totals?.member_total_deposits||0);
+    const memberNumber=member.member_id||member.legacy_id||"—";
     const dateLabel=new Date().toLocaleDateString("bn-BD",{year:"numeric",month:"long",day:"numeric"});
     const profileRows=[
-     ["সদস্যের পূর্ণ নাম",member.full_name],["সদস্য নম্বর",member.member_id||member.legacy_id],
+     ["সদস্যের পূর্ণ নাম",member.full_name],
      ["পিতার নাম",member.father_name],["মাতার নাম",member.mother_name],
      ["জন্মতারিখ",p.date_of_birth],["রক্তের গ্রুপ",p.blood_group||p.bloodGroup],["পেশা",p.occupation],["জাতীয় পরিচয়পত্র (NID)",p.nid_number],
-     ["মোবাইল নম্বর",member.phone],["ইমেইল",user.email],["সম্পূর্ণ ঠিকানা",member.address],
-     ["অ্যাসোসিয়েশনে পদবি",p.position||"সাধারণ সদস্য"],["যোগদানের তারিখ",member.join_date],
-     ["সদস্যপদের অবস্থা",member.status||(member.legacy_active===false?"নিষ্ক্রিয়":"সক্রিয়")]
+     ["মোবাইল নম্বর",member.phone],["ইমেইল",user.email],["সম্পূর্ণ ঠিকানা",member.address],["যোগদানের তারিখ",member.join_date],
+     ["শেয়ারের পরিমাণ",money(ownShare)]
     ];
-    const nomineeRows=[["নমিনির নাম",n.name],["সদস্যের সঙ্গে সম্পর্ক",n.relationship],["নমিনির NID",n.nid_number],["নমিনির মোবাইল",n.phone],["নমিনির ঠিকানা",n.address],["নমিনির প্রাপ্য অংশ",n.share_percent==null||n.share_percent===""?"":String(n.share_percent)+"%"]];
+    const nomineeRows=[["নমিনির নাম",n.name],["সদস্যের সঙ্গে সম্পর্ক",n.relationship],["নমিনির NID",n.nid_number],["নমিনির মোবাইল",n.phone],["নমিনির ঠিকানা",n.address],["প্রাপ্য অংশ",n.share_percent==null||n.share_percent===""?"":String(n.share_percent)+"%"]];
     const n2=(p.nominee2&&typeof p.nominee2==="object"?p.nominee2:p.nominee_2&&typeof p.nominee_2==="object"?p.nominee_2:p.second_nominee&&typeof p.second_nominee==="object"?p.second_nominee:Array.isArray(p.nominees)?p.nominees[1]||{}:raw.nominee2&&typeof raw.nominee2==="object"?raw.nominee2:{});
-    const nominee2Rows=[["নমিনির নাম",n2.name||n2.full_name],["সদস্যের সঙ্গে সম্পর্ক",n2.relationship],["নমিনির NID",n2.nid_number||n2.nid],["নমিনির মোবাইল",n2.phone||n2.mobile],["নমিনির ঠিকানা",n2.address],["নমিনির প্রাপ্য অংশ",n2.share_percent==null||n2.share_percent===""?"":String(n2.share_percent)+"%"]];
-    const rowHtml=rows=>rows.filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=="").map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(String(v))+'</td></tr>').join("");
+    const nominee2Rows=[["নমিনির নাম",n2.name||n2.full_name],["সদস্যের সঙ্গে সম্পর্ক",n2.relationship],["নমিনির NID",n2.nid_number||n2.nid],["নমিনির মোবাইল",n2.phone||n2.mobile],["নমিনির ঠিকানা",n2.address],["প্রাপ্য অংশ",n2.share_percent==null||n2.share_percent===""?"":String(n2.share_percent)+"%"]];
+    const rowHtml=rows=>rows.filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=="").map(([k,v])=>'<div class="info-item"><small>'+esc(k)+'</small><b>'+esc(String(v))+'</b></div>').join("");
     const [{data:org},{data:signatureRows,error:signatureError}]=await Promise.all([
      client.from("association_profile_settings").select("association_name,association_address").eq("id",true).maybeSingle(),
      client.from("association_officer_signatures").select("officer_role,storage_path")
@@ -327,7 +322,7 @@ async function renderMyProfileWorkspace(target,ctx){
     }));
     const orgName=org?.association_name||"FOURTEEN ASSOCIATION";
     const orgAddress=org?.association_address||"";
-    const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(orgName)+' - Member Profile</title><style>@page{size:A4;margin:15mm}*{box-sizing:border-box}body{font-family:"Noto Sans Bengali","Nirmala UI",Arial,sans-serif;color:#17251c;font-size:12px;line-height:1.55;margin:0;position:relative}body:before{content:"";position:fixed;left:18%;top:18%;width:64%;height:64%;background:url("https://rakib97r.github.io/fourteen-association-preview/logo.svg") center/contain no-repeat;opacity:.075;z-index:0;pointer-events:none}body>*{position:relative;z-index:1}.brand-logo{width:76px;height:76px;object-fit:contain;display:block;margin:0 auto 7px}header{text-align:center;border-bottom:2px solid #245c3b;padding-bottom:12px;margin-bottom:18px}h1{font-size:24px;margin:0 0 4px;color:#245c3b}h2{font-size:14px;background:#edf5ef;padding:7px 10px;margin:17px 0 7px;border-left:3px solid #245c3b}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d7e1d9;padding:6px 8px;text-align:left;vertical-align:top}th{width:34%;background:#f6f8f6;font-weight:600}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.stat{border:1px solid #b9cdbd;padding:10px;border-radius:6px}.stat small{display:block;color:#52645a}.stat b{font-size:17px;color:#245c3b}.signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:38px;break-inside:avoid}.signature{min-height:86px;text-align:center;display:flex;flex-direction:column;justify-content:flex-end}.signature img{max-width:100%;height:55px;object-fit:contain;margin:0 auto 5px}.line{border-top:1px solid #78877c;padding-top:6px}.note{font-size:10px;color:#66756b;margin-top:14px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><header><img class="brand-logo" src="https://rakib97r.github.io/fourteen-association-preview/logo.svg" alt="FOURTEEN ASSOCIATION লোগো"><h1>'+esc(orgName)+'</h1><div>'+esc(orgAddress)+'</div><div style="font-weight:700;margin-top:6px">সদস্যের ব্যক্তিগত তথ্য ফর্ম</div><div>তৈরির তারিখ: '+esc(dateLabel)+'</div></header><h2>সদস্যের ব্যক্তিগত ও যোগাযোগের তথ্য</h2><table>'+rowHtml(profileRows)+'</table><h2>নমিনি–১ এর তথ্য</h2><table>'+rowHtml(nomineeRows)+'</table><h2>নমিনি–২ এর তথ্য</h2><table>'+rowHtml(nominee2Rows)+'</table><h2>শেয়ার ও জমার সারসংক্ষেপ</h2><div class="stats"><div class="stat"><small>সদস্যের বর্তমান শেয়ার</small><b>'+esc(money(ownShare))+'</b></div><div class="stat"><small>সংগঠনের মোট সক্রিয় শেয়ার মূল্য/মাসিক চাঁদা</small><b>'+esc(money(totalShares))+'</b></div><div class="stat"><small>সংগঠনের সক্রিয় সদস্য</small><b>'+esc(Number(totals?.total_active_members||0).toLocaleString("bn-BD"))+' জন</b></div><div class="stat"><small>সংগঠনে সদস্যের শেয়ারের অংশ</small><b>'+esc(percent.toFixed(2))+'%</b></div><div class="stat"><small>সর্বমোট জমা (চলতি মাস পর্যন্ত)</small><b>'+esc(money(totalDeposits))+'</b></div><div class="stat"><small>হিসাবের শেষ তারিখ</small><b>'+esc(new Date(totals?.as_of_date||Date.now()).toLocaleDateString("bn-BD"))+'</b></div></div><div class="signatures">'+signatureCards.join("")+'</div><div class="note">এই ফর্মটি অ্যাসোসিয়েশনের সংরক্ষিত সদস্যতথ্য ও হিসাবের ভিত্তিতে স্বয়ংক্রিয়ভাবে তৈরি।</div><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),400));<\/script></body></html>';
+    const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(orgName)+' - Member Profile</title><style>@page{size:A4;margin:15mm}*{box-sizing:border-box}body{font-family:"Noto Sans Bengali","Nirmala UI",Arial,sans-serif;color:#17251c;font-size:12px;line-height:1.55;margin:0;position:relative}body:before{content:"";position:fixed;left:18%;top:18%;width:64%;height:64%;background:url("https://rakib97r.github.io/fourteen-association-preview/logo.svg") center/contain no-repeat;opacity:.075;z-index:0;pointer-events:none}body>*{position:relative;z-index:1}.brand-logo{width:76px;height:76px;object-fit:contain;display:block;margin:0 auto 7px}header{text-align:center;border-bottom:2px solid #245c3b;padding-bottom:12px;margin-bottom:12px}h1{font-size:24px;margin:0 0 4px;color:#245c3b}h2{font-size:14px;background:#edf5ef;padding:7px 10px;margin:17px 0 7px;border-left:3px solid #245c3b}.meta{display:flex;justify-content:space-between;gap:12px;font-weight:700;margin:4px 0 12px}.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.info-item{border:1px solid #d7e1d9;border-radius:5px;padding:7px 9px;min-width:0}.info-item small{display:block;color:#52645a;font-size:10px}.info-item b{display:block;overflow-wrap:anywhere;font-size:12px}.signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:38px;break-inside:avoid}.signature{min-height:86px;text-align:center;display:flex;flex-direction:column;justify-content:flex-end}.signature img{max-width:100%;height:55px;object-fit:contain;margin:0 auto 5px}.line{border-top:1px solid #78877c;padding-top:6px}.note{font-size:10px;color:#66756b;margin-top:14px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><div class="meta"><span>সদস্য নম্বর: '+esc(memberNumber)+'</span><span>তারিখ: '+esc(dateLabel)+'</span></div><header><img class="brand-logo" src="https://rakib97r.github.io/fourteen-association-preview/logo.svg" alt="FOURTEEN ASSOCIATION লোগো"><h1>'+esc(orgName)+'</h1><div>'+esc(orgAddress)+'</div></header><h2>সদস্যের ব্যক্তিগত তথ্য</h2><div class="info-grid">'+rowHtml(profileRows)+'</div><h2>নমিনি–১ এর তথ্য</h2><div class="info-grid">'+rowHtml(nomineeRows)+'</div><h2>নমিনি–২ এর তথ্য</h2><div class="info-grid">'+rowHtml(nominee2Rows)+'</div><h2>শেয়ারের পরিমাণ</h2><div class="info-grid"><div class="info-item"><small>সদস্যের শেয়ারের পরিমাণ</small><b>'+esc(money(ownShare))+'</b></div></div><div class="signatures">'+signatureCards.join("")+'</div><div class="note">এই ফর্মটি অ্যাসোসিয়েশনের সংরক্ষিত সদস্যতথ্যের ভিত্তিতে স্বয়ংক্রিয়ভাবে তৈরি।</div><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),400));<\/script></body></html>';
     win.document.open();win.document.write(html);win.document.close();
    }catch(err){win.document.body.textContent="PDF তৈরি করা যায়নি: "+(err?.message||err);}
   })();
@@ -348,6 +343,7 @@ async function renderMyProfileWorkspace(target,ctx){
  if(typeof raw==="string"){try{raw=JSON.parse(raw)}catch{raw={}}}
  const p=raw.profile&&typeof raw.profile==="object"?raw.profile:raw;
  const n=p.nominee&&typeof p.nominee==="object"?p.nominee:{};
+ const n2=p.nominee2&&typeof p.nominee2==="object"?p.nominee2:p.nominee_2&&typeof p.nominee_2==="object"?p.nominee_2:p.second_nominee&&typeof p.second_nominee==="object"?p.second_nominee:Array.isArray(p.nominees)?p.nominees[1]||{}:raw.nominee2&&typeof raw.nominee2==="object"?raw.nominee2:{};
  const fields=[
   ["full_name","সদস্যের পূর্ণ নাম",member.full_name||"","text",true],
   ["father_name","পিতার নাম",member.father_name||"","text",false],
@@ -358,7 +354,6 @@ async function renderMyProfileWorkspace(target,ctx){
   ["nid_number","জাতীয় পরিচয়পত্র (NID) নম্বর",p.nid_number||"","text",false],
   ["phone","মোবাইল নম্বর",member.phone||"","tel",false],
   ["address","সম্পূর্ণ ঠিকানা",member.address||"","text",false],
-  ["position","অ্যাসোসিয়েশনে পদবি",p.position||"সাধারণ সদস্য","text",false],
   ["notes","অতিরিক্ত মন্তব্য",p.notes||"","text",false]
  ];
  const nomineeFields=[
@@ -367,8 +362,9 @@ async function renderMyProfileWorkspace(target,ctx){
   ["nid_number","নমিনির NID নম্বর",n.nid_number||"","text"],
   ["phone","নমিনির মোবাইল নম্বর",n.phone||"","tel"],
   ["address","নমিনির ঠিকানা",n.address||"","text"],
-  ["share_percent","নমিনির প্রাপ্য অংশ (%)",n.share_percent??"","number"]
+  ["share_percent","প্রাপ্য অংশ (%)",n.share_percent??"","number"]
  ];
+ const nominee2Fields=[["name","নমিনির নাম",n2.name||n2.full_name||"","text"],["relationship","সদস্যের সঙ্গে সম্পর্ক",n2.relationship||"","text"],["nid_number","নমিনির NID নম্বর",n2.nid_number||n2.nid||"","text"],["phone","নমিনির মোবাইল নম্বর",n2.phone||n2.mobile||"","tel"],["address","নমিনির ঠিকানা",n2.address||"","text"],["share_percent","প্রাপ্য অংশ (%)",n2.share_percent??"","number"]];
  const escAttr=v=>esc(v);
  const photoSection=document.createElement("div");
  photoSection.className="profile-section";
@@ -394,7 +390,7 @@ async function renderMyProfileWorkspace(target,ctx){
   }catch(err){photoStatus.textContent="ছবি সংরক্ষণ হয়নি: "+err.message;}
   finally{input.disabled=false;input.value="";}
  });
- host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label>'+(t==="select"?'<select id="mp_'+k+'" name="'+k+'"><option value="">নির্বাচন করো</option>'+["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(g=>'<option value="'+g+'" '+(v===g?"selected":"")+' >'+g+'</option>').join("")+'</select>':'<input id="mp_'+k+'" name="'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+' >')+'</div>').join("")+'<div class="profile-field"><label>নিবন্ধিত ইমেইল</label><input value="'+escAttr(user.email)+'" disabled></div></div><div class="profile-section-title" style="margin-top:16px">নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'"></div>').join("")+'</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
+ host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label>'+(t==="select"?'<select id="mp_'+k+'" name="'+k+'"><option value="">নির্বাচন করো</option>'+["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(g=>'<option value="'+g+'" '+(v===g?"selected":"")+' >'+g+'</option>').join("")+'</select>':'<input id="mp_'+k+'" name="'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+' >')+'</div>').join("")+'<div class="profile-field"><label>নিবন্ধিত ইমেইল</label><input value="'+escAttr(user.email)+'" disabled></div></div><div class="profile-section-title" style="margin-top:16px">নমিনি–১ এর তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(t==="number"?'min="0" max="100" step="0.01"':'')+'></div>').join("")+'</div><div class="profile-section-title" style="margin-top:16px">নমিনি–২ এর তথ্য</div><div class="profile-grid">'+nominee2Fields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee2_'+k+'">'+l+'</label><input id="mp_nominee2_'+k+'" name="nominee2_'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(t==="number"?'min="0" max="100" step="0.01"':'')+'></div>').join("")+'</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
  async function loadHistory(){
   try{
    const {data,error}=await client.from("association_records").select("id,title,status,created_at,data").eq("module_key","profile_requests").order("created_at",{ascending:false}).limit(20);
@@ -409,13 +405,16 @@ async function renderMyProfileWorkspace(target,ctx){
   const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=form.querySelector("#myProfileStatus");
   const val=k=>String(new FormData(form).get(k)||"").trim();
   if(!val("full_name")){status.textContent="সদস্যের নাম লিখতে হবে।";return;}
-  const pct=val("nominee_share_percent");
-  if(pct!==""&&(!Number.isFinite(Number(pct))||Number(pct)<0||Number(pct)>100)){status.textContent="নমিনির প্রাপ্য অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে।";return;}
+  const pct1=val("nominee_share_percent"),pct2=val("nominee2_share_percent");
+  const validPct=x=>x===""||(Number.isFinite(Number(x))&&Number(x)>=0&&Number(x)<=100);
+  if(!validPct(pct1)||!validPct(pct2)){status.textContent="প্রত্যেক নমিনির প্রাপ্য অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে।";return;}
+  if((pct1===""?0:Number(pct1))+(pct2===""?0:Number(pct2))>100){status.textContent="দুই নমিনির মোট প্রাপ্য অংশ ১০০%-এর বেশি হতে পারবে না।";return;}
   const next={
    full_name:val("full_name"),father_name:val("father_name"),mother_name:val("mother_name"),
    date_of_birth:val("date_of_birth"),blood_group:val("blood_group"),occupation:val("occupation"),nid_number:val("nid_number"),
-   phone:val("phone"),address:val("address"),position:val("position"),notes:val("notes"),
-   nominee:{name:val("nominee_name"),relationship:val("nominee_relationship"),nid_number:val("nominee_nid_number"),phone:val("nominee_phone"),address:val("nominee_address"),share_percent:pct===""?"":Number(pct)}
+   phone:val("phone"),address:val("address"),notes:val("notes"),
+   nominee:{name:val("nominee_name"),relationship:val("nominee_relationship"),nid_number:val("nominee_nid_number"),phone:val("nominee_phone"),address:val("nominee_address"),share_percent:pct1===""?"":Number(pct1)},
+   nominee2:{name:val("nominee2_name"),relationship:val("nominee2_relationship"),nid_number:val("nominee2_nid_number"),phone:val("nominee2_phone"),address:val("nominee2_address"),share_percent:pct2===""?"":Number(pct2)}
   };
   btn.disabled=true;btn.textContent="জমা হচ্ছে…";status.textContent="";
   try{
