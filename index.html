@@ -554,19 +554,26 @@ const APP_TRANSLATIONS={
 'সদস্য হিসেবে নিজের তথ্য, হিসাব ও প্রাপ্য এখানে দেখতে পারবে। প্রয়োজনীয় তথ্য সংশোধনের আবেদনও করতে পারবে।':'View your personal information, account and entitlements here. You can also submit correction requests.'
 };
 function translateAppText(root=document){
- if(document.documentElement.lang!=='en')return;
+ const english=document.documentElement.lang==='en';
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
- nodes.forEach(node=>{const raw=node.nodeValue;if(!raw||!raw.trim())return;const lead=raw.match(/^\s*/)?.[0]||'',trail=raw.match(/\s*$/)?.[0]||'',key=raw.trim();if(APP_TRANSLATIONS[key])node.nodeValue=lead+APP_TRANSLATIONS[key]+trail;});
- root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el=>['placeholder','title','aria-label'].forEach(attr=>{const v=el.getAttribute(attr);if(v&&APP_TRANSLATIONS[v])el.setAttribute(attr,APP_TRANSLATIONS[v]);}));
+ nodes.forEach(node=>{
+  if(node.__fourteenOriginalText===undefined)node.__fourteenOriginalText=node.nodeValue;
+  const original=node.__fourteenOriginalText;
+  if(!english){if(node.nodeValue!==original)node.nodeValue=original;return;}
+  if(!original||!original.trim())return;
+  const key=original.trim(),lead=original.slice(0,original.indexOf(key)),trail=original.slice(original.indexOf(key)+key.length);
+  if(APP_TRANSLATIONS[key])node.nodeValue=lead+APP_TRANSLATIONS[key]+trail;
+ });
+ root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el=>['placeholder','title','aria-label'].forEach(attr=>{
+  const prop='__fourteenOriginal_'+attr;if(el[prop]===undefined)el[prop]=el.getAttribute(attr);
+  const original=el[prop];if(!english){if(original!==null)el.setAttribute(attr,original);return;}
+  if(original&&APP_TRANSLATIONS[original])el.setAttribute(attr,APP_TRANSLATIONS[original]);
+ }));
 }
-function refreshAppLanguage(){
- const lang=readAppSettings().language;
- document.documentElement.lang=lang==='en'?'en':'bn';
- if(lang==='en')translateAppText(document);
-}
-const appLanguageObserver=new MutationObserver(records=>{if(document.documentElement.lang==='en')records.forEach(r=>{if(r.type==='childList')r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE){const k=n.nodeValue?.trim();if(APP_TRANSLATIONS[k])n.nodeValue=n.nodeValue.replace(k,APP_TRANSLATIONS[k]);}else if(n.nodeType===Node.ELEMENT_NODE)translateAppText(n);});});});
-appLanguageObserver.observe(document.documentElement,{childList:true,subtree:true});
+function refreshAppLanguage(){const lang=readAppSettings().language;document.documentElement.lang=lang==='en'?'en':'bn';translateAppText(document);}
+const appLanguageObserver=new MutationObserver(records=>{records.forEach(r=>{if(r.type==='childList')r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE||n.nodeType===Node.ELEMENT_NODE)translateAppText(n);});else if(r.type==='characterData')translateAppText(r.target.parentElement||document);});});
+appLanguageObserver.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 function getAppSettingsKey(){
  const email=String(window.currentFourteenEmail||'guest').trim().toLowerCase();
  return 'fourteen-app-settings:'+email;
