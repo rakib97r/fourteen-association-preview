@@ -193,6 +193,11 @@ const $=id=>document.getElementById(id);
 // Keep feature screen outside the dashboard DOM so it overlays as a separate page.
 document.body.appendChild(document.getElementById('featurePage'));
 function showError(message){$('loginError').textContent=message;$('loginError').classList.add('show')}
+function setWelcomeIdentity(name,position){
+ const heading=$('welcomeName');heading.replaceChildren(document.createTextNode(name||'সদস্য'));
+ const badge=document.createElement('small');badge.textContent=' · '+(position||'সাধারণ সদস্য');badge.style.cssText='font-size:13px;font-weight:700;white-space:nowrap';
+ heading.appendChild(badge);$('welcomePosition').textContent='';
+}
 function showLogin(){ document.body.classList.remove('dashboard-active');$('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden'); }
 async function loadDashboardMember(profile){
  try{
@@ -206,8 +211,7 @@ async function loadDashboardMember(profile){
   if(error)throw error;
   if(!data)return;
   const p=profilePayload(data);
-  $('welcomeName').textContent=data.full_name||profile.full_name||email;
-  $('welcomePosition').textContent=p.position||'সাধারণ সদস্য';
+  setWelcomeIdentity(data.full_name||profile.full_name||email,p.position||'সাধারণ সদস্য');
   $('homeMemberNo').textContent='সদস্য নম্বর: '+(data.member_id||data.legacy_id||'—');
   $('homePhone').textContent=data.phone?'মোবাইল: '+data.phone:'';
   $('homeShare').textContent='মোট শেয়ার: '+moneyBDT(data.legacy_current_share_amount);
@@ -233,8 +237,7 @@ function showDashboard(profile){
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
  const role=(profile.role||'member').toLowerCase();
  window.currentFourteenRole=role;
- $('welcomeName').textContent=name;
- $('welcomePosition').textContent=profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সদস্য');
+ setWelcomeIdentity(name,profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সাধারণ সদস্য'));
  $('homeAvatar').textContent=(name||'14').trim().charAt(0).toUpperCase();
  $('homeMemberNo').textContent='সদস্য নম্বর: —';$('homePhone').textContent='';$('homeShare').textContent='মোট শেয়ার: —';$('homeArrears').textContent='বকেয়া মাস: হিসাব সংযুক্ত হয়নি';
  loadDashboardMember(profile);
