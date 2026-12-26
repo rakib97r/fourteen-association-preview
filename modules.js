@@ -252,7 +252,7 @@ async function renderMemberInvestmentWorkspace(target,ctx){
 async function renderProfitControlWorkspace(target,ctx){
  if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই নিয়ন্ত্রণ শুধু Treasurer ব্যবহার করতে পারবেন।</div>';return;}
  const client=window.FourteenBackend.client;
- target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">DIVIDEND MANAGEMENT</div><div class="title">লভ্যাংশ ম্যানেজমেন্ট</div></div><button type="button" class="btn soft" id="dividendControlBack">← ফিরে যাও</button></div><div id="dividendControlSummary" class="detail-grid">লোড হচ্ছে…</div><div class="notice">বিনিয়োগ থেকে বাস্তবে লাভ গ্রহণের সময় শেয়ারযোগ্য অংশ নির্ধারণ করতে হবে। মোট অর্জিত লাভ ও শেয়ারযোগ্য লভ্যাংশ এখানে স্বয়ংক্রিয়ভাবে যোগ হবে।</div></section>';
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">DIVIDEND MANAGEMENT</div><div class="title">লভ্যাংশ ম্যানেজমেন্ট</div></div><button type="button" class="btn soft" id="dividendControlBack">← ফিরে যাও</button></div><div id="dividendControlSummary" class="detail-grid">লোড হচ্ছে…</div></section>';
  target.querySelector("#dividendControlBack").addEventListener("click",()=>window.exitFeature?.());
  const summary=target.querySelector("#dividendControlSummary");
  async function load(){
