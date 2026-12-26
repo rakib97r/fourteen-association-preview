@@ -6,7 +6,7 @@ const money=v=>"৳"+Number(v||0).toLocaleString("bn-BD",{maximumFractionDigits:
 const C={
 "প্রোফাইল আবেদন":{desc:"সদস্যদের তথ্য সংশোধনের আবেদন যাচাই ও ব্যবস্থাপনা।",sections:[["আবেদন তালিকা","profile_requests",[["title","আবেদনের বিষয়","text"],["record_date","আবেদনের তারিখ","date"],["details","বিস্তারিত","textarea"],["status_note","মন্তব্য","textarea"]],true]]},
 "শেয়ার ব্যবস্থাপনা":{desc:"শেয়ার পরিবর্তনের আবেদন ও সহায়ক রেকর্ড।",finance:true,sections:[["শেয়ার পরিবর্তন","share_changes",[["title","সদস্যের নাম/আইডি","text"],["record_date","কার্যকর তারিখ","date"],["old_share","আগের শেয়ার","number"],["new_share","নতুন শেয়ার","number"],["reason","পরিবর্তনের কারণ","textarea"]]]]},
-"জমা এন্ট্রি":{desc:"জমা রেকর্ডের সহায়ক নোট ও রেফারেন্স সংরক্ষণ।",finance:true,sections:[["জমা রেফারেন্স","deposit_notes",[["title","সদস্যের নাম/আইডি","text"],["record_date","জমার তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["method","জমার মাধ্যম","text"],["reference","রসিদ/ট্রানজেকশন নম্বর","text"],["notes","বিবরণ","textarea"]]]]},
+"জমা এন্ট্রি":{desc:"সদস্যের জমা গ্রহণ, পুরোনো বকেয়া সমন্বয় এবং অগ্রিম হিসাব।",finance:true,sections:[]},
 "মাসিক চাঁদা":{desc:"মাসিক চাঁদা সংক্রান্ত প্রশাসনিক রেকর্ড।",finance:true,sections:[["চাঁদা রেকর্ড","dues_notes",[["title","মাস/বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["notes","বিবরণ","textarea"]]]]},
 "বকেয়া ব্যবস্থাপনা":{desc:"বকেয়া ও জরিমানা সংক্রান্ত পর্যালোচনা নোট।",finance:true,sections:[["বকেয়া নোট","arrears_notes",[["title","সদস্যের নাম/আইডি","text"],["record_date","পর্যালোচনার তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["details","বিস্তারিত","textarea"]]]]},
 "তহবিল হিসাব":{desc:"তহবিল পরিচালনার সহায়ক রেকর্ড।",finance:true,sections:[["তহবিল রেকর্ড","fund_notes",[["title","লেনদেনের বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","ধরন (জমা/উত্তোলন)","text"],["category","খাত","text"],["notes","মন্তব্য","textarea"]]]]},
@@ -26,9 +26,54 @@ const C={
 };
 const canMemberCreate=(key)=>["profile_requests","nominee_requests","account_queries"].includes(key);
 function button(label,cls,attrs){return '<button type="button" class="btn '+(cls||"soft")+'" '+(attrs||"")+'>'+label+'</button>';}
+async function renderDepositWorkspace(target,ctx){
+ const role=String(ctx?.role||"member").toLowerCase();
+ if(role!=="treasurer"){target.innerHTML='<div class="notice">এই হিসাব শুধু Treasurer দেখতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">PAYMENT LEDGER</div><div class="title">জমা এন্ট্রি</div></div><button type="button" class="btn soft" id="depositBack">← ফিরে যাও</button></div><p class="sub">সদস্যের জমা স্বয়ংক্রিয়ভাবে পুরোনো বকেয়া থেকে সমন্বয় হবে। অতিরিক্ত টাকা অগ্রিম হিসেবে থাকবে।</p><div class="profile-section"><div class="profile-section-title">নতুন জমা</div><form id="depositForm"><label>সদস্য নির্বাচন</label><select id="depositMember" required style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit"><option value="">সদস্য তালিকা লোড হচ্ছে…</option></select><div id="depositMemberInfo" class="notice">সদস্য নির্বাচন করলে শেয়ার ও হিসাব দেখা যাবে।</div><label>জমার পরিমাণ (টাকা)</label><input id="depositAmount" type="number" min="1" step="0.01" required style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit"><label>জমার মাধ্যম</label><select id="depositMethod" required style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit"><option value="বিকাশ">বিকাশ</option><option value="নগদ">নগদ</option><option value="ব্যাংক">ব্যাংক</option></select><label>জমার তারিখ</label><input id="depositDate" type="date" required value="'+new Date().toISOString().slice(0,10)+'" style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit"><label>ট্রানজেকশন / রেফারেন্স নম্বর</label><input id="depositReference" type="text" maxlength="120" style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit"><label>মন্তব্য (ঐচ্ছিক)</label><textarea id="depositNotes" rows="2" style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit"></textarea><div class="import-actions"><button class="btn primary" id="depositSave" type="submit">জমা সংরক্ষণ</button></div><div id="depositStatus" class="notice" aria-live="polite"></div></form></div><div class="profile-section"><div class="profile-section-title">নির্বাচিত সদস্যের জমার ইতিহাস</div><div id="depositHistory" class="member-list"><div class="module-empty">সদস্য নির্বাচন করো।</div></div></div></section>';
+ target.querySelector("#depositBack").addEventListener("click",()=>window.exitFeature?.());
+ const select=target.querySelector("#depositMember"),info=target.querySelector("#depositMemberInfo"),history=target.querySelector("#depositHistory"),form=target.querySelector("#depositForm"),status=target.querySelector("#depositStatus"),save=target.querySelector("#depositSave");
+ let members=[],selected=null;
+ const fmt=n=>money(n);
+ const escHtml=esc;
+ function showAccount(a){
+  info.innerHTML='<b>'+escHtml(a.full_name||"")+'</b><br>সদস্য নম্বর: '+escHtml(a.member_no||"—")+'<br>বর্তমান শেয়ার মূল্য: '+fmt(a.share_amount)+'<br>মোট নির্ধারিত চাঁদা: '+fmt(a.dues_total)+'<br>চাঁদা পরিশোধ: '+fmt(a.dues_paid)+'<br><b>বর্তমান বকেয়া: '+fmt(Math.max(Number(a.dues_total||0)-Number(a.dues_paid||0),0))+'</b><br>অগ্রিম জমা: '+fmt(a.advance_total);
+  const rows=Array.isArray(a.payments)?a.payments:[];
+  history.innerHTML=rows.length?rows.map(p=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+fmt(p.amount)+'</b><small>'+escHtml(p.paid_on)+' · '+escHtml(p.method)+'</small><small>রেফারেন্স: '+escHtml(p.reference||"—")+' · অগ্রিম: '+fmt(p.advance)+'</small></span></div>').join(""):'<div class="module-empty">এই সদস্যের নতুন লেজারে এখনো কোনো জমা নেই।</div>';
+ }
+ async function loadAccount(id){
+  selected=null;info.textContent="হিসাব লোড হচ্ছে…";history.innerHTML="";
+  if(!id){info.textContent="সদস্য নির্বাচন করলে শেয়ার ও হিসাব দেখা যাবে।";return;}
+  try{const {data,error}=await client.rpc("get_association_member_account",{p_member_id:id});if(error)throw error;selected=data;showAccount(data);}
+  catch(e){info.textContent="হিসাব লোড হয়নি: "+e.message;}
+ }
+ try{
+  const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_current_share_amount").order("full_name",{ascending:true});
+  if(error)throw error;
+  members=data||[];
+  select.innerHTML='<option value="">সদস্য নির্বাচন করো</option>'+members.map(m=>'<option value="'+escHtml(m.id)+'">'+escHtml(m.full_name||"নাম নেই")+' · '+escHtml(m.member_id||m.legacy_id||"আইডি নেই")+' · '+fmt(m.legacy_current_share_amount)+'</option>').join("");
+ }catch(e){select.innerHTML='<option value="">সদস্য তালিকা পাওয়া যায়নি</option>';status.textContent="সদস্য তালিকা লোড হয়নি: "+e.message;}
+ select.addEventListener("change",()=>loadAccount(select.value));
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();status.textContent="";
+  if(!select.value){status.textContent="আগে একজন সদস্য নির্বাচন করো।";return;}
+  const amount=Number(target.querySelector("#depositAmount").value);
+  if(!Number.isFinite(amount)||amount<=0){status.textContent="জমার পরিমাণ সঠিকভাবে লিখো।";return;}
+  save.disabled=true;save.textContent="সংরক্ষণ হচ্ছে…";
+  try{
+   const {data,error}=await client.rpc("record_association_payment",{p_member_id:select.value,p_amount:amount,p_payment_method:target.querySelector("#depositMethod").value,p_paid_on:target.querySelector("#depositDate").value,p_reference:target.querySelector("#depositReference").value.trim(),p_notes:target.querySelector("#depositNotes").value.trim()});
+   if(error)throw error;
+   status.textContent="জমা সংরক্ষিত হয়েছে। বকেয়ায় সমন্বয়: "+fmt(data.allocated)+" · অগ্রিম: "+fmt(data.advance);
+   form.reset();target.querySelector("#depositDate").value=new Date().toISOString().slice(0,10);
+   await loadAccount(select.value);
+  }catch(err){status.textContent="জমা সংরক্ষণ হয়নি: "+err.message;}
+  finally{save.disabled=false;save.textContent="জমা সংরক্ষণ";}
+ });
+}
 function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
+ if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
  let sectionIndex=0;
  target.innerHTML="";
  const shell=document.createElement("section");shell.className="card module-panel";
