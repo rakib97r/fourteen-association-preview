@@ -373,7 +373,7 @@ async function renderProfileRequestsWorkspace(target,ctx){
    const rows=reqRes.data||[];
    if(!rows.length){list.innerHTML='<div class="module-empty">এখনো কোনো প্রোফাইল সংশোধনের আবেদন নেই।</div>';return;}
    list.innerHTML=rows.map(r=>{
-    const m=members.get(r.member_id)||{},d=r.data||{},oldRaw=m.legacy_payload||{};
+    const m=members.get(r.member_id)||{},d=r.data||{};let oldRaw=m.legacy_payload||{};
     let old={};try{if(typeof oldRaw==="string")oldRaw=JSON.parse(oldRaw);old=oldRaw.profile||oldRaw;}catch{old={};}
     const oldValues={full_name:m.full_name,father_name:m.father_name,mother_name:m.mother_name,date_of_birth:old.date_of_birth,occupation:old.occupation,nid_number:old.nid_number,phone:m.phone,address:m.address,position:old.position,notes:old.notes};
     const changes=Object.keys(labels).filter(k=>String(oldValues[k]??"")!==String(d[k]??""));
