@@ -76,10 +76,11 @@ A feature is not complete merely because a screen exists. It must have:
 - Operational fund and investment tables/RPCs exist, with an investment movement ledger.
 - A member statement RPC exists.
 - Generic association_records screens still act as supporting records and are not authoritative financial ledgers.
-- Member replacement workflow is not implemented.
-- Treasurer-controlled total/distributable profit and distributable capital settings are not implemented.
-- Member-facing read-only investment register and entitlement view are not implemented.
+- Member replacement UI and atomic SQL workflow have been added in v8; live operation remains blocked until v8 is applied and tested against a test member.
+- Treasurer-controlled total/distributable profit and distributable capital settings, history, and member entitlement RPC/UI have been added in v7; live operation remains blocked until v7 is applied.
+- Member-facing read-only investment register and personal entitlement view have been added; verify RLS/RPC behavior after applying v7.
 - Some generic income/expense/profit-loss screens still need to be routed to authoritative ledgers and reports.
+- Push client/service-worker integration is absent from active application files; v6 forward cleanup is provided for the already-applied v5 database objects.
 - Existing migration v5 for push subscriptions was applied by the owner and must be retired by a forward cleanup migration; do not rewrite migration history.
 
 ## Delivery order
