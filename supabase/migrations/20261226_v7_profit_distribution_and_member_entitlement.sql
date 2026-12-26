@@ -65,7 +65,7 @@ begin
   select to_jsonb(c) into v_old from public.association_profit_controls c
   where c.control_key='current' for update;
 
-  update public.association_profit_controls
+  update public.association_profit_controls as c
   set total_earned_profit=p_total_earned_profit,
       distributable_profit=p_distributable_profit,
       distributable_capital=p_distributable_capital,
@@ -74,7 +74,7 @@ begin
       updated_by=auth.uid(),
       updated_at=now()
   where control_key='current'
-  returning to_jsonb(association_profit_controls.*) into v_new;
+  returning to_jsonb(c) into v_new;
 
   insert into public.association_profit_control_history(old_values,new_values,reason,actor_id)
   values(v_old,v_new,coalesce(p_notes,''),auth.uid());
