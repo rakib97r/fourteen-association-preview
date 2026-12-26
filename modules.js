@@ -287,7 +287,7 @@ async function renderMyProfileWorkspace(target,ctx){
  target.querySelector("#myProfileBack").addEventListener("click",()=>window.exitFeature?.());
  const host=target.querySelector("#myProfileFormHost"),history=target.querySelector("#myProfileHistory");
  const pdfButton=document.createElement("button");
- pdfButton.type="button";pdfButton.className="btn soft";pdfButton.textContent="প্রোফাইল PDF ডাউনলোড";
+ pdfButton.type="button";pdfButton.className="btn soft";pdfButton.textContent="প্রোফাইল PDF ডাউনলোড";pdfButton.disabled=true;
  pdfButton.style.margin="0 0 12px";host.before(pdfButton);
  pdfButton.addEventListener("click",()=>{
   const win=window.open("","_blank");
@@ -342,6 +342,7 @@ async function renderMyProfileWorkspace(target,ctx){
   member=result.data;
  }catch(e){host.textContent="প্রোফাইল লোড হয়নি: "+e.message;return;}
  if(!member){host.textContent="এই ইমেইলের সঙ্গে সদস্য প্রোফাইল পাওয়া যায়নি।";return;}
+ pdfButton.disabled=false;
  let raw=member.legacy_payload||{};
  if(typeof raw==="string"){try{raw=JSON.parse(raw)}catch{raw={}}}
  const p=raw.profile&&typeof raw.profile==="object"?raw.profile:raw;
@@ -499,6 +500,7 @@ async function renderAssociationSettingsWorkspace(target,ctx){
 }
 
 function render(title,target,ctx){
+ if(title==="আমার প্রোফাইল"){renderMyProfileWorkspace(target,ctx);return;}
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="সদস্য প্রতিস্থাপন"){renderMemberReplacementWorkspace(target,ctx);return;}
