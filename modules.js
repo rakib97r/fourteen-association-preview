@@ -222,7 +222,7 @@ function render(title,target,ctx){
   })();
  }
  if(!cfg.sections.length){area.innerHTML='<div class="notice">এই ফিচারের কাঠামো প্রস্তুত হচ্ছে।</div>';return;}
- cfg.sections.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(i===0?"primary":"soft");b.style.margin="0";b.textContent=s[0];b.addEventListener("click",()=>{sectionIndex=i;[...tabs.children].forEach((x,j)=>x.className="btn "+(j===i?"primary":"soft"));loadSection();});tabs.append(b);});
+ cfg.sections.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.className="module-option-card"+(i===0?" active":"");b.innerHTML='<span class="module-option-icon" aria-hidden="true">'+(["▤","＋","◷","◎","⚙","✉","▣","↗"][i%8])+'</span><span class="module-option-label">'+esc(s[0])+'</span><span class="module-option-arrow" aria-hidden="true">›</span>';b.setAttribute("aria-pressed",i===0?"true":"false");b.addEventListener("click",()=>{sectionIndex=i;[...tabs.children].forEach((x,j)=>{x.classList.toggle("active",j===i);x.setAttribute("aria-pressed",j===i?"true":"false");});loadSection();});tabs.append(b);});
  async function loadSection(){
   const sec=cfg.sections[sectionIndex],label=sec[0],key=sec[1],fields=sec[2]||[],memberCreate=!!sec[3]&&canMemberCreate(key);
   area.innerHTML='<div class="module-head"><div class="section">'+esc(label)+'</div></div><div class="notice">তথ্য লোড হচ্ছে…</div>';
