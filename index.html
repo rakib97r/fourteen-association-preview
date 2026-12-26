@@ -112,6 +112,8 @@ textarea{font:inherit;color:var(--ink)}
 .profile-view-files{display:flex;flex-wrap:wrap;gap:9px}.profile-view-files a{display:inline-block;padding:10px 12px;background:var(--pale);border-radius:10px;color:var(--g);font-size:12px;font-weight:700;text-decoration:none}
 .profile-actions{max-width:732px;margin:12px auto;display:flex;gap:10px}.profile-actions button{flex:1}
 @media(max-width:520px){.member-profile-hero{padding:16px;gap:12px}.member-avatar{width:82px;height:82px;flex-basis:82px}.member-profile-hero h2{font-size:17px}.profile-view-grid{grid-template-columns:1fr}.profile-actions{flex-direction:column}}
+
+.home-quick-head{display:flex;justify-content:space-between;align-items:center;background:#07883d;color:#fff;border-radius:15px;padding:13px 16px;margin:4px 0 10px;font-size:16px;font-weight:800}.home-quick-head small{font-size:12px;color:#e7fff0}.home-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.home-quick-card{border:1px solid #e1e8ef;border-radius:17px;background:var(--card);min-height:126px;padding:12px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--ink);box-shadow:0 2px 5px #152b1b08}.home-quick-card .quick-ico{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:27px;font-weight:800}.home-quick-card b{font-size:clamp(11px,3.2vw,15px);text-align:center;line-height:1.3}.home-recent{margin:22px 0 12px;border:1px solid var(--line);border-radius:17px;background:var(--card);overflow:hidden}.home-recent-head{background:#07883d;color:#fff;padding:12px 15px;font-weight:800;font-size:15px;display:flex;justify-content:space-between}.home-recent-head small{font-size:12px;color:#e7fff0}.home-recent-body{padding:12px 14px}.home-empty{font-size:12px;color:var(--muted);padding:13px 4px;line-height:1.6}.home-bottom-nav{position:sticky;bottom:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:17px 17px 0 0;box-shadow:0 -4px 16px #183c2410;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:22px -8px -28px;padding:8px 3px max(8px,env(safe-area-inset-bottom))}.home-bottom-nav button{border:0;background:transparent;color:#58617d;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:5px 1px;min-width:0}.home-bottom-nav button span{font-size:25px;line-height:1.15}.home-bottom-nav button.active{color:#07883d;border-bottom:4px solid #07883d}.home-bottom-nav button:active,.home-quick-card:active{transform:scale(.98)}@media(max-width:390px){.home-quick-grid{gap:7px}.home-quick-card{min-height:112px;padding:9px 3px}.home-quick-card .quick-ico{width:52px;height:52px}.home-bottom-nav button{font-size:9px}}
 </style>
 </head>
 <body>
@@ -132,8 +134,16 @@ textarea{font:inherit;color:var(--ink)}
 <section id="dashboardView" class="hidden">
  <div id="dashboardHome">
  <div class="hero"><div class="identity-row"><div class="home-avatar-wrap"><label class="home-avatar" id="homeAvatar" for="homePhotoInput" role="button" tabindex="0" title="ছবি যুক্ত বা পরিবর্তন করতে ক্লিক করো">14</label><input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="homePhotoStatus" class="home-photo-status" aria-live="polite"></small></div><div class="identity-meta"><h2 id="welcomeName">Member Name</h2><p id="welcomePosition">সদস্য</p><div class="identity-details"><span id="homeMemberNo">সদস্য নম্বর: —</span><span id="homeShare">শেয়ার: —</span><span id="homeArrears">বকেয়া মাস: হিসাব সংযুক্ত হয়নি</span><span id="homePhone"></span></div></div></div></div>
- <div class="section" id="menuTitle">ড্যাশবোর্ড</div>
- <div class="grid" id="dashboardMenu"></div>
+ <div class="home-quick-head"><span>⚡ দ্রুত কার্যক্রম</span><small>সবগুলো দেখুন →</small></div>
+ <div class="home-quick-grid" id="dashboardMenu"></div>
+ <section class="home-recent"><div class="home-recent-head">◷ সাম্প্রতিক কার্যক্রম <small>আরও দেখুন →</small></div><div id="recentActivityList" class="home-recent-body"><div class="home-empty">সাম্প্রতিক কার্যক্রমের যাচাইকৃত তথ্য এখানে দেখানো হবে।</div></div></section>
+ <nav class="home-bottom-nav" aria-label="প্রধান নেভিগেশন">
+  <button type="button" class="active" data-home-tab="home"><span>⌂</span>হোম</button>
+  <button type="button" data-home-tab="report"><span>▥</span>রিপোর্ট</button>
+  <button type="button" data-home-tab="notice"><span>♟</span>নোটিশ</button>
+  <button type="button" data-home-tab="statement"><span>▤</span>হিসাব বিবরণী</button>
+  <button type="button" data-home-tab="account"><span>♙</span>আমার অ্যাকাউন্ট</button>
+ </nav>
 
  <section id="membersPanel" class="card module-panel hidden">
   <div class="module-head"><div><div class="eyebrow">MEMBER MANAGEMENT</div><div class="title">সদস্য ব্যবস্থাপনা</div></div><button class="btn soft" id="closeMembers" type="button">← ফিরে যাও</button></div>
@@ -216,34 +226,16 @@ function showDashboard(profile){
  $('homeAvatar').textContent=(name||'14').trim().charAt(0).toUpperCase();
  $('homeMemberNo').textContent='সদস্য নম্বর: —';$('homePhone').textContent='';$('homeShare').textContent='মোট শেয়ার: —';$('homeArrears').textContent='বকেয়া মাস: হিসাব সংযুক্ত হয়নি';
  loadDashboardMember(profile);
- const treasurerItems=[
-  ['👥','সদস্য ব্যবস্থাপনা',''],
-  ['📝','প্রোফাইল আবেদন',''],
-  ['🔢','শেয়ার ব্যবস্থাপনা',''],
-  ['💳','জমা এন্ট্রি',''],
-  ['📅','মাসিক চাঁদা',''],
-  ['⚠️','বকেয়া ব্যবস্থাপনা',''],
-  ['🏦','তহবিল হিসাব',''],
-  ['📈','বিনিয়োগ ব্যবস্থাপনা',''],
-  ['🧾','আয় ব্যয়',''],
-  ['⚖️','লাভ ক্ষতি',''],
-  ['📊','রিপোর্ট বিবরণী',''],
-  ['📚','অডিট লগ',''],
-  ['⚙️','অ্যাসোসিয়েশন সেটিংস',''],
-  ['🗄️','ডেটা ব্যাকআপ',''],
-  ['👤','আমার অ্যাকাউন্ট','']
- ];
- const memberItems=[
-  ['👤','আমার প্রোফাইল',''],
-  ['💰','আমার হিসাব',''],
-  ['📊','হিসাব বিবরণী',''],
-  ['👪','নমিনি তথ্য',''],
-  ['🔔','নোটিফিকেশন কেন্দ্র',''],
-  ['⚙️','অ্যাপ সেটিংস','']
- ];
- const items=role==='treasurer'?treasurerItems:memberItems;
- $('menuTitle').textContent=role==='treasurer'?'ম্যানেজমেন্ট ড্যাশবোর্ড':'সদস্য ড্যাশবোর্ড';
- $('dashboardMenu').innerHTML=items.map(([icon,title])=>'<div class="feature" data-feature="'+title+'"><div class="ico">'+icon+'</div><b>'+title+'</b></div>').join('');
+ const items=[['▣','জমা এন্ট্রি','#16a34a'],['▦','মাসিক চাঁদা','#1685e8'],['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▤','তহবিল হিসাব','#13b6c4'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']];
+ $('dashboardMenu').innerHTML=items.map(([icon,title,color])=>'<button type="button" class="home-quick-card" data-feature="'+title+'"><span class="quick-ico" style="background:'+color+'">'+icon+'</span><b>'+title+'</b></button>').join('');
+ $('dashboardMenu').querySelectorAll('[data-feature]').forEach(card=>card.addEventListener('click',()=>enterFeature(card.dataset.feature)));
+ document.querySelectorAll('[data-home-tab]').forEach(tab=>tab.addEventListener('click',()=>{
+  const key=tab.dataset.homeTab;
+  document.querySelectorAll('[data-home-tab]').forEach(x=>x.classList.toggle('active',x===tab));
+  if(key==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  const target={report:'রিপোর্ট বিবরণী',notice:'নোটিফিকেশন কেন্দ্র',statement:'হিসাব বিবরণী',account:'আমার অ্যাকাউন্ট'}[key];
+  enterFeature(target);
+ }));
 }
 async function uploadHomePhoto(file){
  const status=$('homePhotoStatus'),avatar=$('homeAvatar'),input=$('homePhotoInput');
