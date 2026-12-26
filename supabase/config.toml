@@ -1,0 +1,2 @@
+[functions.send-member-notification]
+verify_jwt = true
