@@ -612,10 +612,10 @@ async function downloadCurrentDataBackup(){
   if(!client)throw new Error("সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।");
   const data={},counts={},pageSize=1000;
   for(let i=0;i<BACKUP_TABLES.length;i++){
-   const table=BACKUP_TABLES[i];let rows=[],from=0;
+   const table=BACKUP_TABLES[i],orderColumn=({association_profit_controls:"control_key",association_profile_settings:"id",association_officer_signatures:"officer_role"})[table]||"id";let rows=[],from=0;
    status.textContent="ডেটা সংগ্রহ হচ্ছে: "+table+" ("+(i+1)+"/"+BACKUP_TABLES.length+")";
    while(true){
-    const {data:page,error}=await client.from(table).select("*").range(from,from+pageSize-1);
+    const {data:page,error}=await client.from(table).select("*").order(orderColumn,{ascending:true}).range(from,from+pageSize-1);
     if(error)throw new Error(table+" টেবিলের ডেটা পড়া যায়নি: "+error.message);
     const batch=page||[];rows=rows.concat(batch);
     if(batch.length<pageSize)break;
