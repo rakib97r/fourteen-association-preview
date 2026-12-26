@@ -105,6 +105,7 @@ textarea{font:inherit;color:var(--ink)}
 .member-profile-hero{max-width:732px;margin:0 auto 16px;padding:20px;background:linear-gradient(125deg,#07552d,#08783b);border-radius:20px;color:#fff;display:flex;align-items:center;gap:16px}
 .member-avatar{width:104px;height:104px;flex:0 0 104px;border-radius:50%;background:#ffffff24;border:3px solid #ffffffb8;display:grid;place-items:center;overflow:hidden;font-size:34px;font-weight:800}
 .member-avatar img{width:100%;height:100%;object-fit:cover}
+.member-position-label{display:inline-block;margin:3px 0 8px;padding:5px 11px;border-radius:20px;background:#e3f5e9;color:#17633f;font-size:12px;font-weight:800}
 .member-profile-hero h2{font-size:20px;margin:0 0 5px;overflow-wrap:anywhere}.member-profile-hero p{font-size:12px;margin:3px 0;color:#e0f5e7}
 .profile-view-section{max-width:732px;margin:13px auto;padding:15px;background:var(--card);border:1px solid var(--line);border-radius:17px}
 .profile-view-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -194,9 +195,8 @@ const $=id=>document.getElementById(id);
 document.body.appendChild(document.getElementById('featurePage'));
 function showError(message){$('loginError').textContent=message;$('loginError').classList.add('show')}
 function setWelcomeIdentity(name,position){
- const heading=$('welcomeName');heading.replaceChildren(document.createTextNode(name||'সদস্য'));
- const badge=document.createElement('small');badge.textContent=' · '+(position||'সাধারণ সদস্য');badge.style.cssText='font-size:13px;font-weight:700;white-space:nowrap';
- heading.appendChild(badge);$('welcomePosition').textContent='';
+ const heading=$('welcomeName');heading.textContent=name||'সদস্য';
+ $('welcomePosition').textContent=position||'সাধারণ সদস্য';
 }
 function showLogin(){ document.body.classList.remove('dashboard-active');$('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden'); }
 async function loadDashboardMember(profile){
@@ -371,7 +371,7 @@ function showMemberDetail(m){
  const viewSection=(title,items)=>'<div class="profile-view-section"><div class="profile-section-title">'+title+'</div><div class="profile-view-grid">'+items.map(([label,value])=>viewItem(label,value)).join('')+'</div></div>';
  const photoPath=val('photo_path');
  const profileView=
-  '<div class="member-profile-hero"><div class="member-avatar" id="memberAvatar">'+esc((m.full_name||'সদস্য').trim().charAt(0))+'</div><div><h2>'+esc(m.full_name||'নাম নেই')+' <small style="font-size:14px;font-weight:600">· '+esc(val('position','সাধারণ সদস্য'))+'</small></h2><p>সদস্য নম্বর: '+esc(m.member_id||m.legacy_id||'—')+'</p><p>অবস্থা: '+esc(m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'))+'</p><p>শেয়ার মূল্য: '+moneyBDT(m.legacy_current_share_amount)+'</p></div></div>'+
+  '<div class="member-profile-hero"><div class="member-avatar" id="memberAvatar"></div><div><h2>'+esc(m.full_name||'নাম নেই')+'</h2><p class="member-position-label">'+esc(val('position','সাধারণ সদস্য'))+'</p><p>সদস্য নম্বর: '+esc(m.member_id||m.legacy_id||'—')+'</p><p>অবস্থা: '+esc(m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'))+'</p><p>শেয়ার মূল্য: '+moneyBDT(m.legacy_current_share_amount)+'</p></div></div>'+
   viewSection('১. ব্যক্তিগত তথ্য',[['পিতার নাম',m.father_name],['মাতার নাম',m.mother_name],['জন্মতারিখ',val('date_of_birth')],['পেশা',val('occupation')]])+
   viewSection('২. পরিচয় ও যোগাযোগ',[['NID নম্বর',val('nid_number')],['মোবাইল নম্বর',m.phone],['ইমেইল',val('email')],['ঠিকানা',m.address]])+
   viewSection('৩. সদস্যপদ',[['অ্যাসোসিয়েশনে পদবি',val('position','সাধারণ সদস্য')],['সদস্য হওয়ার তারিখ',m.join_date],['সদস্য নম্বর',m.member_id||m.legacy_id],['সদস্যের অবস্থা',m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়')],['শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)]])+
