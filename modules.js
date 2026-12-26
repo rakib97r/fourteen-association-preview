@@ -304,7 +304,7 @@ async function renderMyProfileWorkspace(target,ctx){
     const profileRows=[
      ["সদস্যের পূর্ণ নাম",member.full_name],["সদস্য নম্বর",member.member_id||member.legacy_id],
      ["পিতার নাম",member.father_name],["মাতার নাম",member.mother_name],
-     ["জন্মতারিখ",p.date_of_birth],["পেশা",p.occupation],["জাতীয় পরিচয়পত্র (NID)",p.nid_number],
+     ["জন্মতারিখ",p.date_of_birth],["রক্তের গ্রুপ",p.blood_group||p.bloodGroup],["পেশা",p.occupation],["জাতীয় পরিচয়পত্র (NID)",p.nid_number],
      ["মোবাইল নম্বর",member.phone],["ইমেইল",user.email],["সম্পূর্ণ ঠিকানা",member.address],
      ["অ্যাসোসিয়েশনে পদবি",p.position||"সাধারণ সদস্য"],["যোগদানের তারিখ",member.join_date],
      ["সদস্যপদের অবস্থা",member.status||(member.legacy_active===false?"নিষ্ক্রিয়":"সক্রিয়")]
