@@ -187,7 +187,7 @@ function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
- if(title==="মাসিক চাঁদা"||title==="হিসাব বিবরণী"){renderDuesWorkspace(target,ctx);return;}
+ if(["মাসিক চাঁদা","হিসাব বিবরণী","আমার হিসাব"].includes(title)){renderDuesWorkspace(target,ctx);return;}
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
  if(title==="বকেয়া ব্যবস্থাপনা"){renderFineWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
