@@ -8,12 +8,13 @@
 - সদস্য অ্যাপ সেটিংস থেকেও পরে পাসওয়ার্ড পরিবর্তন করতে পারবেন। লগইন স্ক্রিনে ইমেইল দিয়ে পাসওয়ার্ড রিসেট লিংক চাওয়ার সুবিধাও আছে।
 
 ## একবারের Supabase সেটআপ
-1. Supabase Dashboard → Authentication → Sign In / Providers (বা User Signups) এ গিয়ে Allow new users to sign up বন্ধ করো। এতে সাধারণ সদস্যরা নিজেরা সাইন-আপ করতে পারবে না; অ্যাডমিন API দিয়ে তৈরি অ্যাকাউন্ট চালু থাকবে।
+1. প্রথমে Supabase SQL Editor-এ `supabase/migrations/20261226_v10_force_password_change_gate.sql` ফাইলের সম্পূর্ণ SQL একবার রান করো। এতে অস্থায়ী পাসওয়ার্ড পরিবর্তন না করা পর্যন্ত সদস্যের প্রোফাইল ডেটা RLS স্তরেও বন্ধ থাকবে।
+3. Supabase Dashboard → Authentication → Sign In / Providers (বা User Signups) এ গিয়ে Allow new users to sign up বন্ধ করো। এতে সাধারণ সদস্যরা নিজেরা সাইন-আপ করতে পারবে না; অ্যাডমিন API দিয়ে তৈরি অ্যাকাউন্ট চালু থাকবে।
 2. Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor নির্বাচন করো।
-3. Function name দাও: member-account-admin।
-4. এই রিপোজিটরির supabase/functions/member-account-admin/index.ts ফাইলের সম্পূর্ণ কোড Editor-এ পেস্ট করে Deploy করো।
-5. Function Secrets-এ SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY সেট আছে কি না নিশ্চিত করো। Supabase সাধারণত প্রথম দুটি সরবরাহ করে; service role key কেবল Edge Function secret-এ থাকবে। এটি কখনো অ্যাপ, GitHub Pages বা কারও সঙ্গে শেয়ার করবে না।
-6. Authentication → URL Configuration-এ Site URL / Redirect URLs-এ https://rakib97r.github.io/fourteen-association-preview/ যোগ করো, যাতে পাসওয়ার্ড রিসেট লিংক Preview অ্যাপে ফিরে আসে।
+4. Function name দাও: member-account-admin।
+5. এই রিপোজিটরির supabase/functions/member-account-admin/index.ts ফাইলের সম্পূর্ণ কোড Editor-এ পেস্ট করে Deploy করো।
+6. Function Secrets-এ SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY সেট আছে কি না নিশ্চিত করো। Supabase সাধারণত প্রথম দুটি সরবরাহ করে; service role key কেবল Edge Function secret-এ থাকবে। এটি কখনো অ্যাপ, GitHub Pages বা কারও সঙ্গে শেয়ার করবে না।
+7. Authentication → URL Configuration-এ Site URL / Redirect URLs-এ https://rakib97r.github.io/fourteen-association-preview/ যোগ করো, যাতে পাসওয়ার্ড রিসেট লিংক Preview অ্যাপে ফিরে আসে।
 
 ## গুরুত্বপূর্ণ
 - এই ব্যবস্থায় কোনো SQL migration নেই; app_metadata.must_change_password দিয়ে প্রথম লগইন নিয়ন্ত্রণ করা হয়।
