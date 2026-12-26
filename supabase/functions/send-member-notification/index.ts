@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     const message = JSON.stringify({
       title: String(notice.title || "FOURTEEN ASSOCIATION"),
       body: details.slice(0, 180) || "অ্যাসোসিয়েশনের নতুন একটি নোটিশ প্রকাশিত হয়েছে।",
-      url: new URL("./", req.headers.get("origin") || "https://rakib97r.github.io/fourteen-association-preview/").toString(),
+      url: "https://rakib97r.github.io/fourteen-association-preview/",
       noticeId: notice.id,
     });
     let sent = 0, failed = 0, removed = 0;
