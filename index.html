@@ -14,7 +14,7 @@
 :root{--g:#08783b;--gd:#07552d;--bg:#f4f8f5;--card:#fff;--ink:#17271d;--muted:#718077;--line:#e1ebe4;--pale:#eaf6ed;--red:#b42318}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali",system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}
 .top{background:linear-gradient(115deg,#064d2a,#08783b 65%,#139653);color:#fff;padding:25px 20px 29px;border-radius:0 0 26px 26px;box-shadow:0 5px 18px #064d2a20}
-.top-inner,.wrap{max-width:760px;margin:auto}.dashboard-active .top{display:none}.topline{display:flex;align-items:center;gap:13px}.mark{height:54px;width:54px;border-radius:17px;background:#fff;color:#08783b;display:grid;place-items:center;font-size:25px;font-weight:900;box-shadow:0 5px 15px #002b1830;border:2px solid #d5f5df}.brand{flex:1}.brand h1{font-size:clamp(17px,4vw,21px);margin:0;font-weight:900;letter-spacing:1.25px;line-height:1.25}.brand p{font-size:10px;font-weight:700;letter-spacing:1.5px;margin:7px 0 0;color:#d8f1df}.top small{color:#d8f1df}
+.top-inner,.wrap{max-width:760px;margin:auto}.dashboard-active .top{display:none}.topline{display:flex;align-items:center;gap:13px}.mark{height:54px;width:54px;border-radius:17px;background:#fff;color:#08783b;display:grid;place-items:center;font-size:25px;font-weight:900;box-shadow:0 5px 15px #002b1830;border:2px solid #d5f5df}.mark img{width:100%;height:100%;object-fit:contain;border-radius:50%}.brand{flex:1}.brand h1{font-size:clamp(17px,4vw,21px);margin:0;font-weight:900;letter-spacing:1.25px;line-height:1.25}.brand p{font-size:10px;font-weight:700;letter-spacing:1.5px;margin:7px 0 0;color:#d8f1df}.top small{color:#d8f1df}
 .wrap{padding:20px 16px 42px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:19px;margin:12px 0;box-shadow:0 6px 22px #173d2410}
 .login-card{max-width:470px;margin:26px auto}.eyebrow{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--g);text-transform:uppercase}.title{font-size:21px;font-weight:800;margin:7px 0 5px}.sub{font-size:13px;color:var(--muted);line-height:1.65;margin:0 0 16px}
 label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}input,select{width:100%;padding:13px;border:1px solid #d5e2d8;border-radius:12px;background:#fff;color:#17271d;outline:none}input:focus,select:focus{border-color:var(--g);box-shadow:0 0 0 3px #08783b18}
@@ -144,7 +144,7 @@ textarea{font:inherit;color:var(--ink)}
 </style>
 </head>
 <body>
-<header class="top"><div class="top-inner topline"><div class="mark">14</div><div class="brand"><h1>FOURTEEN ASSOCIATION</h1><p>UNITY • COOPERATION • PROGRESS</p></div></div></header>
+<header class="top"><div class="top-inner topline"><div class="mark"><img src="./logo.svg" alt="FOURTEEN ASSOCIATION লোগো"></div><div class="brand"><h1>FOURTEEN ASSOCIATION</h1><p>UNITY • COOPERATION • PROGRESS</p></div></div></header>
 <main class="wrap">
 <section id="loginView" class="card login-card">
  <div class="eyebrow">নিরাপদ সদস্য প্রবেশ</div><div class="title">অ্যাকাউন্টে প্রবেশ করুন</div>
@@ -172,7 +172,7 @@ textarea{font:inherit;color:var(--ink)}
 <section id="passwordChangeView" class="card login-card hidden"><div class="eyebrow">ACCOUNT SECURITY</div><div class="title" id="passwordChangeTitle">নতুন পাসওয়ার্ড সেট করো</div><p class="sub" id="passwordChangeDescription">প্রথম লগইনের অস্থায়ী পাসওয়ার্ডের পরিবর্তে নিজের পাসওয়ার্ড সেট করো।</p><form id="passwordChangeForm"><label for="newPassword">নতুন পাসওয়ার্ড</label><input id="newPassword" type="password" autocomplete="new-password" minlength="10" required><label for="confirmPassword">নতুন পাসওয়ার্ড আবার লিখো</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" required><button class="btn primary" id="passwordChangeSubmit" type="submit">পাসওয়ার্ড সংরক্ষণ</button></form><div id="passwordChangeError" class="error" role="alert"></div></section>
 <section id="dashboardView" class="hidden">
  <div id="dashboardHome">
- <div class="hero"><div class="identity-row"><div class="home-avatar-wrap"><label class="home-avatar" id="homeAvatar" for="homePhotoInput" role="button" tabindex="0" title="ছবি যুক্ত বা পরিবর্তন করতে ক্লিক করো">14</label><input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="homePhotoStatus" class="home-photo-status" aria-live="polite"></small></div><div class="identity-meta"><h2 id="welcomeName">Member Name</h2><p id="welcomePosition">সদস্য</p><div class="identity-details"><span id="homeMemberNo">সদস্য নম্বর: —</span><span id="homeShare">শেয়ার: —</span><span id="homeArrears">বকেয়া মাস: হিসাব সংযুক্ত হয়নি</span><span id="homePhone"></span></div></div></div></div>
+ <div class="hero"><div class="identity-row"><div class="home-avatar-wrap"><label class="home-avatar" id="homeAvatar" for="homePhotoInput" role="button" tabindex="0" title="ছবি যুক্ত বা পরিবর্তন করতে ক্লিক করো"><img src="./logo.svg" alt="FOURTEEN ASSOCIATION লোগো"></label><input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="homePhotoStatus" class="home-photo-status" aria-live="polite"></small></div><div class="identity-meta"><h2 id="welcomeName">Member Name</h2><p id="welcomePosition">সদস্য</p><div class="identity-details"><span id="homeMemberNo">সদস্য নম্বর: —</span><span id="homeShare">শেয়ার: —</span><span id="homeArrears">বকেয়া মাস: হিসাব সংযুক্ত হয়নি</span><span id="homePhone"></span></div></div></div></div>
  <div class="home-quick-head"><span>⚡ দ্রুত কার্যক্রম</span><button type="button" id="showAllFeatures" class="home-see-all">সবগুলো দেখুন →</button></div>
  <div class="home-quick-grid" id="dashboardMenu"></div>
  <section class="home-recent"><div class="home-recent-head">◷ সাম্প্রতিক কার্যক্রমের ইতিহাস <small>আরও দেখুন →</small></div><div id="recentActivityList" class="home-recent-body"><div class="home-empty">সাম্প্রতিক কার্যক্রমের যাচাইকৃত তথ্য এখানে দেখানো হবে।</div></div></section>
@@ -277,7 +277,7 @@ function showDashboard(profile){
  const role=(profile.role||'member').toLowerCase();
  window.currentFourteenRole=role;
  setWelcomeIdentity(name,profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সাধারণ সদস্য'));
- $('homeAvatar').textContent=(name||'14').trim().charAt(0).toUpperCase();
+ $('homeAvatar').innerHTML='<img src="./logo.svg" alt="FOURTEEN ASSOCIATION লোগো">';
  $('homeMemberNo').textContent='সদস্য নম্বর: —';$('homePhone').textContent='';$('homeShare').textContent='মোট শেয়ার: —';$('homeArrears').textContent='বকেয়া মাস: হিসাব সংযুক্ত হয়নি';
  loadDashboardMember(profile);
  const items=[['▣','জমা এন্ট্রি','#16a34a'],['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['৳','আয় ব্যয়','#13b6c4'],['📈','বিনিয়োগ ব্যবস্থাপনা','#0d9488'],['◉',role==='treasurer'?'আমার অ্যাকাউন্ট':'বিনিয়োগ ও প্রাপ্য','#0d9488'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']];
