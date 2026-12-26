@@ -418,7 +418,7 @@ async function renderMyProfileWorkspace(target,ctx){
   };
   btn.disabled=true;btn.textContent="জমা হচ্ছে…";status.textContent="";
   try{
-   const {error}=await client.from("association_records").insert({module_key:"profile_requests",title:"প্রোফাইল সংশোধন — "+next.full_name,record_date:new Date().toISOString().slice(0,10),data:next});
+   const {error}=await client.from("association_records").insert({module_key:"profile_requests",member_id:member.id,title:"প্রোফাইল সংশোধন — "+next.full_name,record_date:new Date().toISOString().slice(0,10),data:next});
    if(error)throw error;
    status.textContent="সংশোধনের আবেদন কোষাধ্যক্ষের কাছে জমা হয়েছে। অনুমোদনের পর মূল প্রোফাইল হালনাগাদ হবে।";
    await loadHistory();
@@ -460,9 +460,10 @@ async function renderProfileRequestsWorkspace(target,ctx){
    list.querySelectorAll("[data-approve-profile],[data-reject-profile]").forEach(btn=>btn.addEventListener("click",async()=>{
     const id=btn.dataset.approveProfile||btn.dataset.rejectProfile,decision=btn.dataset.approveProfile?"approved":"rejected";
     const note=target.querySelector("#pr_note_"+id)?.value.trim()||"";
-    btn.disabled=true;
-    try{const {error}=await client.rpc("decide_member_profile_request",{p_request_id:id,p_decision:decision,p_status_note:note});if(error)throw error;await load();}
-    catch(e){alert("আবেদনের সিদ্ধান্ত সংরক্ষণ হয়নি: "+e.message);btn.disabled=false;}
+    btn.disabled=true;const oldText=btn.textContent;btn.textContent="সংরক্ষণ হচ্ছে…";
+    const article=btn.closest("article"),feedback=document.createElement("div");feedback.className="notice";feedback.setAttribute("role","status");feedback.textContent="সিদ্ধান্ত সংরক্ষণ হচ্ছে…";article.append(feedback);
+    try{const {error}=await client.rpc("decide_member_profile_request",{p_request_id:id,p_decision:decision,p_status_note:note});if(error)throw error;feedback.textContent="সিদ্ধান্ত সংরক্ষিত হয়েছে।";await load();}
+    catch(e){feedback.textContent="অনুমোদন হয়নি: "+(e?.message||"অজানা সমস্যা");btn.disabled=false;btn.textContent=oldText;}
    }));
   }catch(e){list.textContent="আবেদন লোড হয়নি: "+e.message;}
  }
