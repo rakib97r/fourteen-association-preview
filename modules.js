@@ -16,9 +16,9 @@ const C={
 "রিপোর্ট বিবরণী":{desc:"রিপোর্ট প্রস্তুতির নোট ও সংরক্ষিত বিবরণী।",sections:[["রিপোর্ট তালিকা","report_records",[["title","রিপোর্টের নাম","text"],["record_date","রিপোর্টের তারিখ","date"],["period","সময়কাল","text"],["details","বিবরণ","textarea"]]]]},
 "অডিট লগ":{desc:"অ্যাপের নতুন মডিউল রেকর্ডে হওয়া পরিবর্তনের অডিট ইতিহাস।",audit:true,sections:[["পরিবর্তনের ইতিহাস","audit_events",[]]]},
 "অ্যাসোসিয়েশন সেটিংস":{desc:"অ্যাসোসিয়েশনের সাধারণ নিয়ম ও পরিচালনাগত সেটিংস।",sections:[["সাধারণ নিয়ম","association_settings",[["title","সেটিংসের নাম","text"],["value","সেটিংসের মান","text"],["details","বিবরণ","textarea"]]],["নোটিশ প্রকাশ","member_notifications",[["title","নোটিশের শিরোনাম","text"],["record_date","প্রকাশের তারিখ","date"],["details","নোটিশের বিস্তারিত","textarea"]]]]},
-"আমার অ্যাকাউন্ট":{desc:"Treasurer-এর নিজের সদস্য-সংক্রান্ত তথ্য ও আবেদন।",sections:[["আমার আবেদন","profile_requests",[["title","আবেদনের বিষয়","text"],["record_date","তারিখ","date"],["details","বিস্তারিত","textarea"]],true],["নমিনি আবেদন","nominee_requests",[["title","নমিনির নাম","text"],["relationship","সম্পর্ক","text"],["phone","মোবাইল","tel"],["details","অন্যান্য তথ্য","textarea"]],true]]},
-"আমার প্রোফাইল":{desc:"নিজের প্রোফাইল সংশোধনের আবেদন ও প্রোফাইল-সংক্রান্ত নোট।",sections:[["তথ্য সংশোধন","profile_requests",[["title","কোন তথ্য পরিবর্তন করতে চাও","text"],["details","বর্তমান ও প্রস্তাবিত তথ্য","textarea"]],true]]},
-"আমার হিসাব":{desc:"নিজের হিসাব-সংক্রান্ত তথ্য ও প্রশ্ন/আবেদন।",finance:true,sections:[["হিসাবের প্রশ্ন","account_queries",[["title","বিষয়","text"],["details","বিস্তারিত","textarea"]],true]]},
+
+"আমার প্রোফাইল":{desc:"ব্যক্তিগত, সদস্যপদ, নমিনি ও নিজের হিসাবের প্রয়োজনীয় সব তথ্য এক জায়গায়।",sections:[["তথ্য সংশোধন","profile_requests",[["title","কোন তথ্য পরিবর্তন করতে চাও","text"],["details","বর্তমান ও প্রস্তাবিত তথ্য","textarea"]],true],["নমিনি তথ্য সংশোধনের আবেদন","nominee_requests",[["title","নমিনির নাম","text"],["relationship","সম্পর্ক","text"],["phone","মোবাইল","tel"],["details","অন্যান্য তথ্য","textarea"]],true],["হিসাব-সংক্রান্ত প্রশ্ন","account_queries",[["title","বিষয়","text"],["details","বিস্তারিত","textarea"]],true]]},
+
 "হিসাব বিবরণী":{desc:"নিজের হিসাব বিবরণী সম্পর্কে প্রশ্ন বা সংশোধনের আবেদন।",finance:true,sections:[["হিসাবের আবেদন","account_queries",[["title","বিষয়","text"],["record_date","তারিখ","date"],["details","বিস্তারিত","textarea"]],true]]},
 "নমিনি তথ্য":{desc:"নমিনি তথ্য সংশোধনের আবেদন।",sections:[["নমিনি আবেদন","nominee_requests",[["title","নমিনির নাম","text"],["relationship","সম্পর্ক","text"],["nid_number","NID নম্বর","text"],["phone","মোবাইল","tel"],["address","ঠিকানা","textarea"],["share_percent","প্রাপ্য অংশ (%)","number"]],true]]},
 "নোটিফিকেশন কেন্দ্র":{desc:"অ্যাসোসিয়েশন থেকে পাওয়া নোটিশ ও ঘোষণা।",sections:[["নোটিশ","member_notifications",[]]]},
@@ -188,7 +188,7 @@ function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
- if(["মাসিক চাঁদা","হিসাব বিবরণী","আমার হিসাব"].includes(title)){renderDuesWorkspace(target,ctx);return;}
+ if(["মাসিক চাঁদা","হিসাব বিবরণী"].includes(title)){renderDuesWorkspace(target,ctx);return;}
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
  if(title==="বকেয়া ব্যবস্থাপনা"){renderArrearsWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
@@ -204,7 +204,7 @@ function render(title,target,ctx){
  if(cfg.finance){const note=document.createElement("div");note.className="notice";note.textContent="গুরুত্বপূর্ণ: এই স্ক্রিনে আপাতত সহায়ক রেকর্ড/রেফারেন্স সংরক্ষিত হবে। এগুলো এখনো মূল চাঁদা, পেমেন্ট, বকেয়া বা তহবিলের হিসাব পরিবর্তন করে না। অফিসিয়াল আর্থিক হিসাবের জন্য পৃথক লেজার ও সমন্বয় প্রক্রিয়া যাচাই করে যুক্ত করতে হবে।";shell.append(note);}
  const tabs=document.createElement("div");tabs.className="grid";tabs.style.margin="14px 0";shell.append(tabs);
  const area=document.createElement("div");shell.append(area);target.append(shell);
- if(["আমার প্রোফাইল","আমার হিসাব","নমিনি তথ্য","আমার অ্যাকাউন্ট"].includes(title)){
+ if(title==="আমার প্রোফাইল"){
   const own=document.createElement("div");own.className="profile-section";own.innerHTML='<div class="profile-section-title">আমার সংরক্ষিত তথ্য</div><div class="notice">তথ্য লোড হচ্ছে…</div>';shell.insertBefore(own,tabs);
   (async()=>{
    try{
@@ -224,7 +224,7 @@ function render(title,target,ctx){
     }else if(title==="আমার হিসাব"){
      body=[["সদস্য নম্বর",m.member_id||m.legacy_id],["বর্তমান শেয়ার",m.legacy_current_share_amount],["সদস্যপদ",m.status||(m.legacy_active===false?"নিষ্ক্রিয়":"সক্রিয়")],["মোবাইল",m.phone]].map(x=>item(...x)).join("");
     }else{
-     body=[["নাম",m.full_name],["পদবি",p.position],["পিতা",m.father_name],["মাতা",m.mother_name],["জন্মতারিখ",p.date_of_birth],["পেশা",p.occupation],["NID",p.nid_number],["মোবাইল",m.phone],["ইমেইল",user.email],["ঠিকানা",m.address],["সদস্য নম্বর",m.member_id||m.legacy_id],["যোগদানের তারিখ",m.join_date]].map(x=>item(...x)).join("");
+     body=[["নাম",m.full_name],["পদবি",p.position],["পিতা",m.father_name],["মাতা",m.mother_name],["জন্মতারিখ",p.date_of_birth],["পেশা",p.occupation],["NID",p.nid_number],["মোবাইল",m.phone],["ইমেইল",user.email],["ঠিকানা",m.address],["সদস্য নম্বর",m.member_id||m.legacy_id],["বর্তমান শেয়ার",m.legacy_current_share_amount],["সদস্যপদ",m.status||(m.legacy_active===false?"নিষ্ক্রিয়":"সক্রিয়")],["যোগদানের তারিখ",m.join_date],["নমিনির নাম",n.name],["নমিনির সঙ্গে সম্পর্ক",n.relationship],["নমিনির NID",n.nid_number],["নমিনির মোবাইল",n.phone],["নমিনির ঠিকানা",n.address],["নমিনির প্রাপ্য অংশ",n.share_percent==null||n.share_percent===""?"":n.share_percent+"%"]].map(x=>item(...x)).join("");
     }
     own.innerHTML='<div class="profile-section-title">আমার সংরক্ষিত তথ্য</div><div class="detail-grid">'+body+'</div>';
    }catch(e){own.innerHTML='<div class="profile-section-title">আমার সংরক্ষিত তথ্য</div><div class="notice">তথ্য আনা যায়নি: '+esc(e.message)+'</div>';}
