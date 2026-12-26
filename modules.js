@@ -284,7 +284,7 @@ function render(title,target,ctx){
  const left=document.createElement("div");left.innerHTML='<div class="eyebrow">FOURTEEN ASSOCIATION</div><div class="title">'+esc(title)+'</div>';
  const back=document.createElement("button");back.type="button";back.className="btn soft";back.textContent="← ফিরে যাও";back.addEventListener("click",()=>window.exitFeature?.());
  head.append(left,back);shell.append(head);
- const desc=document.createElement("p");desc.className="sub";desc.textContent=cfg.desc;shell.append(desc);
+
  const tabs=document.createElement("div");tabs.className="grid";tabs.style.margin="14px 0";shell.append(tabs);
  const area=document.createElement("div");shell.append(area);target.append(shell);
  if(title==="আমার প্রোফাইল"){
