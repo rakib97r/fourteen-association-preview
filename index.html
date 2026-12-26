@@ -231,7 +231,7 @@ function showDashboard(profile){
  loadDashboardMember(profile);
  const items=[['▣','জমা এন্ট্রি','#16a34a'],['▦','মাসিক চাঁদা','#1685e8'],['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▤','তহবিল হিসাব','#13b6c4'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']];
  $('dashboardMenu').innerHTML=items.map(([icon,title,color])=>'<button type="button" class="home-quick-card" data-feature="'+title+'"><span class="quick-ico" style="background:'+color+'">'+icon+'</span><b>'+title+'</b></button>').join('');
- $('dashboardMenu').querySelectorAll('[data-feature]').forEach(card=>card.addEventListener('click',()=>enterFeature(card.dataset.feature)));
+ // Dashboard feature clicks are handled once by the delegated listener below.
  $('showAllFeatures').addEventListener('click',showAllFeatures);
  document.querySelectorAll('[data-home-tab]').forEach(tab=>tab.addEventListener('click',()=>{
   const key=tab.dataset.homeTab;
