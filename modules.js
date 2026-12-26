@@ -302,7 +302,6 @@ async function renderMyProfileWorkspace(target,ctx){
      ["পিতার নাম",member.father_name],["মাতার নাম",member.mother_name],
      ["জন্মতারিখ",p.date_of_birth],["রক্তের গ্রুপ",p.blood_group||p.bloodGroup],["পেশা",p.occupation],["জাতীয় পরিচয়পত্র (NID)",p.nid_number],
      ["মোবাইল নম্বর",member.phone],["ইমেইল",user.email],["সম্পূর্ণ ঠিকানা",member.address],["যোগদানের তারিখ",member.join_date],
-     ["শেয়ারের পরিমাণ",money(ownShare)]
     ];
     const nomineeRows=[["নমিনির নাম",n.name],["সদস্যের সঙ্গে সম্পর্ক",n.relationship],["নমিনির NID",n.nid_number],["নমিনির মোবাইল",n.phone],["নমিনির ঠিকানা",n.address],["প্রাপ্য অংশ",n.share_percent==null||n.share_percent===""?"":String(n.share_percent)+"%"]];
     const n2=(p.nominee2&&typeof p.nominee2==="object"?p.nominee2:p.nominee_2&&typeof p.nominee_2==="object"?p.nominee_2:p.second_nominee&&typeof p.second_nominee==="object"?p.second_nominee:Array.isArray(p.nominees)?p.nominees[1]||{}:raw.nominee2&&typeof raw.nominee2==="object"?raw.nominee2:{});
