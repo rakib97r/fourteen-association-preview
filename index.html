@@ -535,6 +535,38 @@ function renderMyAccountHome(){
  host.querySelectorAll('[data-my-account]').forEach(b=>b.addEventListener('click',()=>enterFeature(b.dataset.myAccount)));
 }
 
+
+const APP_TRANSLATIONS={
+'হোম':'Home','রিপোর্ট':'Reports','নোটিশ':'Notices','হিসাব বিবরণী':'Account Statement','মাই প্রোফাইল':'My Profile',
+'দ্রুত কার্যক্রম':'Quick Actions','সবগুলো দেখুন':'View All','সাম্প্রতিক কার্যক্রমের ইতিহাস':'Recent Activity History','আরও দেখুন':'See More','হোমে ফিরুন':'Back to Home','হোমে ফিরে যান':'Back to Home','হোমে ফিরে যান':'Back to Home','ফিরে যাও':'Back','ফিরে যান':'Back',
+'আমার অ্যাকাউন্ট':'My Account','আমার প্রোফাইল':'My Profile','বিনিয়োগ ও প্রাপ্য':'Investment & Entitlement','বিনিয়োগ ও প্রাপ্য':'Investment & Entitlement','নমিনি তথ্য':'Nominee Information','নোটিফিকেশন কেন্দ্র':'Notification Center','নোটিশ কেন্দ্র':'Notice Center','অ্যাপ সেটিংস':'App Settings',
+'সদস্য ব্যবস্থাপনা':'Member Management','সদস্য প্রতিস্থাপন':'Member Replacement','প্রোফাইল আবেদন':'Profile Requests','শেয়ার ব্যবস্থাপনা':'Share Management','জমা এন্ট্রি':'Deposit Entry','বকেয়া ব্যবস্থাপনা':'Arrears Management','তহবিল হিসাব':'Fund Accounts','বিনিয়োগ ব্যবস্থাপনা':'Investment Management','বিনিয়োগ ব্যবস্থাপনা':'Investment Management','মুনাফা ব্যবস্থাপনা':'Profit Management','আয় ব্যয়':'Income & Expenses','লাভ ক্ষতি':'Profit & Loss','রিপোর্ট বিবরণী':'Reports','অডিট লগ':'Audit Log','ডেটা ব্যাকআপ':'Data Backup','অ্যাসোসিয়েশন সেটিংস':'Association Settings','সকল কার্যক্রম':'All Activities','সদস্য ব্যবস্থাপনা':'Member Management','আর্থিক কার্যক্রম':'Financial Activities','রিপোর্ট ও নিয়ন্ত্রণ':'Reports & Controls','অ্যাকাউন্ট ও সেটিংস':'Account & Settings',
+'ব্যক্তিগত পছন্দ':'Personal Preferences','ব্যক্তিগত':'Personal','ভাষা / Language':'Language','বাংলা':'Bangla','English':'English','থিম / Appearance':'Appearance','লাইট মোড':'Light Mode','ডার্ক মোড':'Dark Mode','লেখার আকার':'Text Size','ছোট':'Small','স্বাভাবিক':'Normal','বড়':'Large','কম জায়গায় বেশি তথ্য দেখাও':'Compact Display','অ্যানিমেশন কমাও':'Reduce Animations','অ্যাকাউন্ট ও ডেটা':'Account & Data','অ্যাকাউন্ট নিরাপত্তা':'Account Security','লগইন ও পাসওয়ার্ড':'Login & Password','ডেটা ব্যাকআপ':'Data Backup','ব্যাকআপে যাও':'Open Backup','অ্যাপের সংস্করণ':'App Version','ডিফল্ট সেটিংসে ফিরিয়ে নাও':'Restore Default Settings',
+'সদস্য':'Member','সাধারণ সদস্য':'General Member','কোষাধ্যক্ষ':'Treasurer','সভাপতি':'President','সাধারণ সম্পাদক':'General Secretary','সদস্য নম্বর':'Member ID','মোট শেয়ার':'Total Shares','শেয়ার':'Shares','বকেয়া মাস':'Months in Arrears','মোবাইল':'Mobile','নাম':'Name','তারিখ':'Date','পরিমাণ':'Amount','বিস্তারিত':'Details','বিষয়':'Subject','সংরক্ষণ':'Save','বাতিল':'Cancel','যোগ করুন':'Add','সম্পাদনা':'Edit','মুছে ফেলুন':'Delete','খুঁজুন':'Search','লোড হচ্ছে':'Loading','তথ্য পাওয়া যায়নি':'No information found','সার্ভারের সঙ্গে সংযোগ স্থাপিত':'Connected to server','Supabase কনফিগারেশন পাওয়া যায়নি':'Supabase configuration not found','ইমেইল':'Email','পাসওয়ার্ড':'Password','লগইন':'Log In','লগআউট':'Log Out','অ্যাকাউন্ট তৈরি':'Create Account',
+'ব্যক্তিগত তথ্য, পদবি এবং তথ্য সংশোধনের আবেদন':'Personal details, designation and profile change requests','মাসিক চাঁদা, জমা, বকেয়া ও অগ্রিমের নিজের হিসাব':'Your monthly contributions, deposits, dues and advances','সংগঠনের বিনিয়োগ, নিজের অংশ ও সম্ভাব্য প্রাপ্য':'Organization investments, your share and estimated entitlement','নিজের নমিনি তথ্য দেখা ও সংশোধনের আবেদন':'View nominee details and submit corrections','সংগঠনের নোটিশ ও ঘোষণা':'Organization notices and announcements','নিজের অ্যাপ ও অ্যাকাউন্ট সংক্রান্ত অনুরোধ':'Personal app and account preferences',
+'অ্যাপটি নিজের পছন্দমতো ব্যবহার করার সেটিংস। পরিবর্তনগুলো এই ডিভাইসে তোমার লগইন অ্যাকাউন্টের জন্য সংরক্ষিত হবে।':'Customize the app to your preferences. Changes are saved on this device for your signed-in account.',
+'থিম পরিবর্তন সঙ্গে সঙ্গেই পুরো অ্যাপে প্রয়োগ হবে।':'Theme changes apply immediately throughout the app.',
+'কার্ড ও তালিকার ফাঁকা জায়গা কিছুটা কমাবে।':'Reduces spacing in cards and lists.',
+'অপ্রয়োজনীয় অ্যানিমেশন ও ট্রানজিশন কমিয়ে দেবে।':'Reduces unnecessary animations and transitions.',
+'পাসওয়ার্ড পরিবর্তন ও সেশন ব্যবস্থাপনা Supabase অ্যাকাউন্ট নিরাপত্তা ফিচারের সঙ্গে পরবর্তী ধাপে যুক্ত হবে।':'Password changes and session management will be connected to Supabase account security in a later update.',
+'ভাষা নির্বাচন করলে অ্যাপের অনুবাদ অভিধানে থাকা লেখা সঙ্গে সঙ্গে পরিবর্তিত হবে। নতুন মডিউলের অনুবাদও একই ব্যবস্থায় যোগ করা যাবে।':'The English interface is being expanded. Available interface text will be translated when English is selected.',
+'System default — ফোনের সেটিং অনুসারে':'System Default — Follow device settings','Light mode — লাইট মোড':'Light Mode','Dark mode — ডার্ক মোড':'Dark Mode',
+'সদস্য হিসেবে নিজের তথ্য, হিসাব ও প্রাপ্য এখানে দেখতে পারবে। প্রয়োজনীয় তথ্য সংশোধনের আবেদনও করতে পারবে।':'View your personal information, account and entitlements here. You can also submit correction requests.'
+};
+function translateAppText(root=document){
+ if(document.documentElement.lang!=='en')return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{const raw=node.nodeValue;if(!raw||!raw.trim())return;const lead=raw.match(/^\s*/)?.[0]||'',trail=raw.match(/\s*$/)?.[0]||'',key=raw.trim();if(APP_TRANSLATIONS[key])node.nodeValue=lead+APP_TRANSLATIONS[key]+trail;});
+ root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el=>['placeholder','title','aria-label'].forEach(attr=>{const v=el.getAttribute(attr);if(v&&APP_TRANSLATIONS[v])el.setAttribute(attr,APP_TRANSLATIONS[v]);}));
+}
+function refreshAppLanguage(){
+ const lang=readAppSettings().language;
+ document.documentElement.lang=lang==='en'?'en':'bn';
+ if(lang==='en')translateAppText(document);
+}
+const appLanguageObserver=new MutationObserver(records=>{if(document.documentElement.lang==='en')records.forEach(r=>{if(r.type==='childList')r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE){const k=n.nodeValue?.trim();if(APP_TRANSLATIONS[k])n.nodeValue=n.nodeValue.replace(k,APP_TRANSLATIONS[k]);}else if(n.nodeType===Node.ELEMENT_NODE)translateAppText(n);});});});
+appLanguageObserver.observe(document.documentElement,{childList:true,subtree:true});
 function getAppSettingsKey(){
  const email=String(window.currentFourteenEmail||'guest').trim().toLowerCase();
  return 'fourteen-app-settings:'+email;
@@ -553,10 +585,12 @@ function applyAppSettings(settings){
  const dark=settings.theme==='dark'||(settings.theme==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
  body.classList.toggle('dark',dark);
  root.lang=settings.language==='en'?'en':'bn';
+ if(settings.language==='en')translateAppText(document);
 }
 function saveAppSettings(settings){
  localStorage.setItem(getAppSettingsKey(),JSON.stringify(settings));
  applyAppSettings(settings);
+ refreshAppLanguage();
 }
 function renderAppSettings(){
  const host=$('featureContent'),s=readAppSettings();
