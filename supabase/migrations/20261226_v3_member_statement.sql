@@ -36,7 +36,7 @@ begin
   if not found then raise exception 'সদস্য পাওয়া যায়নি'; end if;
 
   v_cutoff := case
-    when current_date >= (date_trunc('month',current_date)::date + interval '1 month - 1 day')::date
+    when current_date >= least(date_trunc('month',current_date)::date + 29,(date_trunc('month',current_date)::date + interval '1 month - 1 day')::date)
       then date_trunc('month',current_date)::date
     else (date_trunc('month',current_date)::date - interval '1 month')::date
   end;
