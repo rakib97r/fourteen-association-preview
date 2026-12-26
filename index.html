@@ -457,14 +457,6 @@ function showMemberDetail(m){
      ['পিতার নাম',m.father_name],['মাতার নাম',m.mother_name],['জন্মতারিখ',val('date_of_birth')],
      ['রক্তের গ্রুপ',val('blood_group',val('bloodGroup'))],['পেশা',val('occupation')],['জাতীয় পরিচয়পত্র (NID)',val('nid_number')],
      ['মোবাইল নম্বর',m.phone],['ইমেইল',val('email')],['সম্পূর্ণ ঠিকানা',m.address],['যোগদানের তারিখ',m.join_date],
-     ['শেয়ারের পরিমাণ',moneyBDT(ownShare)],
-     ['নমিনি–১ এর নাম',nominee.name],['নমিনি–১ এর সঙ্গে সম্পর্ক',nominee.relationship],['নমিনি–১ এর NID',nominee.nid_number],
-     ['নমিনি–১ এর মোবাইল',nominee.phone],['নমিনি–১ এর ঠিকানা',nominee.address],
-     ['নমিনি–১ এর প্রাপ্য অংশ',nominee.share_percent==null||nominee.share_percent===''?'':nominee.share_percent+'%'],
-     ['নমিনি–২ এর নাম',nominee2.name||nominee2.full_name],['নমিনি–২ এর সঙ্গে সম্পর্ক',nominee2.relationship],
-     ['নমিনি–২ এর NID',nominee2.nid_number||nominee2.nid],['নমিনি–২ এর মোবাইল',nominee2.phone||nominee2.mobile],
-     ['নমিনি–২ এর ঠিকানা',nominee2.address],
-     ['নমিনি–২ এর প্রাপ্য অংশ',nominee2.share_percent==null||nominee2.share_percent===''?'':nominee2.share_percent+'%']
     ];
     const nomineeRows=[['নমিনির নাম',nominee.name],['সম্পর্ক',nominee.relationship],['NID',nominee.nid_number],['মোবাইল',nominee.phone],['ঠিকানা',nominee.address],['প্রাপ্য অংশ',nominee.share_percent==null||nominee.share_percent===''?'':nominee.share_percent+'%']];
     const nominee2Rows=[['নমিনির নাম',nominee2.name||nominee2.full_name],['সম্পর্ক',nominee2.relationship],['NID',nominee2.nid_number||nominee2.nid],['মোবাইল',nominee2.phone||nominee2.mobile],['ঠিকানা',nominee2.address],['প্রাপ্য অংশ',nominee2.share_percent==null||nominee2.share_percent===''?'':nominee2.share_percent+'%']];
