@@ -545,6 +545,7 @@ function readAppSettings(){
 }
 function applyAppSettings(settings){
  const root=document.documentElement,body=document.body;
+ if(!window.fourteenThemeListenerAdded&&window.matchMedia){window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{const current=readAppSettings();if(current.theme==='system')applyAppSettings(current);});window.fourteenThemeListenerAdded=true;}
  root.classList.toggle('text-small',settings.textSize==='small');
  root.classList.toggle('text-large',settings.textSize==='large');
  body.classList.toggle('reduce-motion',!!settings.reduceMotion);
