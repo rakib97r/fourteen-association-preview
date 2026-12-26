@@ -282,7 +282,7 @@ async function renderProfitControlWorkspace(target,ctx){
 async function renderMyProfileWorkspace(target,ctx){
  const client=window.FourteenBackend.client;
  const role=String(ctx?.role||"member").toLowerCase();
- if(role==="treasurer"){target.innerHTML='<div class="notice">সদস্যের আবেদন দেখতে “প্রোফাইল আবেদন” খুলুন।</div>';return;}
+ if(role==="treasurer"){renderOfficerSignatureWorkspace(target,ctx);return;}
  target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MY MEMBER PROFILE</div><div class="title">আমার প্রোফাইল</div></div><button type="button" class="btn soft" id="myProfileBack">← ফিরে যাও</button></div><div id="myProfileFormHost" class="profile-section">তথ্য লোড হচ্ছে…</div><div class="profile-section"><div class="profile-section-title">আমার আবেদনের অবস্থা</div><div id="myProfileHistory" class="member-list">লোড হচ্ছে…</div></div></section>';
  target.querySelector("#myProfileBack").addEventListener("click",()=>window.exitFeature?.());
  const host=target.querySelector("#myProfileFormHost"),history=target.querySelector("#myProfileHistory");
@@ -377,6 +377,7 @@ async function renderMyProfileWorkspace(target,ctx){
   }catch(e){history.textContent="আবেদনের তালিকা লোড হয়নি: "+e.message;}
  }
  await loadHistory();
+ try{const {data:officerRole,error:officerRoleError}=await client.rpc("my_officer_signature_role");if(officerRoleError)throw officerRoleError;if(officerRole){const signatureHost=document.createElement("div");signatureHost.style.marginTop="14px";history.before(signatureHost);await renderOfficerSignatureWorkspace(signatureHost,ctx);}}catch(e){console.warn("Officer signature panel unavailable:",e.message);}
  host.querySelector("#myProfileEditForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=form.querySelector("#myProfileStatus");
