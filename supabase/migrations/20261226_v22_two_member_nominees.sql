@@ -44,7 +44,7 @@ begin
       v_pct2 := (v_nominee2->>'share_percent')::numeric;
       if v_pct2 < 0 or v_pct2 > 100 then raise exception using message = 'নমিনি–২ এর অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে'; end if;
     else v_pct2 := 0; end if;
-    if v_pct1+v_pct2 > 100 then raise exception using message = 'দুই নমিনির মোট প্রাপ্য অংশ ১০০%-এর বেশি হতে পারবে না'; end if;
+    if v_pct1+v_pct2 > 100 then raise exception using message = 'দুই নমিনির মোট প্রাপ্য অংশ একশ শতাংশের বেশি হতে পারবে না'; end if;
     update public.members m
     set full_name=v_data->>'full_name',
         father_name=nullif(v_data->>'father_name',''),
