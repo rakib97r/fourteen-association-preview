@@ -278,6 +278,123 @@ async function renderProfitControlWorkspace(target,ctx){
 }
 
 
+
+async function renderMyProfileWorkspace(target,ctx){
+ const client=window.FourteenBackend.client;
+ const role=String(ctx?.role||"member").toLowerCase();
+ if(role==="treasurer"){target.innerHTML='<div class="notice">সদস্যের আবেদন দেখতে “প্রোফাইল আবেদন” খুলুন।</div>';return;}
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MY MEMBER PROFILE</div><div class="title">আমার প্রোফাইল</div></div><button type="button" class="btn soft" id="myProfileBack">← ফিরে যাও</button></div><div id="myProfileFormHost" class="profile-section">তথ্য লোড হচ্ছে…</div><div class="profile-section"><div class="profile-section-title">আমার আবেদনের অবস্থা</div><div id="myProfileHistory" class="member-list">লোড হচ্ছে…</div></div></section>';
+ target.querySelector("#myProfileBack").addEventListener("click",()=>window.exitFeature?.());
+ const host=target.querySelector("#myProfileFormHost"),history=target.querySelector("#myProfileHistory");
+ const clientUser=await client.auth.getUser();
+ if(clientUser.error)throw clientUser.error;
+ const user=clientUser.data?.user;
+ if(!user?.email){host.textContent="লগইন ইমেইল পাওয়া যায়নি।";return;}
+ let member;
+ try{
+  const result=await client.from("members").select("id,member_id,legacy_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,legacy_payload").ilike("legacy_payload->profile->>email",user.email).maybeSingle();
+  if(result.error)throw result.error;
+  member=result.data;
+ }catch(e){host.textContent="প্রোফাইল লোড হয়নি: "+e.message;return;}
+ if(!member){host.textContent="এই ইমেইলের সঙ্গে সদস্য প্রোফাইল পাওয়া যায়নি।";return;}
+ let raw=member.legacy_payload||{};
+ if(typeof raw==="string"){try{raw=JSON.parse(raw)}catch{raw={}}}
+ const p=raw.profile&&typeof raw.profile==="object"?raw.profile:raw;
+ const n=p.nominee&&typeof p.nominee==="object"?p.nominee:{};
+ const fields=[
+  ["full_name","সদস্যের পূর্ণ নাম",member.full_name||"","text",true],
+  ["father_name","পিতার নাম",member.father_name||"","text",false],
+  ["mother_name","মাতার নাম",member.mother_name||"","text",false],
+  ["date_of_birth","জন্মতারিখ",p.date_of_birth||"","date",false],
+  ["occupation","পেশা",p.occupation||"","text",false],
+  ["nid_number","জাতীয় পরিচয়পত্র (NID) নম্বর",p.nid_number||"","text",false],
+  ["phone","মোবাইল নম্বর",member.phone||"","tel",false],
+  ["address","সম্পূর্ণ ঠিকানা",member.address||"","text",false],
+  ["position","অ্যাসোসিয়েশনে পদবি",p.position||"সাধারণ সদস্য","text",false],
+  ["notes","অতিরিক্ত মন্তব্য",p.notes||"","text",false]
+ ];
+ const nomineeFields=[
+  ["name","নমিনির নাম",n.name||"","text"],
+  ["relationship","সদস্যের সঙ্গে সম্পর্ক",n.relationship||"","text"],
+  ["nid_number","নমিনির NID নম্বর",n.nid_number||"","text"],
+  ["phone","নমিনির মোবাইল নম্বর",n.phone||"","tel"],
+  ["address","নমিনির ঠিকানা",n.address||"","text"],
+  ["share_percent","নমিনির প্রাপ্য অংশ (%)",n.share_percent??"","number"]
+ ];
+ const escAttr=v=>esc(v);
+ host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label><input id="mp_'+k+'" name="'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+'></div>').join("")+'</div><div class="profile-section-title" style="margin-top:16px">নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'"></div>').join("")+'</div><div class="profile-field" style="margin-top:12px"><label>নিবন্ধিত ইমেইল</label><input value="'+escAttr(user.email)+'" disabled></div><div class="notice">শেয়ার মূল্য, সদস্য নম্বর ও সদস্যপদের অবস্থা কোষাধ্যক্ষের নিয়ন্ত্রণে থাকবে।</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
+ async function loadHistory(){
+  try{
+   const {data,error}=await client.from("association_records").select("id,title,status,created_at,data").eq("module_key","profile_requests").order("created_at",{ascending:false}).limit(20);
+   if(error)throw error;
+   history.innerHTML=(data||[]).length?(data||[]).map(r=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(r.title||"প্রোফাইল সংশোধন")+'</b><small>'+esc(new Date(r.created_at).toLocaleString("bn-BD"))+' · '+esc(({pending:"অপেক্ষমাণ",approved:"অনুমোদিত",rejected:"প্রত্যাখ্যাত"}[r.status]||r.status))+'</small>'+(r.data?.review_note?'<small>মন্তব্য: '+esc(r.data.review_note)+'</small>':'')+'</span></div>').join(""):'<div class="module-empty">এখনো কোনো আবেদন জমা দেওয়া হয়নি।</div>';
+  }catch(e){history.textContent="আবেদনের তালিকা লোড হয়নি: "+e.message;}
+ }
+ await loadHistory();
+ host.querySelector("#myProfileEditForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=form.querySelector("#myProfileStatus");
+  const val=k=>String(new FormData(form).get(k)||"").trim();
+  if(!val("full_name")){status.textContent="সদস্যের নাম লিখতে হবে।";return;}
+  const pct=val("nominee_share_percent");
+  if(pct!==""&&(!Number.isFinite(Number(pct))||Number(pct)<0||Number(pct)>100)){status.textContent="নমিনির প্রাপ্য অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে।";return;}
+  const next={
+   full_name:val("full_name"),father_name:val("father_name"),mother_name:val("mother_name"),
+   date_of_birth:val("date_of_birth"),occupation:val("occupation"),nid_number:val("nid_number"),
+   phone:val("phone"),address:val("address"),position:val("position"),notes:val("notes"),
+   nominee:{name:val("nominee_name"),relationship:val("nominee_relationship"),nid_number:val("nominee_nid_number"),phone:val("nominee_phone"),address:val("nominee_address"),share_percent:pct===""?"":Number(pct)}
+  };
+  btn.disabled=true;btn.textContent="জমা হচ্ছে…";status.textContent="";
+  try{
+   const {error}=await client.from("association_records").insert({module_key:"profile_requests",title:"প্রোফাইল সংশোধন — "+next.full_name,record_date:new Date().toISOString().slice(0,10),data:next});
+   if(error)throw error;
+   status.textContent="সংশোধনের আবেদন কোষাধ্যক্ষের কাছে জমা হয়েছে। অনুমোদনের পর মূল প্রোফাইল হালনাগাদ হবে।";
+   await loadHistory();
+  }catch(err){status.textContent="আবেদন জমা হয়নি: "+err.message;}
+  finally{btn.disabled=false;btn.textContent="সংশোধনের আবেদন জমা দাও";}
+ });
+}
+async function renderProfileRequestsWorkspace(target,ctx){
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই তালিকা শুধু কোষাধ্যক্ষ দেখতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">PROFILE REQUESTS</div><div class="title">প্রোফাইল সংশোধনের আবেদন</div></div><button type="button" class="btn soft" id="profileRequestsBack">← ফিরে যাও</button></div><div id="profileRequestList" class="member-list">আবেদন লোড হচ্ছে…</div></section>';
+ target.querySelector("#profileRequestsBack").addEventListener("click",()=>window.exitFeature?.());
+ const list=target.querySelector("#profileRequestList");
+ const labels={full_name:"পূর্ণ নাম",father_name:"পিতার নাম",mother_name:"মাতার নাম",date_of_birth:"জন্মতারিখ",occupation:"পেশা",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",position:"পদবি",notes:"মন্তব্য"};
+ async function load(){
+  list.textContent="আবেদন লোড হচ্ছে…";
+  try{
+   const [reqRes,memRes]=await Promise.all([
+    client.from("association_records").select("id,title,member_id,record_date,status,data,created_at").eq("module_key","profile_requests").order("created_at",{ascending:false}).limit(200),
+    client.from("members").select("id,member_id,legacy_id,full_name,father_name,mother_name,phone,address,legacy_payload")
+   ]);
+   if(reqRes.error)throw reqRes.error;if(memRes.error)throw memRes.error;
+   const members=new Map((memRes.data||[]).map(m=>[m.id,m]));
+   const rows=reqRes.data||[];
+   if(!rows.length){list.innerHTML='<div class="module-empty">এখনো কোনো প্রোফাইল সংশোধনের আবেদন নেই।</div>';return;}
+   list.innerHTML=rows.map(r=>{
+    const m=members.get(r.member_id)||{},d=r.data||{},oldRaw=m.legacy_payload||{};
+    let old={};try{if(typeof oldRaw==="string")oldRaw=JSON.parse(oldRaw);old=oldRaw.profile||oldRaw;}catch{old={};}
+    const oldValues={full_name:m.full_name,father_name:m.father_name,mother_name:m.mother_name,date_of_birth:old.date_of_birth,occupation:old.occupation,nid_number:old.nid_number,phone:m.phone,address:m.address,position:old.position,notes:old.notes};
+    const changes=Object.keys(labels).filter(k=>String(oldValues[k]??"")!==String(d[k]??""));
+    const diff=changes.map(k=>'<div class="member-item" style="align-items:flex-start"><span style="flex:1"><b>'+labels[k]+'</b><small>আগে: '+esc(oldValues[k]||"—")+'</small><small>প্রস্তাবিত: '+esc(d[k]||"—")+'</small></span></div>').join("");
+    const nominee=d.nominee||{},oldNominee=old.nominee||{};
+    const nomineeDiff=[["নমিনির নাম","name"],["সম্পর্ক","relationship"],["NID নম্বর","nid_number"],["মোবাইল","phone"],["ঠিকানা","address"],["প্রাপ্য অংশ","share_percent"]].filter(([l,k])=>String(oldNominee[k]??"")!==String(nominee[k]??"")).map(([l,k])=>'<div class="member-item"><span style="flex:1"><b>'+l+'</b><small>আগে: '+esc(oldNominee[k]??"—")+'</small><small>প্রস্তাবিত: '+esc(nominee[k]??"—")+(k==="share_percent"&&nominee[k]!==""?"%":"")+'</small></span></div>').join("");
+    const status=({pending:"অপেক্ষমাণ",approved:"অনুমোদিত",rejected:"প্রত্যাখ্যাত"}[r.status]||r.status);
+    return '<article class="profile-section"><div class="profile-section-title">'+esc(m.full_name||"সদস্যের নাম পাওয়া যায়নি")+' · '+esc(m.member_id||m.legacy_id||"আইডি নেই")+'</div><div class="notice">'+esc(r.record_date||"")+' · '+esc(status)+'</div>'+(changes.length?diff:'<div class="module-empty">সাধারণ তথ্যের পরিবর্তন নেই।</div>')+nomineeDiff+(r.status==="pending"?'<div class="profile-field" style="margin-top:10px"><label for="pr_note_'+r.id+'">কোষাধ্যক্ষের মন্তব্য (ঐচ্ছিক)</label><input id="pr_note_'+r.id+'" type="text" placeholder="মন্তব্য"></div><div class="import-actions"><button type="button" class="btn primary" data-approve-profile="'+r.id+'">অনুমোদন</button><button type="button" class="btn soft" data-reject-profile="'+r.id+'">প্রত্যাখ্যান</button></div>':'')+(d.review_note?'<div class="notice">মন্তব্য: '+esc(d.review_note)+'</div>':'')+'</article>';
+   }).join("");
+   list.querySelectorAll("[data-approve-profile],[data-reject-profile]").forEach(btn=>btn.addEventListener("click",async()=>{
+    const id=btn.dataset.approveProfile||btn.dataset.rejectProfile,decision=btn.dataset.approveProfile?"approved":"rejected";
+    const note=target.querySelector("#pr_note_"+id)?.value.trim()||"";
+    btn.disabled=true;
+    try{const {error}=await client.rpc("decide_member_profile_request",{p_request_id:id,p_decision:decision,p_status_note:note});if(error)throw error;await load();}
+    catch(e){alert("আবেদনের সিদ্ধান্ত সংরক্ষণ হয়নি: "+e.message);btn.disabled=false;}
+   }));
+  }catch(e){list.textContent="আবেদন লোড হয়নি: "+e.message;}
+ }
+ await load();
+}
+
 function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
