@@ -250,7 +250,7 @@ async function loadDashboardMember(profile){
 }
 function routeAuthenticatedProfile(profile){if(profile.user?.app_metadata?.must_change_password){showPasswordChangeScreen(true);return;}showDashboard(profile);}
 function showDashboard(profile){
- document.body.classList.add('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
+ $('passwordChangeView').classList.add('hidden');document.body.classList.add('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
  window.currentFourteenEmail=String(profile.user?.email||'').trim().toLowerCase();
  applyAppSettings(readAppSettings());
@@ -317,7 +317,7 @@ async function loadCurrent(){
  if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase কনফিগারেশন পাওয়া যায়নি';$('notReadyText').textContent=window.FourteenBackend?.error||'ব্যাকএন্ড স্ক্রিপ্ট চালু করা যায়নি।';$('notReady').classList.remove('hidden');return}
  $('connectionStatus').textContent='সার্ভারের সঙ্গে সংযোগ স্থাপিত';
  try{const session=await FourteenBackend.getSession();if(!session)return;
- const result=await FourteenBackend.getMyProfile();if(result?.profile)routeAuthenticatedProfile({...result.profile,user:result.user});else showError('এই অ্যাকাউন্টের ব্যবহারকারী প্রোফাইল পাওয়া যায়নি।');
+ const result=await FourteenBackend.getMyProfile();if(result?.profile){const recovery=window.location.hash.includes('type=recovery')||new URLSearchParams(window.location.search).get('type')==='recovery';if(recovery)showPasswordChangeScreen(false);else routeAuthenticatedProfile({...result.profile,user:result.user});}else showError('এই অ্যাকাউন্টের ব্যবহারকারী প্রোফাইল পাওয়া যায়নি।');
  }catch(e){console.error(e);showError('অ্যাকাউন্টের তথ্য আনা যায়নি: '+e.message)}
 }
 $('loginForm').addEventListener('submit',async e=>{
