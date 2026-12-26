@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const noticeId = String(body?.notification_id || "");
     if (!noticeId) return reply({ error: "নোটিশের আইডি পাওয়া যায়নি" }, 400);
     const { data: notice, error: noticeError } = await admin.from("association_records")
-      .select("id,title,record_date,details,data,status")
+      .select("id,title,record_date,data,status")
       .eq("id", noticeId).eq("module_key", "member_notifications").is("member_id", null).single();
     if (noticeError || !notice || notice.status !== "active")
       return reply({ error: "প্রকাশিত নোটিশ পাওয়া যায়নি" }, 404);
