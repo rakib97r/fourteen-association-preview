@@ -21,7 +21,7 @@ Target: Preview repository only (rakib97r/fourteen-association-preview)
 6. Fine ledger: separate from dues and member deposits; 5% rule based on configured original/current share basis as the association's approved policy; monthly assessments, pause flag, payments and allocations; reversal/audit.
 7. Fund accounting: cash/bank opening balances, member contribution flows, other income, expenses, transfers, reversals, reconciliation. Avoid counting the same member deposit or investment return twice.
 8. Investment register: type, counterparty/institution, principal, dates/maturity, expected return, status, supporting reference; investment movement ledger for additional investment, principal return, realized profit and loss. Expected returns are not realized profit.
-9. Profit control: Treasurer controls total realized net profit and distributable profit. Distributable profit cannot exceed verified realized net profit after expenses/losses and other approved adjustments. Retained profit = total earned profit minus distributable profit. Every change is effective-dated and audited. Members' profit share is computed automatically from the currently approved distributable profit and applicable share ratio.
+9. Dividend management: total realized investment profit is accumulated automatically whenever Treasurer records an actual investment-profit receipt. At that same receipt entry, Treasurer selects the shareable portion; it cannot exceed the profit actually received. Both totals are updated atomically and audited. Expected returns, principal returns, new investment transfers and losses are not counted as realized profit or shareable dividend. Members' dividend entitlement is computed automatically from the accumulated shareable amount and applicable share ratio.
 10. Capital distribution control: Treasurer maintains the approved distributable capital amount separately from total fund/cash/investment. Member capital entitlement = approved distributable capital × member share / total eligible shares. This is an estimate/statement, not a promise of immediate cash payout.
 11. Member investment and entitlement view: read-only. Show public investment list/details and published organization totals (capital, total earned profit, distributable profit, retained profit); show only the logged-in member's shares, ratio, capital entitlement, profit entitlement and estimated total entitlement. Members cannot create/edit/delete investment or profit/capital controls.
 12. Income/expense and reports: date-range reports, category summaries, cash-flow, investment movement, dues, payment, arrears, advance, fine, member replacement, profit/capital allocation, export/print.
@@ -34,7 +34,7 @@ Target: Preview repository only (rakib97r/fourteen-association-preview)
 - My profile and membership information (read-only; edits via request).
 - My dues, deposits, FIFO allocations, arrears and advance.
 - My fines and fine payment history.
-- Investment and Entitlement (read-only): organization investment register; organization capital/profit summary; only own share ratio, capital entitlement, profit entitlement and estimated total.
+- Investment and Entitlement (read-only): organization investment register; organization capital/realized-profit/shareable-dividend summary; only own share ratio, capital entitlement, dividend entitlement and estimated total.
 - Notices, profile/nominee requests, account queries.
 - Never expose another member's identity-linked or financial records.
 
