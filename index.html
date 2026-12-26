@@ -114,6 +114,8 @@ textarea{font:inherit;color:var(--ink)}
 @media(max-width:520px){.member-profile-hero{padding:16px;gap:12px}.member-avatar{width:82px;height:82px;flex-basis:82px}.member-profile-hero h2{font-size:17px}.profile-view-grid{grid-template-columns:1fr}.profile-actions{flex-direction:column}}
 
 .home-quick-head{display:flex;justify-content:space-between;align-items:center;background:#07883d;color:#fff;border-radius:15px;padding:13px 16px;margin:4px 0 10px;font-size:16px;font-weight:800}.home-quick-head small{font-size:12px;color:#e7fff0}.home-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.home-quick-card{border:1px solid #e1e8ef;border-radius:17px;background:var(--card);min-height:126px;padding:12px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--ink);box-shadow:0 2px 5px #152b1b08}.home-quick-card .quick-ico{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:27px;font-weight:800}.home-quick-card b{font-size:clamp(11px,3.2vw,15px);text-align:center;line-height:1.3}.home-recent{margin:22px 0 12px;border:1px solid var(--line);border-radius:17px;background:var(--card);overflow:hidden}.home-recent-head{background:#07883d;color:#fff;padding:12px 15px;font-weight:800;font-size:15px;display:flex;justify-content:space-between}.home-recent-head small{font-size:12px;color:#e7fff0}.home-recent-body{padding:12px 14px}.home-empty{font-size:12px;color:var(--muted);padding:13px 4px;line-height:1.6}.home-bottom-nav{position:sticky;bottom:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:17px 17px 0 0;box-shadow:0 -4px 16px #183c2410;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:22px -8px -28px;padding:8px 3px max(8px,env(safe-area-inset-bottom))}.home-bottom-nav button{border:0;background:transparent;color:#58617d;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:5px 1px;min-width:0}.home-bottom-nav button span{font-size:25px;line-height:1.15}.home-bottom-nav button.active{color:#07883d;border-bottom:4px solid #07883d}.home-bottom-nav button:active,.home-quick-card:active{transform:scale(.98)}@media(max-width:390px){.home-quick-grid{gap:7px}.home-quick-card{min-height:112px;padding:9px 3px}.home-quick-card .quick-ico{width:52px;height:52px}.home-bottom-nav button{font-size:9px}}
+
+.home-see-all{border:0;background:transparent;color:#e7fff0;font:inherit;font-size:12px;font-weight:700;padding:4px;cursor:pointer}.all-feature-page{padding:4px 0 18px}.all-feature-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 16px}.all-feature-top h2{font-size:19px;margin:0}.all-feature-group{margin:15px 0}.all-feature-group h3{font-size:14px;color:var(--g);margin:0 0 9px}.all-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.all-feature-item{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:13px 10px;text-align:left;color:var(--ink);font:inherit;font-size:13px;font-weight:700;min-height:54px;display:flex;align-items:center;gap:9px}.all-feature-item span{font-size:19px;color:var(--g)}
 </style>
 </head>
 <body>
@@ -134,7 +136,7 @@ textarea{font:inherit;color:var(--ink)}
 <section id="dashboardView" class="hidden">
  <div id="dashboardHome">
  <div class="hero"><div class="identity-row"><div class="home-avatar-wrap"><label class="home-avatar" id="homeAvatar" for="homePhotoInput" role="button" tabindex="0" title="ছবি যুক্ত বা পরিবর্তন করতে ক্লিক করো">14</label><input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="homePhotoStatus" class="home-photo-status" aria-live="polite"></small></div><div class="identity-meta"><h2 id="welcomeName">Member Name</h2><p id="welcomePosition">সদস্য</p><div class="identity-details"><span id="homeMemberNo">সদস্য নম্বর: —</span><span id="homeShare">শেয়ার: —</span><span id="homeArrears">বকেয়া মাস: হিসাব সংযুক্ত হয়নি</span><span id="homePhone"></span></div></div></div></div>
- <div class="home-quick-head"><span>⚡ দ্রুত কার্যক্রম</span><small>সবগুলো দেখুন →</small></div>
+ <div class="home-quick-head"><span>⚡ দ্রুত কার্যক্রম</span><button type="button" id="showAllFeatures" class="home-see-all">সবগুলো দেখুন →</button></div>
  <div class="home-quick-grid" id="dashboardMenu"></div>
  <section class="home-recent"><div class="home-recent-head">◷ সাম্প্রতিক কার্যক্রম <small>আরও দেখুন →</small></div><div id="recentActivityList" class="home-recent-body"><div class="home-empty">সাম্প্রতিক কার্যক্রমের যাচাইকৃত তথ্য এখানে দেখানো হবে।</div></div></section>
  <nav class="home-bottom-nav" aria-label="প্রধান নেভিগেশন">
@@ -228,6 +230,7 @@ function showDashboard(profile){
  const items=[['▣','জমা এন্ট্রি','#16a34a'],['▦','মাসিক চাঁদা','#1685e8'],['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▤','তহবিল হিসাব','#13b6c4'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']];
  $('dashboardMenu').innerHTML=items.map(([icon,title,color])=>'<button type="button" class="home-quick-card" data-feature="'+title+'"><span class="quick-ico" style="background:'+color+'">'+icon+'</span><b>'+title+'</b></button>').join('');
  $('dashboardMenu').querySelectorAll('[data-feature]').forEach(card=>card.addEventListener('click',()=>enterFeature(card.dataset.feature)));
+ $('showAllFeatures').addEventListener('click',showAllFeatures);
  document.querySelectorAll('[data-home-tab]').forEach(tab=>tab.addEventListener('click',()=>{
   const key=tab.dataset.homeTab;
   document.querySelectorAll('[data-home-tab]').forEach(x=>x.classList.toggle('active',x===tab));
@@ -486,6 +489,21 @@ async function loadMembers(){
 let pendingLegacyBackup=null;
 function backupError(msg){const el=$('backupError');el.textContent=msg;el.classList.add('show')}
 function hideBackup(){ $('backupPanel').classList.add('hidden');$('backupFile').value='';$('backupPreview').classList.add('hidden');$('backupError').classList.remove('show');pendingLegacyBackup=null; }
+const ALL_FEATURES=[
+ {group:"সদস্য ব্যবস্থাপনা",items:[["সদস্য ব্যবস্থাপনা","সদস্য ব্যবস্থাপনা"],["প্রোফাইল আবেদন","প্রোফাইল আবেদন"],["শেয়ার ব্যবস্থাপনা","শেয়ার ব্যবস্থাপনা"],["নমিনি তথ্য","নমিনি তথ্য"]]},
+ {group:"আর্থিক কার্যক্রম",items:[["জমা এন্ট্রি","জমা এন্ট্রি"],["মাসিক চাঁদা","মাসিক চাঁদা"],["বকেয়া ব্যবস্থাপনা","বকেয়া ব্যবস্থাপনা"],["তহবিল হিসাব","তহবিল হিসাব"],["বিনিয়োগ ব্যবস্থাপনা","বিনিয়োগ ব্যবস্থাপনা"],["আয় ব্যয়","আয় ব্যয়"],["লাভ ক্ষতি","লাভ ক্ষতি"]]},
+ {group:"রিপোর্ট ও নিয়ন্ত্রণ",items:[["রিপোর্ট বিবরণী","রিপোর্ট বিবরণী"],["অডিট লগ","অডিট লগ"],["ডেটা ব্যাকআপ","ডেটা ব্যাকআপ"]]},
+ {group:"অ্যাকাউন্ট ও সেটিংস",items:[["আমার অ্যাকাউন্ট","আমার অ্যাকাউন্ট"],["আমার প্রোফাইল","আমার প্রোফাইল"],["আমার হিসাব","আমার হিসাব"],["হিসাব বিবরণী","হিসাব বিবরণী"],["নোটিফিকেশন কেন্দ্র","নোটিফিকেশন কেন্দ্র"],["অ্যাসোসিয়েশন সেটিংস","অ্যাসোসিয়েশন সেটিংস"],["অ্যাপ সেটিংস","অ্যাপ সেটিংস"]]}
+];
+function showAllFeatures(){
+ const host=$('featureContent');
+ $('dashboardHome').classList.add('hidden');$('featurePage').classList.remove('hidden');
+ if(!history.state?.fourteenFeature)history.pushState({fourteenFeature:true},'','#feature');
+ host.innerHTML='<div class="all-feature-page"><div class="all-feature-top"><h2>সকল কার্যক্রম</h2><button type="button" class="btn soft" id="allFeaturesBack">← হোমে ফিরুন</button></div>'+ALL_FEATURES.map(g=>'<section class="all-feature-group"><h3>'+g.group+'</h3><div class="all-feature-grid">'+g.items.map(([label,key])=>'<button type="button" class="all-feature-item" data-all-feature="'+key+'"><span>›</span>'+label+'</button>').join('')+'</div></section>').join('')+'</div>';
+ $('allFeaturesBack').addEventListener('click',exitFeature);
+ host.querySelectorAll('[data-all-feature]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.allFeature;host.innerHTML='';enterFeature(key);}));
+ window.scrollTo(0,0);
+}
 function enterFeature(title){
  if(!history.state?.fourteenFeature)history.pushState({fourteenFeature:true},'','#feature');
  $('dashboardHome').classList.add('hidden');
