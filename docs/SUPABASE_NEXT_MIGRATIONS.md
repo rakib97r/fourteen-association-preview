@@ -1,0 +1,19 @@
+# Supabase setup — next migrations
+
+The project owner confirmed that migration v5 (Web Push subscription setup) was already run. Do not run v5 again.
+
+Run these SQL files in the Supabase SQL Editor, in this exact order:
+
+1. `20261226_v6_retire_web_push.sql` — removes the abandoned Push subscription table and its two RPC functions. It does not delete member or financial records.
+2. `20261226_v7_profit_distribution_and_member_entitlement.sql` — adds Treasurer-controlled total/distributable profit and distributable capital, an audit history, and a member-only read RPC for investment details and personal entitlement.
+3. `20261226_v8_member_replacement.sql` — adds the Treasurer-only replacement workflow, exact settlement check, full financial-ledger transfer, and immutable replacement snapshots.
+
+Open each file from the repository and paste its complete contents into a new SQL Editor query, then run it before proceeding to the next file.
+
+Important:
+- These are forward migrations. Do not delete or rewrite migrations already applied.
+- The v7 and v8 UI is in the Preview app, but it will show a database-function/table error until these migrations have been applied successfully.
+- The replacement workflow calculates the required settlement from uncancelled legacy payments plus the current dedicated payment ledger. Treasurer must verify the displayed total and settlement evidence before approval.
+- Replacement transfers the existing member-linked ledgers; the incoming member's settlement is recorded in the replacement register and is not added as a second member contribution.
+- Test with a non-production/test member first. Never test a replacement against a real member until the Preview database backup has been taken and the financial totals have been checked.
+- The original repository is not modified.
