@@ -195,7 +195,13 @@ textarea{font:inherit;color:var(--ink)}
  <section id="backupPanel" class="card import-panel hidden">
   <div class="module-head"><div><div class="eyebrow">DATA BACKUP</div><div class="title">ডেটা ইমপোর্ট</div></div><button class="btn soft" id="closeBackup" type="button">← ফিরে যাও</button></div>
   <p class="sub">পুরোনো Fourteen Association অ্যাপ থেকে ডাউনলোড করা JSON ব্যাকআপ নির্বাচন করো। প্রথমে যাচাই ও প্রিভিউ দেখানো হবে।</p>
-  <div class="upload-zone"><div style="font-size:28px">🗄️</div><b>ব্যাকআপ ফাইল নির্বাচন</b><p class="sub" style="margin:6px 0 0">শুধু .json ফাইল</p><input id="backupFile" type="file" accept=".json,application/json"></div>
+  <div class="profile-section" style="margin-bottom:14px">
+   <div class="profile-section-title">নতুন অ্যাপের ডেটা ব্যাকআপ</div>
+   <p class="sub">সদস্য ও হিসাবের ডেটা JSON ফাইলে ডাউনলোড করে নিরাপদ জায়গায় রাখো।</p>
+   <button type="button" class="btn primary" id="downloadDataBackup" style="width:100%;margin-top:8px">⬇ ডেটা ব্যাকআপ ডাউনলোড</button>
+   <div id="downloadBackupStatus" class="notice" aria-live="polite" style="margin-top:9px"></div>
+  </div>
+  <div class="upload-zone"><div style="font-size:28px">🗄️</div><b>পুরোনো অ্যাপের ব্যাকআপ ইমপোর্ট</b><p class="sub" style="margin:6px 0 0">শুধু পুরোনো অ্যাপ থেকে পাওয়া .json ফাইল</p><input id="backupFile" type="file" accept=".json,application/json"></div>
   <div id="backupError" class="error" role="alert"></div>
   <div id="backupPreview" class="hidden"><div class="section">ইমপোর্ট প্রিভিউ</div><div class="preview-grid" id="backupStats"></div><div class="notice" id="backupNotes"></div><div class="import-actions"><button class="btn soft" id="cancelBackup" type="button">বাতিল</button><button class="btn primary" id="runImport" type="button" style="margin:0">ইমপোর্ট করুন</button></div></div>
   <p class="notice">নিরাপত্তা: ইমপোর্ট কেবল Treasurer করতে পারবেন। একই সদস্য বা পেমেন্টের পুরোনো ID থাকলে দ্বিতীয়বার ডুপ্লিকেট হবে না। ব্যাকআপের সম্পূর্ণ মূল কপি সংরক্ষিত থাকবে।</p>
@@ -587,6 +593,49 @@ async function loadMembers(){
 }
 
 let pendingLegacyBackup=null;
+const BACKUP_TABLES=[
+ "members","association_records","association_monthly_dues","association_payments",
+ "association_payment_allocations","association_fines","association_fine_payments",
+ "association_fine_allocations","association_fund_transactions","association_investments",
+ "association_investment_transactions","association_profit_controls",
+ "association_profit_control_history","association_member_replacements",
+ "association_profile_settings","association_officer_signatures","association_audit_events"
+];
+async function downloadCurrentDataBackup(){
+ const btn=$("downloadDataBackup"),status=$("downloadBackupStatus");
+ if(String(window.currentFourteenRole||"").toLowerCase()!=="treasurer"){
+  status.textContent="নিরাপত্তার কারণে এই ব্যাকআপ শুধু কোষাধ্যক্ষ ডাউনলোড করতে পারবেন।";return;
+ }
+ btn.disabled=true;btn.textContent="ব্যাকআপ তৈরি হচ্ছে…";status.textContent="ডেটা সংগ্রহ শুরু হয়েছে…";
+ try{
+  const client=window.FourteenBackend?.client;
+  if(!client)throw new Error("সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।");
+  const data={},counts={},pageSize=1000;
+  for(let i=0;i<BACKUP_TABLES.length;i++){
+   const table=BACKUP_TABLES[i];let rows=[],from=0;
+   status.textContent="ডেটা সংগ্রহ হচ্ছে: "+table+" ("+(i+1)+"/"+BACKUP_TABLES.length+")";
+   while(true){
+    const {data:page,error}=await client.from(table).select("*").range(from,from+pageSize-1);
+    if(error)throw new Error(table+" টেবিলের ডেটা পড়া যায়নি: "+error.message);
+    const batch=page||[];rows=rows.concat(batch);
+    if(batch.length<pageSize)break;
+    from+=pageSize;
+   }
+   data[table]=rows;counts[table]=rows.length;
+  }
+  const backup={app:"Fourteen Association Database Backup",formatVersion:1,exportedAt:new Date().toISOString(),exportedBy:window.currentFourteenEmail||null,note:"Database records backup. Authentication credentials and uploaded file binaries are not included.",counts,data};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+  a.href=url;a.download="fourteen-association-backup-"+stamp+".json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const total=Object.values(counts).reduce((n,v)=>n+v,0);
+  status.textContent="ব্যাকআপ ডাউনলোড শুরু হয়েছে। মোট "+total.toLocaleString("bn-BD")+"টি রেকর্ড, "+BACKUP_TABLES.length+"টি টেবিল।";
+ }catch(err){
+  status.textContent="ব্যাকআপ তৈরি হয়নি: "+(err?.message||"অজানা ত্রুটি")+". কোনো অসম্পূর্ণ ফাইল ডাউনলোড করা হয়নি.";
+ }finally{btn.disabled=false;btn.textContent="⬇ ডেটা ব্যাকআপ ডাউনলোড";}
+}
+
 function backupError(msg){const el=$('backupError');el.textContent=msg;el.classList.add('show')}
 function hideBackup(){ $('backupPanel').classList.add('hidden');$('backupFile').value='';$('backupPreview').classList.add('hidden');$('backupError').classList.remove('show');pendingLegacyBackup=null; }
 const ALL_FEATURES=[
@@ -971,6 +1020,7 @@ $('dashboardMenu').addEventListener('click',e=>{
  if(!card)return;
  enterFeature(card.dataset.feature);
 });
+$('downloadDataBackup').addEventListener('click',downloadCurrentDataBackup);
 $('cancelBackup').addEventListener('click',hideBackup);
 $('closeMembers').addEventListener('click',exitFeature);
 $('closeBackup').addEventListener('click',exitFeature);
