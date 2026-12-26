@@ -426,10 +426,70 @@ async function renderProfileRequestsWorkspace(target,ctx){
  await load();
 }
 
+
+async function renderOfficerSignatureWorkspace(target,ctx){
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">OFFICIAL SIGNATURE</div><div class="title">নিজের অফিসিয়াল স্বাক্ষর</div></div><button type="button" class="btn soft" id="officerSignBack">← ফিরে যাও</button></div><div id="officerSignPanel" class="profile-section">লোড হচ্ছে…</div></section>';
+ target.querySelector("#officerSignBack").addEventListener("click",()=>window.exitFeature?.());
+ const panel=target.querySelector("#officerSignPanel");
+ try{
+  const {data:role,error}=await client.rpc("my_officer_signature_role");
+  if(error)throw error;
+  const roles={president:"সভাপতি",general_secretary:"সাধারণ সম্পাদক",treasurer:"কোষাধ্যক্ষ"};
+  if(!role){panel.textContent="তোমার অ্যাকাউন্টে এই তিনটি কর্মকর্তার কোনো পদবি নির্ধারিত নেই।";return;}
+  const {data:current,error:readError}=await client.from("association_officer_signatures").select("storage_path,updated_at").eq("officer_role",role).maybeSingle();
+  if(readError)throw readError;
+  let currentHtml="এখনো স্বাক্ষর আপলোড করা হয়নি।";
+  if(current?.storage_path){
+   const {data:url,error:urlError}=await client.storage.from("association-signatures").createSignedUrl(current.storage_path,1800);
+   if(urlError)throw urlError;
+   currentHtml='<img src="'+esc(url.signedUrl)+'" alt="সংরক্ষিত স্বাক্ষর" style="max-width:220px;max-height:80px;object-fit:contain;display:block;margin:8px 0">';
+  }
+  panel.innerHTML='<div class="profile-section-title">'+roles[role]+'</div>'+currentHtml+'<form id="officerSignatureForm"><label for="officerSignatureFile">স্বাক্ষরের ছবি (JPG/PNG/WEBP, সর্বোচ্চ ৫ MB)</label><input id="officerSignatureFile" type="file" accept="image/jpeg,image/png,image/webp" required><div class="import-actions"><button type="submit" class="btn primary">স্বাক্ষর সংরক্ষণ</button></div><div id="officerSignatureStatus" class="notice" aria-live="polite"></div></form>';
+  panel.querySelector("#officerSignatureForm").addEventListener("submit",async e=>{
+   e.preventDefault();const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=panel.querySelector("#officerSignatureStatus"),file=panel.querySelector("#officerSignatureFile").files?.[0];
+   if(!file)return;
+   if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024){status.textContent="JPG, PNG বা WEBP ছবি দিতে হবে; সর্বোচ্চ ৫ MB।";return;}
+   btn.disabled=true;btn.textContent="আপলোড হচ্ছে…";
+   try{
+    const {data:{user},error:authError}=await client.auth.getUser();if(authError)throw authError;
+    const clean=file.name.replace(/[^a-zA-Z0-9._-]/g,"_")||"signature.png";
+    const path=user.id+"/"+role+"/"+Date.now()+"_"+clean;
+    const {error:uploadError}=await client.storage.from("association-signatures").upload(path,file,{upsert:false,contentType:file.type});
+    if(uploadError)throw uploadError;
+    const {error:saveError}=await client.rpc("set_my_officer_signature",{p_officer_role:role,p_storage_path:path});
+    if(saveError)throw saveError;
+    status.textContent="স্বাক্ষর নিরাপদে সংরক্ষিত হয়েছে। এখন থেকে সদস্যের PDF-এ স্বয়ংক্রিয়ভাবে যুক্ত হবে।";
+    await renderOfficerSignatureWorkspace(target,ctx);
+   }catch(err){status.textContent="স্বাক্ষর সংরক্ষণ হয়নি: "+err.message;btn.disabled=false;btn.textContent="স্বাক্ষর সংরক্ষণ";}
+  });
+ }catch(e){panel.textContent="স্বাক্ষর ব্যবস্থাপনা লোড হয়নি: "+e.message;}
+}
+async function renderAssociationSettingsWorkspace(target,ctx){
+ const client=window.FourteenBackend.client,isTreasurer=String(ctx?.role||"member").toLowerCase()==="treasurer";
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">ASSOCIATION PROFILE</div><div class="title">অ্যাসোসিয়েশনের পরিচিতি</div></div><button type="button" class="btn soft" id="assocSettingsBack">← ফিরে যাও</button></div><div id="assocSettingsPanel" class="profile-section">লোড হচ্ছে…</div></section>';
+ target.querySelector("#assocSettingsBack").addEventListener("click",()=>window.exitFeature?.());
+ const panel=target.querySelector("#assocSettingsPanel");
+ try{
+  const {data,error}=await client.from("association_profile_settings").select("association_name,association_address").eq("id",true).maybeSingle();
+  if(error)throw error;
+  const name=data?.association_name||"FOURTEEN ASSOCIATION",address=data?.association_address||"";
+  if(!isTreasurer){panel.innerHTML='<div class="profile-view-item"><small>সংগঠনের নাম</small><b>'+esc(name)+'</b></div><div class="profile-view-item"><small>সংগঠনের ঠিকানা</small><b>'+esc(address||"ঠিকানা যোগ করা হয়নি")+'</b></div>';return;}
+  panel.innerHTML='<form id="assocSettingsForm"><label for="assocName">সংগঠনের নাম</label><input id="assocName" maxlength="160" required value="'+esc(name)+'"><label for="assocAddress">সংগঠনের পূর্ণ ঠিকানা</label><textarea id="assocAddress" rows="3" maxlength="500" style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit">'+esc(address)+'</textarea><div class="import-actions"><button type="submit" class="btn primary">সংরক্ষণ</button></div><div id="assocSettingsStatus" class="notice" aria-live="polite"></div></form>';
+  panel.querySelector("#assocSettingsForm").addEventListener("submit",async e=>{
+   e.preventDefault();const btn=e.currentTarget.querySelector('[type="submit"]'),status=panel.querySelector("#assocSettingsStatus");btn.disabled=true;
+   try{const {data:{user}}=await client.auth.getUser();const {error:saveError}=await client.from("association_profile_settings").upsert({id:true,association_name:panel.querySelector("#assocName").value.trim(),association_address:panel.querySelector("#assocAddress").value.trim(),updated_by:user?.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(saveError)throw saveError;status.textContent="সংগঠনের নাম ও ঠিকানা সংরক্ষিত হয়েছে।";}
+   catch(err){status.textContent="সংরক্ষণ হয়নি: "+err.message;}finally{btn.disabled=false;}
+  });
+ }catch(e){panel.textContent="সেটিংস লোড হয়নি: "+e.message;}
+}
+
 function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="সদস্য প্রতিস্থাপন"){renderMemberReplacementWorkspace(target,ctx);return;}
+ if(title==="অফিসিয়াল স্বাক্ষর"){renderOfficerSignatureWorkspace(target,ctx);return;}
+ if(title==="অ্যাসোসিয়েশন সেটিংস"){renderAssociationSettingsWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ও প্রাপ্য"){renderMemberInvestmentWorkspace(target,ctx);return;}
  if(title==="লভ্যাংশ ম্যানেজমেন্ট"){renderProfitControlWorkspace(target,ctx);return;}
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
