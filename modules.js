@@ -105,7 +105,7 @@ async function renderDuesWorkspace(target,ctx){
 async function renderArrearsWorkspace(target,ctx){
  if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই হিসাব শুধু Treasurer দেখতে পারবেন।</div>';return;}
  const client=window.FourteenBackend.client;
- target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">OUTSTANDING MEMBER DUES</div><div class="title">বকেয়া সদস্যদের তালিকা</div></div><button type="button" class="btn soft" id="arrearsBack">← ফিরে যাও</button></div><p class="sub">শুধু যেসব সদস্যের মাসিক চাঁদা বকেয়া আছে, তাদের নাম, বকেয়া মাসের সংখ্যা ও মোট বকেয়া দেখানো হচ্ছে। জমা এন্ট্রি করলে পুরোনো বকেয়া FIFO নিয়মে সমন্বয় হয়ে এই তালিকা স্বয়ংক্রিয়ভাবে হালনাগাদ হবে। জরিমানা এই তালিকার বাইরে আলাদা হিসাবে থাকবে।</p><div id="arrearsTotals" class="detail-grid"></div><div id="arrearsRows" class="member-list">বকেয়ার হিসাব লোড হচ্ছে…</div><div id="arrearsStatus" class="notice" aria-live="polite"></div></section>';
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">OUTSTANDING MEMBER DUES</div><div class="title">বকেয়া সদস্যদের তালিকা</div></div><button type="button" class="btn soft" id="arrearsBack">← ফিরে যাও</button></div><div id="arrearsTotals" class="detail-grid"></div><div id="arrearsRows" class="member-list">বকেয়ার হিসাব লোড হচ্ছে…</div><div id="arrearsStatus" class="notice" aria-live="polite"></div></section>';
  target.querySelector("#arrearsBack").addEventListener("click",()=>window.exitFeature?.());
  const totals=target.querySelector("#arrearsTotals"),rows=target.querySelector("#arrearsRows"),status=target.querySelector("#arrearsStatus");
  try{
@@ -128,7 +128,7 @@ async function renderArrearsWorkspace(target,ctx){
   rows.innerHTML=dueMembers.length?dueMembers.map(x=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(x.member.full_name||"নাম নেই")+'</b><small>সদস্য নম্বর: '+esc(x.member.member_id||x.member.legacy_id||"—")+'</small><small>বকেয়া মাস: '+(x.months?x.months+" মাস":"মাসভিত্তিক তথ্য নেই")+(x.monthLabels.length?" · "+esc(x.monthLabels.join(", ")):"")+'</small></span><strong class="member-amount">'+money(x.amount)+'</strong></div>').join(""):'<div class="module-empty">চমৎকার! বর্তমানে কোনো সদস্যের মাসিক চাঁদা বকেয়া নেই।</div>';
  }catch(e){
   rows.innerHTML='<div class="notice">বকেয়ার হিসাব লোড করা যায়নি: '+esc(e.message)+'</div>';
-  status.textContent="সদস্যভিত্তিক হিসাব যাচাই প্রয়োজন।";
+  console.error("Outstanding dues load failed:",e);status.textContent="হিসাব লোড করা যায়নি। আবার চেষ্টা করো।";
  }
 }
 
