@@ -26,6 +26,12 @@ label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}input,selec
 .notice{background:#f0f7f1;border:1px solid #dcebe0;padding:12px;border-radius:13px;color:#52675a;font-size:11px;line-height:1.65;margin-top:14px}
 .hidden{display:none!important}.userline{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:390px){.identity-row{gap:11px}.home-avatar{width:76px;height:76px;flex-basis:76px}.home-avatar-wrap{width:76px;flex-basis:76px}.identity-meta h2{font-size:21px}.identity-meta p{font-size:11px;padding:6px 10px}.identity-details{display:none}.wrap{padding:16px 12px}.card{padding:16px}.grid{gap:9px}.feature{padding:12px;min-height:105px}.top{padding:20px 16px 24px}}
+
+/* Personal app settings */
+html{font-size:16px}html.text-small{font-size:15px}html.text-large{font-size:18px}
+body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+body.compact-ui .card{padding:14px}body.compact-ui .module-option-card{min-height:72px;padding:9px}
+.settings-group{padding:14px 0;border-bottom:1px solid var(--line)}.settings-group:last-child{border-bottom:0}.settings-group label{margin-top:0}.settings-select{margin-top:7px}.settings-description{font-size:11px;color:var(--muted);line-height:1.6;margin:6px 0 0}
 body.dark{--bg:#101a14;--card:#19261e;--ink:#e7efe9;--muted:#a1b1a6;--line:#2b4033;--pale:#213b2b}body.dark input,body.dark select{background:#111c15;color:#e7efe9;border-color:#354b3c}body.dark .feature{background:#19261e;border-color:#2b4033}body.dark .notice{background:#1e3426;border-color:#2b4935;color:#c4d8ca}
 
 .import-panel{margin-top:14px}.upload-zone{border:2px dashed #b8d8c2;border-radius:16px;padding:20px;text-align:center;background:#f7fcf8}.upload-zone input{margin-top:12px}.preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.preview-stat{padding:12px;background:var(--pale);border-radius:12px}.preview-stat strong{display:block;font-size:20px;color:var(--g)}.preview-stat span{font-size:11px;color:var(--muted)}.import-actions{display:flex;gap:9px;margin-top:14px}.import-actions button{flex:1}.feature[data-feature="ডেটা ব্যাকআপ"]{cursor:pointer}.feature:active{transform:scale(.99)}
@@ -235,6 +241,8 @@ async function loadDashboardMember(profile){
 function showDashboard(profile){
  document.body.classList.add('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
+ window.currentFourteenEmail=String(profile.user?.email||'').trim().toLowerCase();
+ applyAppSettings(readAppSettings());
  const role=(profile.role||'member').toLowerCase();
  window.currentFourteenRole=role;
  setWelcomeIdentity(name,profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সাধারণ সদস্য'));
@@ -526,6 +534,47 @@ function renderMyAccountHome(){
  $('myAccountBack').addEventListener('click',goHome);
  host.querySelectorAll('[data-my-account]').forEach(b=>b.addEventListener('click',()=>enterFeature(b.dataset.myAccount)));
 }
+
+function getAppSettingsKey(){
+ const email=String(window.currentFourteenEmail||'guest').trim().toLowerCase();
+ return 'fourteen-app-settings:'+email;
+}
+function readAppSettings(){
+ const defaults={language:'bn',theme:'system',textSize:'normal',compact:false,reduceMotion:false};
+ try{return {...defaults,...JSON.parse(localStorage.getItem(getAppSettingsKey())||'{}')};}catch(_){return defaults;}
+}
+function applyAppSettings(settings){
+ const root=document.documentElement,body=document.body;
+ root.classList.toggle('text-small',settings.textSize==='small');
+ root.classList.toggle('text-large',settings.textSize==='large');
+ body.classList.toggle('reduce-motion',!!settings.reduceMotion);
+ body.classList.toggle('compact-ui',!!settings.compact);
+ const dark=settings.theme==='dark'||(settings.theme==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+ body.classList.toggle('dark',dark);
+ root.lang=settings.language==='en'?'en':'bn';
+}
+function saveAppSettings(settings){
+ localStorage.setItem(getAppSettingsKey(),JSON.stringify(settings));
+ applyAppSettings(settings);
+}
+function renderAppSettings(){
+ const host=$('featureContent'),s=readAppSettings();
+ host.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">PERSONAL PREFERENCES</div><div class="title">অ্যাপ সেটিংস</div></div><span class="tag">ব্যক্তিগত</span></div><p class="sub">অ্যাপটি নিজের পছন্দমতো ব্যবহার করার সেটিংস। পরিবর্তনগুলো এই ডিভাইসে তোমার লগইন অ্যাকাউন্টের জন্য সংরক্ষিত হবে।</p>'+
+ '<div class="settings-group"><label for="appLanguage">ভাষা / Language</label><select id="appLanguage" class="settings-select"><option value="bn">বাংলা</option><option value="en">English (পরবর্তী ধাপে সম্পূর্ণ অনুবাদ)</option></select><p class="settings-description">বর্তমানে অ্যাপের মূল ইন্টারফেস বাংলা। English ইন্টারফেসের অনুবাদ সম্পূর্ণ হলে এই পছন্দ কার্যকর হবে।</p></div>'+
+ '<div class="settings-group"><label for="appTheme">থিম / Appearance</label><select id="appTheme" class="settings-select"><option value="system">System default — ফোনের সেটিং অনুসারে</option><option value="light">Light mode — লাইট মোড</option><option value="dark">Dark mode — ডার্ক মোড</option></select><p class="settings-description">থিম পরিবর্তন সঙ্গে সঙ্গেই পুরো অ্যাপে প্রয়োগ হবে।</p></div>'+
+ '<div class="settings-group"><label for="appTextSize">লেখার আকার</label><select id="appTextSize" class="settings-select"><option value="small">ছোট</option><option value="normal">স্বাভাবিক</option><option value="large">বড়</option></select></div>'+
+ '<div class="settings-group"><label><input id="appCompact" type="checkbox" style="width:auto;margin-right:8px"> কম জায়গায় বেশি তথ্য দেখাও</label><p class="settings-description">কার্ড ও তালিকার ফাঁকা জায়গা কিছুটা কমাবে।</p></div>'+
+ '<div class="settings-group"><label><input id="appMotion" type="checkbox" style="width:auto;margin-right:8px"> অ্যানিমেশন কমাও</label><p class="settings-description">অপ্রয়োজনীয় অ্যানিমেশন ও ট্রানজিশন কমিয়ে দেবে।</p></div>'+
+ '<div class="settings-group"><div class="profile-section-title">অ্যাকাউন্ট ও ডেটা</div><div class="row"><b>অ্যাকাউন্ট নিরাপত্তা</b><span>লগইন ও পাসওয়ার্ড</span></div><p class="settings-description">পাসওয়ার্ড পরিবর্তন ও সেশন ব্যবস্থাপনা Supabase অ্যাকাউন্ট নিরাপত্তা ফিচারের সঙ্গে পরবর্তী ধাপে যুক্ত হবে।</p><div class="row"><b>ডেটা ব্যাকআপ</b><button type="button" class="btn soft" id="settingsBackup">ব্যাকআপে যাও</button></div><div class="row"><b>অ্যাপের সংস্করণ</b><span>Preview</span></div></div>'+
+ '<button type="button" class="btn soft" id="resetAppSettings" style="width:100%;margin-top:14px">ডিফল্ট সেটিংসে ফিরিয়ে নাও</button></section>';
+ const set=(id,value)=>{const el=$(id);if(el)el.value=value;};
+ set('appLanguage',s.language);set('appTheme',s.theme);set('appTextSize',s.textSize);
+ $('appCompact').checked=!!s.compact;$('appMotion').checked=!!s.reduceMotion;
+ const update=()=>saveAppSettings({language:$('appLanguage').value,theme:$('appTheme').value,textSize:$('appTextSize').value,compact:$('appCompact').checked,reduceMotion:$('appMotion').checked});
+ ['appLanguage','appTheme','appTextSize','appCompact','appMotion'].forEach(id=>$(id).addEventListener('change',update));
+ $('settingsBackup').addEventListener('click',()=>enterFeature('ডেটা ব্যাকআপ'));
+ $('resetAppSettings').addEventListener('click',()=>{const d={language:'bn',theme:'system',textSize:'normal',compact:false,reduceMotion:false};saveAppSettings(d);renderAppSettings();});
+}
 function enterFeature(title,push=true){
  if(push)history.pushState({fourteenView:'feature',fourteenTitle:title},'','#feature');
  $('dashboardHome').classList.add('hidden');
@@ -534,6 +583,7 @@ function enterFeature(title,push=true){
  const panel=title==='সদস্য ব্যবস্থাপনা'?'membersPanel':title==='ডেটা ব্যাকআপ'?'backupPanel':null;
  $('featureGoHome').addEventListener('click',goHome);
  if(title==='আমার অ্যাকাউন্ট'){renderMyAccountHome();window.scrollTo(0,0);return;}
+ if(title==='অ্যাপ সেটিংস'){renderAppSettings();window.scrollTo(0,0);return;}
  if(panel){
   $(panel).classList.remove('hidden');
   $('featureContent').appendChild($(panel));
