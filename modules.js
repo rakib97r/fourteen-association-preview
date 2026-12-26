@@ -286,6 +286,37 @@ async function renderMyProfileWorkspace(target,ctx){
  target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MY MEMBER PROFILE</div><div class="title">আমার প্রোফাইল</div></div><button type="button" class="btn soft" id="myProfileBack">← ফিরে যাও</button></div><div id="myProfileFormHost" class="profile-section">তথ্য লোড হচ্ছে…</div><div class="profile-section"><div class="profile-section-title">আমার আবেদনের অবস্থা</div><div id="myProfileHistory" class="member-list">লোড হচ্ছে…</div></div></section>';
  target.querySelector("#myProfileBack").addEventListener("click",()=>window.exitFeature?.());
  const host=target.querySelector("#myProfileFormHost"),history=target.querySelector("#myProfileHistory");
+ const pdfButton=document.createElement("button");
+ pdfButton.type="button";pdfButton.className="btn soft";pdfButton.textContent="প্রোফাইল PDF ডাউনলোড";
+ pdfButton.style.margin="0 0 12px";host.before(pdfButton);
+ pdfButton.addEventListener("click",()=>{
+  const win=window.open("","_blank");
+  if(!win){alert("PDF তৈরি করতে নতুন ট্যাব খোলার অনুমতি দিন।");return;}
+  win.document.open();win.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>প্রোফাইল PDF</title><body style="font-family: sans-serif;padding:24px">তথ্য তৈরি হচ্ছে…</body></html>');win.document.close();
+  (async()=>{
+   try{
+    const {data:totals,error}=await client.rpc("get_member_profile_pdf_totals");
+    if(error)throw error;
+    const totalShares=Number(totals?.total_share_value||0);
+    const ownShare=Number(member.legacy_current_share_amount||0);
+    const percent=totalShares>0?(ownShare/totalShares*100):0;
+    const totalDeposits=Number(totals?.member_total_deposits||0);
+    const dateLabel=new Date().toLocaleDateString("bn-BD",{year:"numeric",month:"long",day:"numeric"});
+    const profileRows=[
+     ["সদস্যের পূর্ণ নাম",member.full_name],["সদস্য নম্বর",member.member_id||member.legacy_id],
+     ["পিতার নাম",member.father_name],["মাতার নাম",member.mother_name],
+     ["জন্মতারিখ",p.date_of_birth],["পেশা",p.occupation],["জাতীয় পরিচয়পত্র (NID)",p.nid_number],
+     ["মোবাইল নম্বর",member.phone],["ইমেইল",user.email],["সম্পূর্ণ ঠিকানা",member.address],
+     ["অ্যাসোসিয়েশনে পদবি",p.position||"সাধারণ সদস্য"],["যোগদানের তারিখ",member.join_date],
+     ["সদস্যপদের অবস্থা",member.status||(member.legacy_active===false?"নিষ্ক্রিয়":"সক্রিয়")]
+    ];
+    const nomineeRows=[["নমিনির নাম",n.name],["সদস্যের সঙ্গে সম্পর্ক",n.relationship],["নমিনির NID",n.nid_number],["নমিনির মোবাইল",n.phone],["নমিনির ঠিকানা",n.address],["নমিনির প্রাপ্য অংশ",n.share_percent==null||n.share_percent===""?"":String(n.share_percent)+"%"]];
+    const rowHtml=rows=>rows.filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=="").map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(String(v))+'</td></tr>').join("");
+    const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fourteen Association - Member Profile</title><style>@page{size:A4;margin:15mm}*{box-sizing:border-box}body{font-family:"Noto Sans Bengali","Nirmala UI",Arial,sans-serif;color:#17251c;font-size:12px;line-height:1.55;margin:0}header{text-align:center;border-bottom:2px solid #245c3b;padding-bottom:12px;margin-bottom:18px}h1{font-size:21px;margin:0 0 4px;color:#245c3b}h2{font-size:14px;background:#edf5ef;padding:7px 10px;margin:17px 0 7px;border-left:3px solid #245c3b}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d7e1d9;padding:6px 8px;text-align:left;vertical-align:top}th{width:34%;background:#f6f8f6;font-weight:600}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.stat{border:1px solid #b9cdbd;padding:10px;border-radius:6px}.stat small{display:block;color:#52645a}.stat b{font-size:17px;color:#245c3b}.foot{margin-top:25px;display:flex;justify-content:space-between;gap:20px}.sign{border-top:1px solid #78877c;padding-top:6px;width:42%;text-align:center;margin-top:38px}.note{font-size:10px;color:#66756b;margin-top:14px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><header><h1>FOURTEEN ASSOCIATION</h1><div>সদস্যের ব্যক্তিগত তথ্য ফর্ম</div><div>তৈরির তারিখ: '+esc(dateLabel)+'</div></header><h2>সদস্যের ব্যক্তিগত ও যোগাযোগের তথ্য</h2><table>'+rowHtml(profileRows)+'</table><h2>নমিনির তথ্য</h2><table>'+rowHtml(nomineeRows)+'</table><h2>শেয়ার ও জমার সারসংক্ষেপ</h2><div class="stats"><div class="stat"><small>সদস্যের বর্তমান শেয়ার</small><b>'+esc(money(ownShare))+'</b></div><div class="stat"><small>সংগঠনের মোট সক্রিয় শেয়ার</small><b>'+esc(money(totalShares))+'</b></div><div class="stat"><small>সংগঠনে সদস্যের শেয়ারের অংশ</small><b>'+esc(percent.toFixed(2))+'%</b></div><div class="stat"><small>সর্বমোট জমা (চলতি মাস পর্যন্ত)</small><b>'+esc(money(totalDeposits))+'</b></div></div><div class="foot"><div class="sign">সদস্যের স্বাক্ষর</div><div class="sign">কোষাধ্যক্ষের স্বাক্ষর</div></div><div class="note">এই ফর্মটি অ্যাসোসিয়েশনের সংরক্ষিত সদস্যতথ্য ও হিসাবের ভিত্তিতে স্বয়ংক্রিয়ভাবে তৈরি।</div><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),400));</script></body></html>';
+    win.document.open();win.document.write(html);win.document.close();
+   }catch(err){win.document.body.textContent="PDF তৈরি করা যায়নি: "+(err?.message||err);}
+  })();
+ });
  const clientUser=await client.auth.getUser();
  if(clientUser.error)throw clientUser.error;
  const user=clientUser.data?.user;
