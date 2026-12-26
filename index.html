@@ -118,6 +118,15 @@ textarea{font:inherit;color:var(--ink)}
 .home-see-all{border:0;background:transparent;color:#e7fff0;font:inherit;font-size:12px;font-weight:700;padding:4px;cursor:pointer}.all-feature-page{padding:4px 0 18px}.all-feature-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 16px}.all-feature-top h2{font-size:19px;margin:0}.all-feature-group{margin:15px 0}.all-feature-group h3{font-size:14px;color:var(--g);margin:0 0 9px}.all-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.all-feature-item{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:13px 10px;text-align:left;color:var(--ink);font:inherit;font-size:13px;font-weight:700;min-height:54px;display:flex;align-items:center;gap:9px}.all-feature-item span{font-size:19px;color:var(--g)}
 
 .feature-home-row{max-width:760px;margin:0 auto 14px;display:flex;justify-content:flex-start}.feature-home-row .btn{font-weight:800}
+
+/* Consistent two-column grid cards for options inside every feature */
+.module-option-card{appearance:none;width:100%;min-height:88px;border:1px solid var(--line);border-radius:15px;background:var(--card);color:var(--ink);padding:13px 12px;display:flex;align-items:center;gap:10px;text-align:left;box-shadow:0 3px 12px #173d2408;transition:border-color .15s,background .15s,transform .15s}
+.module-option-card:active{transform:scale(.985)}
+.module-option-card.active{border:1.5px solid var(--g);background:var(--pale);box-shadow:0 0 0 2px #08783b12}
+.module-option-icon{width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:var(--pale);color:var(--g);display:grid;place-items:center;font-size:19px;font-weight:800}
+.module-option-label{font-size:12px;font-weight:800;line-height:1.45;flex:1;overflow-wrap:anywhere}
+.module-option-arrow{font-size:23px;color:var(--muted);line-height:1}
+@media(max-width:360px){.module-option-card{min-height:82px;padding:10px 8px;gap:7px}.module-option-icon{width:31px;height:31px;flex-basis:31px;font-size:17px}.module-option-label{font-size:11px}}
 </style>
 </head>
 <body>
