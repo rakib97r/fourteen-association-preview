@@ -35,12 +35,12 @@ begin
     v_nominee := coalesce(v_data->'nominee','{}'::jsonb);
     v_nominee2 := coalesce(v_data->'nominee2','{}'::jsonb);
     if nullif(v_nominee->>'share_percent','') is not null then
-      if (v_nominee->>'share_percent') !~ '^([0-9]+)(\\.[0-9]+)?$' then raise exception 'নমিনি–১ এর অংশ সঠিক নয়'; end if;
+      if (v_nominee->>'share_percent') !~ '^([0-9]+)([.][0-9]+)?$' then raise exception 'নমিনি–১ এর অংশ সঠিক নয়'; end if;
       v_pct1 := (v_nominee->>'share_percent')::numeric;
       if v_pct1 < 0 or v_pct1 > 100 then raise exception 'নমিনি–১ এর অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে'; end if;
     else v_pct1 := 0; end if;
     if nullif(v_nominee2->>'share_percent','') is not null then
-      if (v_nominee2->>'share_percent') !~ '^([0-9]+)(\\.[0-9]+)?$' then raise exception 'নমিনি–২ এর অংশ সঠিক নয়'; end if;
+      if (v_nominee2->>'share_percent') !~ '^([0-9]+)([.][0-9]+)?$' then raise exception 'নমিনি–২ এর অংশ সঠিক নয়'; end if;
       v_pct2 := (v_nominee2->>'share_percent')::numeric;
       if v_pct2 < 0 or v_pct2 > 100 then raise exception 'নমিনি–২ এর অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে'; end if;
     else v_pct2 := 0; end if;
