@@ -532,6 +532,7 @@ function enterFeature(title,push=true){
  $('featureContent').innerHTML='<div class="feature-home-row"><button type="button" class="btn soft" id="featureGoHome">⌂ হোমে ফিরে যান</button></div>';
  const panel=title==='সদস্য ব্যবস্থাপনা'?'membersPanel':title==='ডেটা ব্যাকআপ'?'backupPanel':null;
  $('featureGoHome').addEventListener('click',goHome);
+ if(title==='আমার অ্যাকাউন্ট'){renderMyAccountHome();window.scrollTo(0,0);return;}
  if(panel){
   $(panel).classList.remove('hidden');
   $('featureContent').appendChild($(panel));
