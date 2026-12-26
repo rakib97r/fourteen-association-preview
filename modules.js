@@ -5,7 +5,6 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=v=>"৳"+Number(v||0).toLocaleString("bn-BD",{maximumFractionDigits:2});
 const C={
 "প্রোফাইল আবেদন":{desc:"সদস্যদের তথ্য সংশোধনের আবেদন যাচাই ও ব্যবস্থাপনা।",sections:[["আবেদন তালিকা","profile_requests",[["title","আবেদনের বিষয়","text"],["record_date","আবেদনের তারিখ","date"],["details","বিস্তারিত","textarea"],["status_note","মন্তব্য","textarea"]],true]]},
-"শেয়ার ব্যবস্থাপনা":{desc:"শেয়ার পরিবর্তনের আবেদন ও সহায়ক রেকর্ড।",finance:true,sections:[["শেয়ার পরিবর্তন","share_changes",[["title","সদস্যের নাম/আইডি","text"],["record_date","কার্যকর তারিখ","date"],["old_share","আগের শেয়ার","number"],["new_share","নতুন শেয়ার","number"],["reason","পরিবর্তনের কারণ","textarea"]]]]},
 "জমা এন্ট্রি":{desc:"সদস্যের জমা গ্রহণ, পুরোনো বকেয়া সমন্বয় এবং অগ্রিম হিসাব।",finance:true,sections:[]},
 "মাসিক চাঁদা":{desc:"মাসিক চাঁদা সংক্রান্ত প্রশাসনিক রেকর্ড।",finance:true,sections:[["চাঁদা রেকর্ড","dues_notes",[["title","মাস/বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["notes","বিবরণ","textarea"]]]]},
 "বকেয়া ব্যবস্থাপনা":{desc:"যেসব সদস্যের মাসিক চাঁদা বকেয়া আছে, তাদের স্বয়ংক্রিয় তালিকা।",finance:true,sections:[]},
