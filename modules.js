@@ -201,6 +201,15 @@ function render(title,target,ctx){
  const back=document.createElement("button");back.type="button";back.className="btn soft";back.textContent="← ফিরে যাও";back.addEventListener("click",()=>window.exitFeature?.());
  head.append(left,back);shell.append(head);
  const desc=document.createElement("p");desc.className="sub";desc.textContent=cfg.desc;shell.append(desc);
+ if(title==="নোটিফিকেশন কেন্দ্র"){
+  const pushPanel=document.createElement("div");pushPanel.className="notice";pushPanel.style.margin="12px 0";
+  pushPanel.innerHTML='<b>ফোনে নোটিশ পাওয়ার ব্যবস্থা</b><p style="margin:6px 0 10px">অনুমতি দিলে অ্যাসোসিয়েশনের নতুন নোটিশ ফোনে আসবে। চাইলে পরে এখান থেকেই বন্ধ করতে পারবে।</p><button type="button" class="btn primary" id="pushToggle" style="margin:0;width:auto">অবস্থা যাচাই হচ্ছে…</button><div id="pushStatus" style="margin-top:8px"></div>';
+  shell.append(pushPanel);
+  const toggle=pushPanel.querySelector("#pushToggle"),status=pushPanel.querySelector("#pushStatus");
+  const refresh=async()=>{const on=await window.FourteenPush?.enabled();toggle.textContent=on?"নোটিফিকেশন বন্ধ করো":"নোটিফিকেশন চালু করো";};
+  toggle.addEventListener("click",async()=>{toggle.disabled=true;status.textContent="অনুমতি ও সংযোগ যাচাই হচ্ছে…";try{if(await window.FourteenPush.enabled()){await window.FourteenPush.disable();status.textContent="এই ডিভাইসে নোটিফিকেশন বন্ধ করা হয়েছে।";}else{await window.FourteenPush.enable();status.textContent="এই ডিভাইসে নোটিফিকেশন চালু হয়েছে।";}await refresh();}catch(e){status.textContent="কাজটি সম্পন্ন হয়নি: "+e.message;}finally{toggle.disabled=false;}});
+  refresh();
+ }
  if(cfg.finance){const note=document.createElement("div");note.className="notice";note.textContent="গুরুত্বপূর্ণ: এই স্ক্রিনে আপাতত সহায়ক রেকর্ড/রেফারেন্স সংরক্ষিত হবে। এগুলো এখনো মূল চাঁদা, পেমেন্ট, বকেয়া বা তহবিলের হিসাব পরিবর্তন করে না। অফিসিয়াল আর্থিক হিসাবের জন্য পৃথক লেজার ও সমন্বয় প্রক্রিয়া যাচাই করে যুক্ত করতে হবে।";shell.append(note);}
  const tabs=document.createElement("div");tabs.className="grid";tabs.style.margin="14px 0";shell.append(tabs);
  const area=document.createElement("div");shell.append(area);target.append(shell);
@@ -272,8 +281,13 @@ function render(title,target,ctx){
      if(payload.amount!==null&&!Number.isFinite(payload.amount))throw new Error("পরিমাণ সঠিক নয়।");
      let result;
      if(row){result=await window.FourteenBackend.client.from("association_records").update({...payload,status:row.status||"active"}).eq("id",row.id);}
-     else{result=await window.FourteenBackend.client.from("association_records").insert(payload);}
+     else{result=await window.FourteenBackend.client.from("association_records").insert(payload).select("id").single();}
      if(result.error)throw result.error;
+     if(key==="member_notifications"&&!row){
+      const pushed=await window.FourteenBackend.client.functions.invoke("send-member-notification",{body:{notification_id:result.data.id}});
+      if(pushed.error){alert("নোটিশ অ্যাপে সংরক্ষিত হয়েছে, তবে ফোনে নোটিফিকেশন পাঠানো যায়নি: "+pushed.error.message);}
+      else{const count=Number(pushed.data?.sent||0);alert("নোটিশ সংরক্ষিত হয়েছে। "+count+"টি ডিভাইসে নোটিফিকেশন পাঠানোর অনুরোধ সফল হয়েছে।");}
+     }
      await loadSection();
     }catch(err){status.textContent="সংরক্ষণ হয়নি: "+err.message;btn.disabled=false;}
    });
