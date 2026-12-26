@@ -353,6 +353,7 @@ async function renderMyProfileWorkspace(target,ctx){
   ["father_name","পিতার নাম",member.father_name||"","text",false],
   ["mother_name","মাতার নাম",member.mother_name||"","text",false],
   ["date_of_birth","জন্মতারিখ",p.date_of_birth||"","date",false],
+  ["blood_group","রক্তের গ্রুপ",p.blood_group||p.bloodGroup||"","select",false],
   ["occupation","পেশা",p.occupation||"","text",false],
   ["nid_number","জাতীয় পরিচয়পত্র (NID) নম্বর",p.nid_number||"","text",false],
   ["phone","মোবাইল নম্বর",member.phone||"","tel",false],
@@ -393,7 +394,7 @@ async function renderMyProfileWorkspace(target,ctx){
   }catch(err){photoStatus.textContent="ছবি সংরক্ষণ হয়নি: "+err.message;}
   finally{input.disabled=false;input.value="";}
  });
- host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label><input id="mp_'+k+'" name="'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+'></div>').join("")+'<div class="profile-field"><label>নিবন্ধিত ইমেইল</label><input value="'+escAttr(user.email)+'" disabled></div></div><div class="profile-section-title" style="margin-top:16px">নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'"></div>').join("")+'</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
+ host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label>'+(t==="select"?'<select id="mp_'+k+'" name="'+k+'"><option value="">নির্বাচন করো</option>'+["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(g=>'<option value="'+g+'" '+(v===g?"selected":"")+' >'+g+'</option>').join("")+'</select>':'<input id="mp_'+k+'" name="'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+' >')+'</div>').join("")+'<div class="profile-field"><label>নিবন্ধিত ইমেইল</label><input value="'+escAttr(user.email)+'" disabled></div></div><div class="profile-section-title" style="margin-top:16px">নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'"></div>').join("")+'</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
  async function loadHistory(){
   try{
    const {data,error}=await client.from("association_records").select("id,title,status,created_at,data").eq("module_key","profile_requests").order("created_at",{ascending:false}).limit(20);
@@ -412,7 +413,7 @@ async function renderMyProfileWorkspace(target,ctx){
   if(pct!==""&&(!Number.isFinite(Number(pct))||Number(pct)<0||Number(pct)>100)){status.textContent="নমিনির প্রাপ্য অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে।";return;}
   const next={
    full_name:val("full_name"),father_name:val("father_name"),mother_name:val("mother_name"),
-   date_of_birth:val("date_of_birth"),occupation:val("occupation"),nid_number:val("nid_number"),
+   date_of_birth:val("date_of_birth"),blood_group:val("blood_group"),occupation:val("occupation"),nid_number:val("nid_number"),
    phone:val("phone"),address:val("address"),position:val("position"),notes:val("notes"),
    nominee:{name:val("nominee_name"),relationship:val("nominee_relationship"),nid_number:val("nominee_nid_number"),phone:val("nominee_phone"),address:val("nominee_address"),share_percent:pct===""?"":Number(pct)}
   };
