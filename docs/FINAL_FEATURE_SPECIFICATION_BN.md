@@ -13,9 +13,9 @@ Target: Preview repository only (rakib97r/fourteen-association-preview)
 - A member can see only their own personal records; published organization-wide summaries and investment register are read-only to members.
 
 ## Treasurer modules
-1. Member management: full member profile, unique member number, contact/address, photo/signature/documents, nominee, status, linked login, profile requests, membership timeline.
+1. Member management: full member profile, unique member number, contact/address, photo/signature/documents, nominee, status, linked login, Treasurer-assigned association designation (e.g. সভাপতি, সাধারণ সম্পাদক, কোষাধ্যক্ষ; default সাধারণ সদস্য), profile requests, membership timeline. The logged-in member sees the saved designation beside their name automatically.
 2. Share management: current share and effective-dated share history; retroactive dues recalculation from association start date (May 2026) when share changes; retain previous values and audit reason.
-3. Member replacement: one atomic Treasurer-approved workflow. New member is created and linked to outgoing member. New member pays an amount exactly equal to the outgoing member's cumulative deposited contribution (calculation definition must exclude reversed/cancelled payments). Transfer the complete membership position: share count/value, dues history and unpaid arrears, advance balance, fine assessments and fine payment/allocation history, membership effective date and other member-linked balances. Do not erase source history; store immutable replacement event with outgoing/incoming member IDs, payment proof, amount, effective date, snapshot, and actor. Outgoing account becomes replaced/closed; new member becomes active. Prevent self-replacement, duplicate active replacements, and replacement of a non-active member. All FK reassignment/history continuity must happen in a single database transaction. The incoming member must never inherit the outgoing member's login credentials.
+3. Member replacement: one atomic Treasurer-approved workflow. New member is created and linked to outgoing member. New member pays the outgoing member directly an amount exactly equal to the outgoing member's cumulative deposited contribution (calculation excludes reversed/cancelled payments). This settlement is not a new association deposit or income. Transfer the complete membership position: share count/value, dues history and unpaid arrears, advance balance, fine assessments and fine payment/allocation history, membership effective date and other member-linked balances. Do not erase source history; store immutable replacement event with outgoing/incoming member IDs, payment proof, amount, effective date, snapshot, and actor. Outgoing account becomes replaced/closed; new member becomes active. Prevent self-replacement, duplicate active replacements, and replacement of a non-active member. All FK reassignment/history continuity must happen in a single database transaction. The incoming member must never inherit the outgoing member's login credentials.
 4. Deposit ledger: amount, date, method, reference, notes, receipt; FIFO allocation to oldest unpaid monthly dues; excess is advance; optional category; duplicate-reference safeguards; reversal with audit.
 5. Monthly dues: generated monthly from effective share history; May 2026 start; partial payments and month-wise allocation; arrears and advance shown separately.
 6. Fine ledger: separate from dues and member deposits; 5% rule based on configured original/current share basis as the association's approved policy; monthly assessments, pause flag, payments and allocations; reversal/audit.
@@ -39,10 +39,11 @@ Target: Preview repository only (rakib97r/fourteen-association-preview)
 - Never expose another member's identity-linked or financial records.
 
 ## Accounting definitions
+- Total fund = member deposits + other income + realized investment profit − expenses − investment losses. Transfers from cash to investments reduce cash only, not total fund. Expected investment profit is excluded from total fund.
 - Member deposits are capital/contribution liabilities or member capital according to the association's approved accounting policy; they are not automatically profit.
 - Investment principal is an asset transfer, not expense or profit.
 - Principal returned is a cash/asset transfer, not income.
-- Expected investment return is informational only.
+- Expected investment return is not included in total fund or realized profit.
 - Realized investment profit/loss is recognized only when received/confirmed and must not be duplicated in other income.
 - Total earned profit is a Treasurer-controlled, reconciled net figure, with audit and supporting breakdown.
 - Distributable profit is a separately Treasurer-approved subset of total earned profit.
