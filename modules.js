@@ -433,7 +433,7 @@ async function renderProfileRequestsWorkspace(target,ctx){
  target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">PROFILE REQUESTS</div><div class="title">প্রোফাইল সংশোধনের আবেদন</div></div><button type="button" class="btn soft" id="profileRequestsBack">← ফিরে যাও</button></div><div id="profileRequestList" class="member-list">আবেদন লোড হচ্ছে…</div></section>';
  target.querySelector("#profileRequestsBack").addEventListener("click",()=>window.exitFeature?.());
  const list=target.querySelector("#profileRequestList");
- const labels={full_name:"পূর্ণ নাম",father_name:"পিতার নাম",mother_name:"মাতার নাম",date_of_birth:"জন্মতারিখ",occupation:"পেশা",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",position:"পদবি",notes:"মন্তব্য"};
+ const labels={full_name:"পূর্ণ নাম",father_name:"পিতার নাম",mother_name:"মাতার নাম",date_of_birth:"জন্মতারিখ",blood_group:"রক্তের গ্রুপ",occupation:"পেশা",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",position:"পদবি",notes:"মন্তব্য"};
  async function load(){
   list.textContent="আবেদন লোড হচ্ছে…";
   try{
@@ -448,7 +448,7 @@ async function renderProfileRequestsWorkspace(target,ctx){
    list.innerHTML=rows.map(r=>{
     const m=members.get(r.member_id)||{},d=r.data||{};let oldRaw=m.legacy_payload||{};
     let old={};try{if(typeof oldRaw==="string")oldRaw=JSON.parse(oldRaw);old=oldRaw.profile||oldRaw;}catch{old={};}
-    const oldValues={full_name:m.full_name,father_name:m.father_name,mother_name:m.mother_name,date_of_birth:old.date_of_birth,occupation:old.occupation,nid_number:old.nid_number,phone:m.phone,address:m.address,position:old.position,notes:old.notes};
+    const oldValues={full_name:m.full_name,father_name:m.father_name,mother_name:m.mother_name,date_of_birth:old.date_of_birth,blood_group:old.blood_group||old.bloodGroup,occupation:old.occupation,nid_number:old.nid_number,phone:m.phone,address:m.address,position:old.position,notes:old.notes};
     const changes=Object.keys(labels).filter(k=>String(oldValues[k]??"")!==String(d[k]??""));
     const diff=changes.map(k=>'<div class="member-item" style="align-items:flex-start"><span style="flex:1"><b>'+labels[k]+'</b><small>আগে: '+esc(oldValues[k]||"—")+'</small><small>প্রস্তাবিত: '+esc(d[k]||"—")+'</small></span></div>').join("");
     const nominee=d.nominee||{},oldNominee=old.nominee||{};
