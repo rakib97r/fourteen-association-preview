@@ -8,7 +8,7 @@ const C={
 "শেয়ার ব্যবস্থাপনা":{desc:"শেয়ার পরিবর্তনের আবেদন ও সহায়ক রেকর্ড।",finance:true,sections:[["শেয়ার পরিবর্তন","share_changes",[["title","সদস্যের নাম/আইডি","text"],["record_date","কার্যকর তারিখ","date"],["old_share","আগের শেয়ার","number"],["new_share","নতুন শেয়ার","number"],["reason","পরিবর্তনের কারণ","textarea"]]]]},
 "জমা এন্ট্রি":{desc:"সদস্যের জমা গ্রহণ, পুরোনো বকেয়া সমন্বয় এবং অগ্রিম হিসাব।",finance:true,sections:[]},
 "মাসিক চাঁদা":{desc:"মাসিক চাঁদা সংক্রান্ত প্রশাসনিক রেকর্ড।",finance:true,sections:[["চাঁদা রেকর্ড","dues_notes",[["title","মাস/বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["notes","বিবরণ","textarea"]]]]},
-"বকেয়া ব্যবস্থাপনা":{desc:"বকেয়া ও জরিমানা সংক্রান্ত পর্যালোচনা নোট।",finance:true,sections:[["বকেয়া নোট","arrears_notes",[["title","সদস্যের নাম/আইডি","text"],["record_date","পর্যালোচনার তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["details","বিস্তারিত","textarea"]]]]},
+"বকেয়া ব্যবস্থাপনা":{desc:"যেসব সদস্যের মাসিক চাঁদা বকেয়া আছে, তাদের স্বয়ংক্রিয় তালিকা।",finance:true,sections:[]},
 "তহবিল হিসাব":{desc:"তহবিল পরিচালনার সহায়ক রেকর্ড।",finance:true,sections:[["তহবিল রেকর্ড","fund_notes",[["title","লেনদেনের বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","ধরন (জমা/উত্তোলন)","text"],["category","খাত","text"],["notes","মন্তব্য","textarea"]]]]},
 "বিনিয়োগ ব্যবস্থাপনা":{desc:"বিনিয়োগের তথ্য ও অগ্রগতি রেকর্ড।",finance:true,sections:[["বিনিয়োগ তালিকা","investment_records",[["title","বিনিয়োগের নাম","text"],["record_date","বিনিয়োগের তারিখ","date"],["amount","বিনিয়োগের পরিমাণ","number"],["maturity","মেয়াদ/শেষ তারিখ","date"],["expected_return","প্রত্যাশিত রিটার্ন","number"],["status_note","অবস্থা/মন্তব্য","textarea"]]]]},
 "আয় ব্যয়":{desc:"আয় ও ব্যয়ের সহায়ক এন্ট্রি রেকর্ড।",finance:true,sections:[["আয়-ব্যয় রেকর্ড","income_expense_notes",[["title","বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","আয় নাকি ব্যয়","text"],["category","খাত","text"],["reference","রেফারেন্স","text"]]]]},
@@ -102,25 +102,34 @@ async function renderDuesWorkspace(target,ctx){
  }else{await load(null);}
 }
 
-async function renderFineWorkspace(target,ctx){
+async function renderArrearsWorkspace(target,ctx){
  if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই হিসাব শুধু Treasurer দেখতে পারবেন।</div>';return;}
  const client=window.FourteenBackend.client;
- target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">SEPARATE FINE LEDGER</div><div class="title">জরিমানা ব্যবস্থাপনা</div></div><button type="button" class="btn soft" id="fineBack">← ফিরে যাও</button></div><p class="sub">প্রতি অনাদায়ী মাসের জন্য সদস্যের মাসিক শেয়ার মূল্যের ৫% জরিমানা ধার্য হবে। জরিমানার জমা মূল চাঁদা থেকে আলাদা থাকবে।</p><div class="profile-section"><div class="profile-section-title">জরিমানা ধার্য</div><form id="fineAssess"><label>সদস্য নির্বাচন</label><select name="member" required id="fineMember"><option value="">সদস্য লোড হচ্ছে…</option></select><label>যে মাসের জরিমানা (মাসের প্রথম দিন)</label><input name="month" type="month" required><button type="submit" class="btn primary">৫% জরিমানা ধার্য করো</button><div id="fineAssessStatus" class="notice"></div></form></div><div class="profile-section"><div class="profile-section-title">জরিমানা পরিশোধ</div><form id="finePay"><label>সদস্য নির্বাচন</label><select name="member" required id="finePayMember"><option value="">সদস্য লোড হচ্ছে…</option></select><label>পরিমাণ (টাকা)</label><input name="amount" type="number" min="0.01" step="0.01" required><label>তারিখ</label><input name="date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"><label>মাধ্যম</label><select name="method"><option>নগদ</option><option>বিকাশ</option><option>ব্যাংক</option></select><label>রেফারেন্স</label><input name="reference"><label>মন্তব্য</label><textarea name="notes" rows="2"></textarea><button type="submit" class="btn primary">জরিমানার জমা সংরক্ষণ</button><div id="finePayStatus" class="notice"></div></form></div><div class="profile-section"><div class="profile-section-title">সদস্যভিত্তিক জরিমানা হিসাব</div><div id="fineRows" class="member-list">লোড হচ্ছে…</div></div></section>';
- target.querySelector("#fineBack").addEventListener("click",()=>window.exitFeature?.());
- const memberSelects=[target.querySelector("#fineMember"),target.querySelector("#finePayMember")];
- let members=[];
- try{const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_current_share_amount,fine_paused").order("full_name");if(error)throw error;members=data||[];const opts='<option value="">সদস্য নির্বাচন করো</option>'+members.map(m=>'<option value="'+m.id+'">'+esc(m.full_name)+' · '+esc(m.member_id||m.legacy_id||"")+' · '+money(m.legacy_current_share_amount)+'</option>').join("");memberSelects.forEach(s=>s.innerHTML=opts);}
- catch(e){target.querySelector("#fineRows").textContent="সদস্য তালিকা লোড হয়নি: "+e.message;return;}
- async function load(){
-  const {data,error}=await client.from("association_fines").select("id,member_id,fine_month,amount,reason").order("fine_month",{ascending:false}).limit(500);if(error)throw error;
-  const {data:alloc,error:ae}=await client.from("association_fine_allocations").select("fine_id,amount");if(ae)throw ae;
-  const paid={};(alloc||[]).forEach(a=>paid[a.fine_id]=(paid[a.fine_id]||0)+Number(a.amount));
-  const sums={};(data||[]).forEach(x=>{const k=x.member_id;sums[k]??={fine:0,paid:0,rows:[]};sums[k].fine+=Number(x.amount);sums[k].paid+=paid[x.id]||0;sums[k].rows.push(x);});
-  target.querySelector("#fineRows").innerHTML=members.map(m=>{const s=sums[m.id]||{fine:0,paid:0};const due=Math.max(0,s.fine-s.paid);return '<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(m.full_name)+'</b><small>ধার্য: '+money(s.fine)+' · পরিশোধ: '+money(s.paid)+'</small></span><strong class="member-amount">বকেয়া '+money(due)+'</strong></div>';}).join("");
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">OUTSTANDING MEMBER DUES</div><div class="title">বকেয়া সদস্যদের তালিকা</div></div><button type="button" class="btn soft" id="arrearsBack">← ফিরে যাও</button></div><p class="sub">শুধু যেসব সদস্যের মাসিক চাঁদা বকেয়া আছে, তাদের নাম, বকেয়া মাসের সংখ্যা ও মোট বকেয়া দেখানো হচ্ছে। জমা এন্ট্রি করলে পুরোনো বকেয়া FIFO নিয়মে সমন্বয় হয়ে এই তালিকা স্বয়ংক্রিয়ভাবে হালনাগাদ হবে। জরিমানা এই তালিকার বাইরে আলাদা হিসাবে থাকবে।</p><div id="arrearsTotals" class="detail-grid"></div><div id="arrearsRows" class="member-list">বকেয়ার হিসাব লোড হচ্ছে…</div><div id="arrearsStatus" class="notice" aria-live="polite"></div></section>';
+ target.querySelector("#arrearsBack").addEventListener("click",()=>window.exitFeature?.());
+ const totals=target.querySelector("#arrearsTotals"),rows=target.querySelector("#arrearsRows"),status=target.querySelector("#arrearsStatus");
+ try{
+  const {data:members,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("full_name",{ascending:true});
+  if(error)throw error;
+  const statements=await Promise.all((members||[]).map(async member=>{
+   const {data,error}=await client.rpc("get_association_member_statement",{p_member_id:member.id});
+   if(error)throw new Error((member.full_name||"একজন সদস্য")+": "+error.message);
+   const a=data||{};
+   const dues=Array.isArray(a.dues)?a.dues:[];
+   const outstanding=dues.filter(d=>Number(d.balance||0)>0);
+   const amount=outstanding.reduce((sum,d)=>sum+Number(d.balance||0),0);
+   const balance=Math.max(Number(a.dues_total||0)-Number(a.dues_paid||0),0);
+   return {member,months:outstanding.length,amount:amount>0?amount:balance,monthLabels:outstanding.map(d=>String(d.month||"").slice(0,7)).filter(Boolean)};
+  }));
+  const dueMembers=statements.filter(x=>x.amount>0).sort((a,b)=>b.amount-a.amount);
+  const totalAmount=dueMembers.reduce((sum,x)=>sum+x.amount,0);
+  const totalMonths=dueMembers.reduce((sum,x)=>sum+x.months,0);
+  totals.innerHTML=[["বকেয়া সদস্য",dueMembers.length+" জন"],["মোট বকেয়া মাস",totalMonths+" মাস"],["সর্বমোট বকেয়া",money(totalAmount)]].map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join("");
+  rows.innerHTML=dueMembers.length?dueMembers.map(x=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(x.member.full_name||"নাম নেই")+'</b><small>সদস্য নম্বর: '+esc(x.member.member_id||x.member.legacy_id||"—")+'</small><small>বকেয়া মাস: '+(x.months?x.months+" মাস":"মাসভিত্তিক তথ্য নেই")+(x.monthLabels.length?" · "+esc(x.monthLabels.join(", ")):"")+'</small></span><strong class="member-amount">'+money(x.amount)+'</strong></div>').join(""):'<div class="module-empty">চমৎকার! বর্তমানে কোনো সদস্যের মাসিক চাঁদা বকেয়া নেই।</div>';
+ }catch(e){
+  rows.innerHTML='<div class="notice">বকেয়ার হিসাব লোড করা যায়নি: '+esc(e.message)+'</div>';
+  status.textContent="সদস্যভিত্তিক হিসাব যাচাই প্রয়োজন।";
  }
- try{await load();}catch(e){target.querySelector("#fineRows").textContent="জরিমানা হিসাব লোড হয়নি: "+e.message;}
- target.querySelector("#fineAssess").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,v=new FormData(f),b=f.querySelector('[type=submit]'),s=f.querySelector("#fineAssessStatus");b.disabled=true;try{const {error}=await client.rpc("assess_association_fine",{p_member_id:v.get("member"),p_fine_month:v.get("month")+"-01"});if(error)throw error;s.textContent="জরিমানা ধার্য হয়েছে। একই সদস্য ও মাসে দ্বিতীয়বার ডুপ্লিকেট হবে না।";await load();}catch(err){s.textContent="জরিমানা ধার্য হয়নি: "+err.message;}finally{b.disabled=false;}});
- target.querySelector("#finePay").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,v=new FormData(f),b=f.querySelector('[type=submit]'),s=f.querySelector("#finePayStatus");b.disabled=true;try{const {data,error}=await client.rpc("record_association_fine_payment",{p_member_id:v.get("member"),p_amount:Number(v.get("amount")),p_paid_on:v.get("date"),p_method:v.get("method"),p_reference:String(v.get("reference")||""),p_notes:String(v.get("notes")||"")});if(error)throw error;s.textContent="জরিমানার জমা সংরক্ষিত। বকেয়ায় সমন্বয়: "+money(data.allocated)+" · অতিরিক্ত: "+money(data.advance);f.reset();f.elements.date.value=new Date().toISOString().slice(0,10);await load();}catch(err){s.textContent="জমা সংরক্ষণ হয়নি: "+err.message;}finally{b.disabled=false;}});
 }
 
 async function renderFundWorkspace(target,ctx){
@@ -181,7 +190,7 @@ function render(title,target,ctx){
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
  if(["মাসিক চাঁদা","হিসাব বিবরণী","আমার হিসাব"].includes(title)){renderDuesWorkspace(target,ctx);return;}
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
- if(title==="বকেয়া ব্যবস্থাপনা"){renderFineWorkspace(target,ctx);return;}
+ if(title==="বকেয়া ব্যবস্থাপনা"){renderArrearsWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
  if(["রিপোর্ট বিবরণী","লাভ ক্ষতি"].includes(title)){renderFinancialReport(target,ctx);return;}
  let sectionIndex=0;
