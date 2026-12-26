@@ -72,6 +72,36 @@ async function renderDepositWorkspace(target,ctx){
 }
 
 
+async function renderDuesWorkspace(target,ctx){
+ const client=window.FourteenBackend.client;
+ const isTreasurer=String(ctx?.role||"member").toLowerCase()==="treasurer";
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MONTHLY DUES STATEMENT</div><div class="title">মাসিক চাঁদা ও হিসাব বিবরণী</div></div><button type="button" class="btn soft" id="duesBack">← ফিরে যাও</button></div><p class="sub">মে ২০২৬ থেকে বর্তমান শেয়ার অনুযায়ী নির্ধারিত চাঁদা, পরিশোধ, বকেয়া ও অগ্রিমের হিসাব। জরিমানা আলাদা খাতায় রাখা হয়।</p>'+(isTreasurer?'<label>সদস্য নির্বাচন</label><select id="duesMember"><option value="">সদস্য তালিকা লোড হচ্ছে…</option></select>':'')+'<div id="duesSummary" class="detail-grid"></div><div class="profile-section"><div class="profile-section-title">মাসভিত্তিক চাঁদার হিসাব</div><div id="duesRows" class="member-list">হিসাব লোড হচ্ছে…</div></div><div class="profile-section"><div class="profile-section-title">জমার ইতিহাস</div><div id="duesPayments" class="member-list"></div></div><div class="profile-section"><div class="profile-section-title">জরিমানার সারাংশ (পৃথক খাতা)</div><div id="duesFine" class="notice"></div></div></section>';
+ target.querySelector("#duesBack").addEventListener("click",()=>window.exitFeature?.());
+ const summary=target.querySelector("#duesSummary"),rows=target.querySelector("#duesRows"),payments=target.querySelector("#duesPayments"),fine=target.querySelector("#duesFine");
+ const fmt=n=>money(n);
+ async function load(id){
+  summary.innerHTML="";rows.textContent="হিসাব লোড হচ্ছে…";payments.innerHTML="";fine.textContent="";
+  try{
+   const {data,error}=await client.rpc("get_association_member_statement",{p_member_id:id||null});if(error)throw error;
+   const a=data||{},balance=Math.max(Number(a.dues_total||0)-Number(a.dues_paid||0),0);
+   summary.innerHTML=[["সদস্য",a.full_name],["বর্তমান মাসিক শেয়ার",fmt(a.share_amount)],["মোট নির্ধারিত চাঁদা",fmt(a.dues_total)],["মোট পরিশোধ",fmt(a.dues_paid)],["চাঁদার বকেয়া",fmt(balance)],["অগ্রিম জমা",fmt(a.advance_total)]].map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v??"—")+'</b></div>').join("");
+   const list=Array.isArray(a.dues)?a.dues:[];
+   rows.innerHTML=list.map(d=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(String(d.month||"").slice(0,7))+'</b><small>নির্ধারিত '+fmt(d.due)+' · পরিশোধ '+fmt(d.paid)+'</small></span><strong class="member-amount">'+(Number(d.balance)>0?'বকেয়া '+fmt(d.balance):'পরিশোধিত')+'</strong></div>').join("")||'<div class="module-empty">এখনো কোনো মাসিক চাঁদা তৈরি হয়নি।</div>';
+   const pay=Array.isArray(a.payments)?a.payments:[];
+   payments.innerHTML=pay.map(p=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+fmt(p.amount)+'</b><small>'+esc(p.paid_on)+' · '+esc(p.method)+'</small><small>রেফারেন্স: '+esc(p.reference||"—")+' · অগ্রিম: '+fmt(p.advance)+'</small></span></div>').join("")||'<div class="module-empty">এখনো কোনো জমা নেই।</div>';
+   fine.textContent='ধার্য জরিমানা: '+fmt(a.fine_total)+' · পরিশোধ: '+fmt(a.fine_paid)+' · বকেয়া: '+fmt(Math.max(Number(a.fine_total||0)-Number(a.fine_paid||0),0));
+  }catch(e){rows.textContent="হিসাব লোড হয়নি: "+e.message;}
+ }
+ if(isTreasurer){
+  const sel=target.querySelector("#duesMember");
+  try{
+   const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("full_name");if(error)throw error;
+   sel.innerHTML='<option value="">সদস্য নির্বাচন করো</option>'+(data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.full_name)+' · '+esc(m.member_id||m.legacy_id||"")+'</option>').join("");
+   sel.addEventListener("change",()=>load(sel.value));
+  }catch(e){rows.textContent="সদস্য তালিকা লোড হয়নি: "+e.message;}
+ }else{await load(null);}
+}
+
 async function renderFineWorkspace(target,ctx){
  if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই হিসাব শুধু Treasurer দেখতে পারবেন।</div>';return;}
  const client=window.FourteenBackend.client;
@@ -157,6 +187,7 @@ function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
+ if(title==="মাসিক চাঁদা"||title==="হিসাব বিবরণী"){renderDuesWorkspace(target,ctx);return;}
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
  if(title==="বকেয়া ব্যবস্থাপনা"){renderFineWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
