@@ -367,6 +367,30 @@ async function renderMyProfileWorkspace(target,ctx){
   ["share_percent","নমিনির প্রাপ্য অংশ (%)",n.share_percent??"","number"]
  ];
  const escAttr=v=>esc(v);
+ const photoSection=document.createElement("div");
+ photoSection.className="profile-section";
+ photoSection.innerHTML='<div class="profile-section-title">প্রোফাইল ছবি</div><div id="myProfilePhotoPreview" style="width:112px;height:112px;border-radius:50%;overflow:hidden;background:#eaf6ed;border:2px solid #cfe3d4;display:grid;place-items:center;font-size:36px;font-weight:800;color:#08783b;margin:8px 0 12px">ছবি</div><label for="myProfilePhotoFile">নিজের ছবি আপলোড বা পরিবর্তন (JPG/PNG/WEBP, সর্বোচ্চ ৫ MB)</label><input id="myProfilePhotoFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="myProfilePhotoStatus" class="notice" aria-live="polite"></div>';
+ host.before(photoSection);
+ const photoPreview=photoSection.querySelector("#myProfilePhotoPreview"),photoStatus=photoSection.querySelector("#myProfilePhotoStatus");
+ const existingPhoto=String(p.photo_path||"").trim();
+ if(existingPhoto){try{const {data:urlData,error:urlError}=await client.storage.from("member-files").createSignedUrl(existingPhoto,3600);if(urlError)throw urlError;if(urlData?.signedUrl){const img=document.createElement("img");img.src=urlData.signedUrl;img.alt="প্রোফাইল ছবি";img.style.cssText="width:100%;height:100%;object-fit:cover";photoPreview.replaceChildren(img);}}catch(err){photoStatus.textContent="আগের ছবি দেখানো যায়নি: "+err.message;}}
+ else photoPreview.textContent=(member.full_name||"14").trim().charAt(0).toUpperCase();
+ photoSection.querySelector("#myProfilePhotoFile").addEventListener("change",async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024){photoStatus.textContent="JPG, PNG বা WEBP ছবি দিতে হবে; সর্বোচ্চ ৫ MB।";e.target.value="";return;}
+  const input=e.target,clean=file.name.replace(/[^a-zA-Z0-9._-]/g,"_")||"profile.webp";
+  photoStatus.textContent="ছবি আপলোড হচ্ছে…";input.disabled=true;
+  try{
+   const path=member.id+"/photo/"+Date.now()+"_"+clean;
+   const {error:uploadError}=await client.storage.from("member-files").upload(path,file,{upsert:false,contentType:file.type});if(uploadError)throw uploadError;
+   const {error:saveError}=await client.rpc("set_my_member_photo",{p_photo_path:path});if(saveError)throw saveError;
+   const {data:urlData,error:urlError}=await client.storage.from("member-files").createSignedUrl(path,3600);if(urlError)throw urlError;if(!urlData?.signedUrl)throw new Error("ছবির লিংক তৈরি হয়নি।");
+   const img=document.createElement("img");img.src=urlData.signedUrl;img.alt="প্রোফাইল ছবি";img.style.cssText="width:100%;height:100%;object-fit:cover";photoPreview.replaceChildren(img);
+   const homeAvatar=document.querySelector("#homeAvatar");if(homeAvatar){const homeImg=img.cloneNode();homeAvatar.replaceChildren(homeImg);}
+   photoStatus.textContent="প্রোফাইল ছবি সংরক্ষিত হয়েছে।";p.photo_path=path;
+  }catch(err){photoStatus.textContent="ছবি সংরক্ষণ হয়নি: "+err.message;}
+  finally{input.disabled=false;input.value="";}
+ });
  host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label><input id="mp_'+k+'" name="'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+'></div>').join("")+'</div><div class="profile-section-title" style="margin-top:16px">নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'"></div>').join("")+'</div><div class="profile-field" style="margin-top:12px"><label>নিবন্ধিত ইমেইল</label><input value="'+escAttr(user.email)+'" disabled></div><div class="notice">শেয়ার মূল্য, সদস্য নম্বর ও সদস্যপদের অবস্থা কোষাধ্যক্ষের নিয়ন্ত্রণে থাকবে।</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
  async function loadHistory(){
   try{
@@ -376,6 +400,7 @@ async function renderMyProfileWorkspace(target,ctx){
   }catch(e){history.textContent="আবেদনের তালিকা লোড হয়নি: "+e.message;}
  }
  await loadHistory();
+ try{const signatureHost=document.createElement("div");signatureHost.style.marginTop="14px";history.before(signatureHost);await renderOfficerSignatureWorkspace(signatureHost,ctx,true);}catch(e){console.warn("Officer signature panel unavailable:",e.message);}
  host.querySelector("#myProfileEditForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=form.querySelector("#myProfileStatus");
@@ -441,10 +466,10 @@ async function renderProfileRequestsWorkspace(target,ctx){
 }
 
 
-async function renderOfficerSignatureWorkspace(target,ctx){
+async function renderOfficerSignatureWorkspace(target,ctx,embedded=false){
  const client=window.FourteenBackend.client;
- target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">OFFICIAL SIGNATURE</div><div class="title">নিজের অফিসিয়াল স্বাক্ষর</div></div><button type="button" class="btn soft" id="officerSignBack">← ফিরে যাও</button></div><div id="officerSignPanel" class="profile-section">লোড হচ্ছে…</div></section>';
- target.querySelector("#officerSignBack").addEventListener("click",()=>window.exitFeature?.());
+ if(embedded){target.innerHTML='<div class="profile-section"><div class="profile-section-title">নিজের অফিসিয়াল স্বাক্ষর</div><div id="officerSignPanel">লোড হচ্ছে…</div></div>';}
+ else{target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">OFFICIAL SIGNATURE</div><div class="title">নিজের অফিসিয়াল স্বাক্ষর</div></div><button type="button" class="btn soft" id="officerSignBack">← ফিরে যাও</button></div><div id="officerSignPanel" class="profile-section">লোড হচ্ছে…</div></section>';target.querySelector("#officerSignBack").addEventListener("click",()=>window.exitFeature?.());}
  const panel=target.querySelector("#officerSignPanel");
  try{
   const {data:role,error}=await client.rpc("my_officer_signature_role");
@@ -474,7 +499,7 @@ async function renderOfficerSignatureWorkspace(target,ctx){
     const {error:saveError}=await client.rpc("set_my_officer_signature",{p_officer_role:role,p_storage_path:path});
     if(saveError)throw saveError;
     status.textContent="স্বাক্ষর নিরাপদে সংরক্ষিত হয়েছে। এখন থেকে সদস্যের PDF-এ স্বয়ংক্রিয়ভাবে যুক্ত হবে।";
-    await renderOfficerSignatureWorkspace(target,ctx);
+    if(embedded){await renderOfficerSignatureWorkspace(target,ctx,true);return;}\n    await renderOfficerSignatureWorkspace(target,ctx,false);
    }catch(err){status.textContent="স্বাক্ষর সংরক্ষণ হয়নি: "+err.message;btn.disabled=false;btn.textContent="স্বাক্ষর সংরক্ষণ";}
   });
  }catch(e){panel.textContent="স্বাক্ষর ব্যবস্থাপনা লোড হয়নি: "+e.message;}
