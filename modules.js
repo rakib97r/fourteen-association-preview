@@ -70,10 +70,74 @@ async function renderDepositWorkspace(target,ctx){
   finally{save.disabled=false;save.textContent="জমা সংরক্ষণ";}
  });
 }
+
+async function renderFundWorkspace(target,ctx){
+ const role=String(ctx?.role||"member").toLowerCase();
+ if(role!=="treasurer"){target.innerHTML='<div class="notice">এই হিসাব শুধু Treasurer দেখতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client;
+ const escv=esc;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">ASSOCIATION FUND</div><div class="title">তহবিল ও আয়-ব্যয়</div></div><button type="button" class="btn soft" id="fundBack">← ফিরে যাও</button></div><div class="detail-grid" id="fundSummary"><div class="detail-cell"><small>মোট আয়</small><b>লোড হচ্ছে…</b></div><div class="detail-cell"><small>মোট ব্যয়</small><b>লোড হচ্ছে…</b></div><div class="detail-cell"><small>নিট তহবিল</small><b>লোড হচ্ছে…</b></div></div><div class="profile-section"><div class="profile-section-title">নতুন লেনদেন</div><form id="fundForm"><label>লেনদেনের ধরন</label><select name="direction" required><option value="income">আয়</option><option value="expense">ব্যয়</option></select><label>খাত</label><input name="category" required maxlength="100" placeholder="যেমন: ব্যাংক সুদ / অফিস খরচ"><label>বিবরণ</label><input name="description" required maxlength="180"><label>তারিখ</label><input name="date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"><label>পরিমাণ (টাকা)</label><input name="amount" type="number" min="0.01" step="0.01" required><label>মাধ্যম</label><select name="method"><option>নগদ</option><option>বিকাশ</option><option>ব্যাংক</option></select><label>রেফারেন্স</label><input name="reference" maxlength="120"><label>মন্তব্য</label><textarea name="notes" rows="2"></textarea><button class="btn primary" type="submit">লেনদেন সংরক্ষণ</button><div class="notice" id="fundStatus" aria-live="polite"></div></form></div><div class="profile-section"><div class="profile-section-title">লেনদেনের ইতিহাস</div><div id="fundRows" class="member-list">লোড হচ্ছে…</div></div></section>';
+ target.querySelector("#fundBack").addEventListener("click",()=>window.exitFeature?.());
+ async function load(){
+  const {data,error}=await client.from("association_fund_transactions").select("id,transaction_date,direction,category,description,amount,payment_method,reference,reversed_at").order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).limit(300);
+  if(error)throw error;
+  const rows=data||[],income=rows.filter(x=>x.direction==="income"&&!x.reversed_at).reduce((s,x)=>s+Number(x.amount),0),expense=rows.filter(x=>x.direction==="expense"&&!x.reversed_at).reduce((s,x)=>s+Number(x.amount),0);
+  target.querySelector("#fundSummary").innerHTML=[["মোট আয়",income],["মোট ব্যয়",expense],["নিট তহবিল",income-expense]].map(([k,v])=>'<div class="detail-cell"><small>'+k+'</small><b>'+money(v)+'</b></div>').join("");
+  target.querySelector("#fundRows").innerHTML=rows.length?rows.map(x=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+escv(x.description)+'</b><small>'+escv(x.transaction_date)+' · '+escv(x.category)+' · '+escv(x.payment_method)+'</small><small>'+ (x.direction==="income"?"আয়":"ব্যয়") +(x.reversed_at?" · বাতিল/রিভার্সড":"")+'</small></span><strong class="member-amount">'+(x.direction==="income"?"+":"−")+money(x.amount)+'</strong></div>').join(""):'<div class="module-empty">এখনো কোনো তহবিল লেনদেন নেই।</div>';
+ }
+ try{await load();}catch(e){target.querySelector("#fundRows").textContent="তথ্য লোড হয়নি: "+e.message;}
+ target.querySelector("#fundForm").addEventListener("submit",async e=>{
+  e.preventDefault();const form=e.currentTarget,btn=form.querySelector('[type=submit]'),status=form.querySelector("#fundStatus");btn.disabled=true;status.textContent="সংরক্ষণ হচ্ছে…";
+  const v=new FormData(form);
+  try{const {error}=await client.rpc("record_association_fund_transaction",{p_date:v.get("date"),p_direction:v.get("direction"),p_category:String(v.get("category")).trim(),p_description:String(v.get("description")).trim(),p_amount:Number(v.get("amount")),p_method:v.get("method"),p_reference:String(v.get("reference")||"").trim(),p_notes:String(v.get("notes")||"").trim()});if(error)throw error;form.reset();form.elements.date.value=new Date().toISOString().slice(0,10);status.textContent="লেনদেন সংরক্ষিত হয়েছে।";await load();}
+  catch(err){status.textContent="সংরক্ষণ হয়নি: "+err.message;}finally{btn.disabled=false;}
+ });
+}
+async function renderInvestmentWorkspace(target,ctx){
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই ফিচার শুধু Treasurer দেখতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">INVESTMENT REGISTER</div><div class="title">বিনিয়োগ ব্যবস্থাপনা</div></div><button type="button" class="btn soft" id="investmentBack">← ফিরে যাও</button></div><div class="detail-grid" id="investmentSummary"></div><div class="profile-section"><div class="profile-section-title">বিনিয়োগ যোগ / সংশোধন</div><form id="investmentForm"><input type="hidden" name="id"><label>বিনিয়োগের নাম</label><input name="title" required maxlength="150"><label>প্রতিষ্ঠান</label><input name="institution" maxlength="150"><label>বিনিয়োগের তারিখ</label><input name="invested_on" type="date" required><label>মেয়াদ শেষের তারিখ</label><input name="maturity_on" type="date"><label>মূলধন (টাকা)</label><input name="principal" type="number" min="0.01" step="0.01" required><label>প্রত্যাশিত রিটার্ন (টাকা)</label><input name="expected_return" type="number" min="0" step="0.01" value="0"><label>অবস্থা</label><select name="status"><option value="active">চলমান</option><option value="matured">মেয়াদ পূর্ণ</option><option value="closed">বন্ধ</option></select><label>মন্তব্য</label><textarea name="notes" rows="2"></textarea><div class="import-actions"><button type="button" class="btn soft" id="investmentClear">ফর্ম পরিষ্কার</button><button type="submit" class="btn primary" style="margin:0">সংরক্ষণ</button></div><div class="notice" id="investmentStatus"></div></form></div><div class="profile-section"><div class="profile-section-title">বিনিয়োগ তালিকা</div><div id="investmentRows" class="member-list">লোড হচ্ছে…</div></div></section>';
+ target.querySelector("#investmentBack").addEventListener("click",()=>window.exitFeature?.());
+ const form=target.querySelector("#investmentForm"),status=target.querySelector("#investmentStatus");
+ function clear(){form.reset();form.elements.id.value="";form.elements.expected_return.value="0";}
+ target.querySelector("#investmentClear").addEventListener("click",clear);
+ async function load(){
+  const {data,error}=await client.from("association_investments").select("*").order("invested_on",{ascending:false});if(error)throw error;
+  const rows=data||[],principal=rows.filter(x=>x.status==="active").reduce((s,x)=>s+Number(x.principal),0),returns=rows.filter(x=>x.status==="active").reduce((s,x)=>s+Number(x.expected_return),0);
+  target.querySelector("#investmentSummary").innerHTML=[["চলমান বিনিয়োগ",principal],["প্রত্যাশিত রিটার্ন",returns]].map(([k,v])=>'<div class="detail-cell"><small>'+k+'</small><b>'+money(v)+'</b></div>').join("");
+  target.querySelector("#investmentRows").innerHTML=rows.length?rows.map(x=>'<button type="button" class="member-item" data-investment="'+x.id+'"><span style="flex:1;min-width:0"><b>'+esc(x.title)+'</b><small>'+esc(x.institution||"প্রতিষ্ঠান উল্লেখ নেই")+' · '+esc(x.invested_on)+' → '+esc(x.maturity_on||"মেয়াদ উল্লেখ নেই")+'</small><small>অবস্থা: '+({active:"চলমান",matured:"মেয়াদ পূর্ণ",closed:"বন্ধ"}[x.status]||x.status)+' · প্রত্যাশিত রিটার্ন '+money(x.expected_return)+'</small></span><strong class="member-amount">'+money(x.principal)+'</strong></button>').join(""):'<div class="module-empty">এখনো কোনো বিনিয়োগ রেকর্ড নেই।</div>';
+  target.querySelectorAll("[data-investment]").forEach(b=>b.addEventListener("click",()=>{const x=rows.find(z=>z.id===b.dataset.investment);for(const k of ["id","title","institution","invested_on","maturity_on","principal","expected_return","status","notes"])form.elements[k].value=x[k]??"";status.textContent="নির্বাচিত বিনিয়োগটি সংশোধন করতে পারো।";}));
+ }
+ try{await load();}catch(e){target.querySelector("#investmentRows").textContent="তথ্য লোড হয়নি: "+e.message;}
+ form.addEventListener("submit",async e=>{e.preventDefault();const b=form.querySelector('[type=submit]');b.disabled=true;const v=new FormData(form);try{const {error}=await client.rpc("save_association_investment",{p_id:v.get("id")||null,p_title:String(v.get("title")).trim(),p_institution:String(v.get("institution")||"").trim(),p_invested_on:v.get("invested_on"),p_maturity_on:v.get("maturity_on")||null,p_principal:Number(v.get("principal")),p_expected_return:Number(v.get("expected_return")||0),p_status:v.get("status"),p_notes:String(v.get("notes")||"").trim()});if(error)throw error;status.textContent="বিনিয়োগ সংরক্ষিত হয়েছে।";clear();await load();}catch(err){status.textContent="সংরক্ষণ হয়নি: "+err.message;}finally{b.disabled=false;}});
+}
+async function renderFinancialReport(target,ctx){
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই রিপোর্ট শুধু Treasurer দেখতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="eyebrow">FINANCIAL OVERVIEW</div><div class="title">আর্থিক রিপোর্ট</div><p class="sub">নতুন তহবিল লেজার, বিনিয়োগ ও সদস্য জমার পৃথক সারাংশ।</p><div id="reportStats" class="detail-grid">রিপোর্ট তৈরি হচ্ছে…</div><div class="profile-section"><div class="profile-section-title">সাম্প্রতিক তহবিল লেনদেন</div><div id="reportRows" class="member-list"></div></div><button class="btn soft" id="reportBack">← ফিরে যাও</button></section>';
+ target.querySelector("#reportBack").addEventListener("click",()=>window.exitFeature?.());
+ try{
+  const [fund,invest,pay]=await Promise.all([
+   client.from("association_fund_transactions").select("direction,amount").is("reversed_at",null),
+   client.from("association_investments").select("principal,expected_return,status"),
+   client.from("association_payments").select("amount,advance_amount")
+  ]);
+  for(const r of [fund,invest,pay])if(r.error)throw r.error;
+  const fr=fund.data||[],ir=invest.data||[],pr=pay.data||[];
+  const income=fr.filter(x=>x.direction==="income").reduce((s,x)=>s+Number(x.amount),0),expense=fr.filter(x=>x.direction==="expense").reduce((s,x)=>s+Number(x.amount),0),capital=ir.filter(x=>x.status==="active").reduce((s,x)=>s+Number(x.principal),0),expected=ir.filter(x=>x.status==="active").reduce((s,x)=>s+Number(x.expected_return),0),payments=pr.reduce((s,x)=>s+Number(x.amount),0);
+  target.querySelector("#reportStats").innerHTML=[["তহবিলের আয়",income],["তহবিলের ব্যয়",expense],["নিট তহবিল",income-expense],["চলমান বিনিয়োগ",capital],["প্রত্যাশিত বিনিয়োগ রিটার্ন",expected],["নতুন লেজারে সদস্য জমা",payments]].map(([k,v])=>'<div class="detail-cell"><small>'+k+'</small><b>'+money(v)+'</b></div>').join("");
+  const {data:rows,error}=await client.from("association_fund_transactions").select("transaction_date,direction,description,amount,category").order("transaction_date",{ascending:false}).limit(20);if(error)throw error;
+  target.querySelector("#reportRows").innerHTML=(rows||[]).map(x=>'<div class="member-item"><span><b>'+esc(x.description)+'</b><small>'+esc(x.transaction_date)+' · '+esc(x.category)+'</small></span><strong class="member-amount">'+(x.direction==="income"?"+":"−")+money(x.amount)+'</strong></div>').join("")||'<div class="module-empty">কোনো লেনদেন নেই।</div>';
+ }catch(e){target.querySelector("#reportStats").textContent="রিপোর্ট তৈরি হয়নি: "+e.message;}
+}
+
 function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
+ if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
+ if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
+ if(["রিপোর্ট বিবরণী","লাভ ক্ষতি"].includes(title)){renderFinancialReport(target,ctx);return;}
  let sectionIndex=0;
  target.innerHTML="";
  const shell=document.createElement("section");shell.className="card module-panel";
