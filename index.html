@@ -520,7 +520,7 @@ function showAllFeatures(push=true){
 }
 function renderMyAccountHome(){
  const host=$('featureContent');
- const items=[['আমার প্রোফাইল','ব্যক্তিগত তথ্য, পদবি, নমিনি এবং তথ্য সংশোধনের আবেদন'],['হিসাব বিবরণী','মাসিক চাঁদা, জমা, বকেয়া ও অগ্রিমের নিজের হিসাব'],['বিনিয়োগ ও প্রাপ্য','সংগঠনের বিনিয়োগ, নিজের অংশ ও সম্ভাব্য প্রাপ্য']];
+ const items=[['আমার প্রোফাইল','ব্যক্তিগত তথ্য, পদবি এবং তথ্য সংশোধনের আবেদন'],['হিসাব বিবরণী','মাসিক চাঁদা, জমা, বকেয়া ও অগ্রিমের নিজের হিসাব'],['বিনিয়োগ ও প্রাপ্য','সংগঠনের বিনিয়োগ, নিজের অংশ ও সম্ভাব্য প্রাপ্য'],['নমিনি তথ্য','নিজের নমিনি তথ্য দেখা ও সংশোধনের আবেদন'],['নোটিফিকেশন কেন্দ্র','সংগঠনের নোটিশ ও ঘোষণা'],['অ্যাপ সেটিংস','নিজের অ্যাপ ও অ্যাকাউন্ট সংক্রান্ত অনুরোধ']];
  host.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MY ACCOUNT</div><div class="title">আমার অ্যাকাউন্ট</div></div><button type="button" class="btn soft" id="myAccountBack">← হোমে ফিরে যান</button></div><p class="sub">সদস্য হিসেবে নিজের তথ্য, হিসাব ও প্রাপ্য এখানে দেখতে পারবে। প্রয়োজনীয় তথ্য সংশোধনের আবেদনও করতে পারবে।</p><div class="all-feature-grid">'+items.map(([key,desc])=>'<button type="button" class="all-feature-item" data-my-account="'+key+'"><span>›</span><span><b>'+key+'</b><small style="display:block;font-weight:400">'+desc+'</small></span></button>').join('')+'</div></section>';
  $('myAccountBack').addEventListener('click',goHome);
  host.querySelectorAll('[data-my-account]').forEach(b=>b.addEventListener('click',()=>enterFeature(b.dataset.myAccount)));
