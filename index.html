@@ -168,8 +168,6 @@ textarea{font:inherit;color:var(--ink)}
  </div>
  <button type="button" id="forgotPasswordButton" class="btn soft" style="width:100%;margin-top:9px">পাসওয়ার্ড ভুলে গেছ?</button>
  <div id="loginError" class="error" role="alert"></div>
- <div class="status"><i class="dot"></i><span id="connectionStatus">সার্ভারের সঙ্গে সংযোগ পরীক্ষা হচ্ছে…</span></div>
- <div class="notice">নিরাপত্তা: এই অ্যাপে কোনো গোপন বা service_role key ব্যবহার করা হয় না। লগইন তথ্য Supabase Authentication দ্বারা যাচাই করা হয়।</div>
 </section>
 <section id="passwordChangeView" class="card login-card hidden"><div class="eyebrow">ACCOUNT SECURITY</div><div class="title" id="passwordChangeTitle">নতুন পাসওয়ার্ড সেট করো</div><p class="sub" id="passwordChangeDescription">প্রথম লগইনের অস্থায়ী পাসওয়ার্ডের পরিবর্তে নিজের পাসওয়ার্ড সেট করো।</p><form id="passwordChangeForm"><label for="newPassword">নতুন পাসওয়ার্ড</label><input id="newPassword" type="password" autocomplete="new-password" minlength="10" required><label for="confirmPassword">নতুন পাসওয়ার্ড আবার লিখো</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" required><button class="btn primary" id="passwordChangeSubmit" type="submit">পাসওয়ার্ড সংরক্ষণ</button></form><div id="passwordChangeError" class="error" role="alert"></div></section>
 <section id="dashboardView" class="hidden">
@@ -337,7 +335,7 @@ $('homeAvatar').addEventListener('keydown',e=>{
 });
 async function loadCurrent(){
  if(!window.FourteenBackend?.ready){$('connectionStatus').textContent='Supabase কনফিগারেশন পাওয়া যায়নি';$('notReadyText').textContent=window.FourteenBackend?.error||'ব্যাকএন্ড স্ক্রিপ্ট চালু করা যায়নি।';$('notReady').classList.remove('hidden');return}
- $('connectionStatus').textContent='সার্ভারের সঙ্গে সংযোগ স্থাপিত';
+ const connectionStatus=$('connectionStatus');if(connectionStatus)connectionStatus.textContent='';
  try{const session=await FourteenBackend.getSession();if(!session)return;
  const result=await FourteenBackend.getMyProfile();if(result?.profile){const recovery=window.location.hash.includes('type=recovery')||new URLSearchParams(window.location.search).get('type')==='recovery';if(recovery)showPasswordChangeScreen(false);else routeAuthenticatedProfile({...result.profile,user:result.user});}else showError('এই অ্যাকাউন্টের ব্যবহারকারী প্রোফাইল পাওয়া যায়নি।');
  }catch(e){console.error(e);showError('অ্যাকাউন্টের তথ্য আনা যায়নি: '+e.message)}
@@ -865,7 +863,7 @@ function saveAppSettings(settings){
 }
 function renderAppSettings(){
  const host=$('featureContent'),s=readAppSettings();
- host.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">PERSONAL PREFERENCES</div><div class="title">অ্যাপ সেটিংস</div></div><span class="tag">ব্যক্তিগত</span></div><p class="sub">অ্যাপটি নিজের পছন্দমতো ব্যবহার করার সেটিংস। পরিবর্তনগুলো এই ডিভাইসে তোমার লগইন অ্যাকাউন্টের জন্য সংরক্ষিত হবে।</p>'+
+ host.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">PERSONAL PREFERENCES</div><div class="title">অ্যাপ সেটিংস</div></div><span class="tag">ব্যক্তিগত</span></div>'+
  '<div class="settings-group"><label for="appLanguage">ভাষা / Language</label><select id="appLanguage" class="settings-select"><option value="bn">বাংলা</option><option value="en">English</option></select><p class="settings-description">ভাষা নির্বাচন করলে অ্যাপের দৃশ্যমান লেখা সঙ্গে সঙ্গে পরিবর্তিত হবে। নতুন বা কম ব্যবহৃত কিছু লেখা অনুবাদ অভিধানে যোগ করতে হতে পারে।</p></div>'+
  '<div class="settings-group"><label for="appTheme">থিম / Appearance</label><select id="appTheme" class="settings-select"><option value="system">System default — ফোনের সেটিং অনুসারে</option><option value="light">Light mode — লাইট মোড</option><option value="dark">Dark mode — ডার্ক মোড</option></select><p class="settings-description">থিম পরিবর্তন সঙ্গে সঙ্গেই পুরো অ্যাপে প্রয়োগ হবে।</p></div>'+
  '<div class="settings-group"><label for="appTextSize">লেখার আকার</label><select id="appTextSize" class="settings-select"><option value="small">ছোট</option><option value="normal">স্বাভাবিক</option><option value="large">বড়</option></select></div>'+
