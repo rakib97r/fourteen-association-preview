@@ -134,9 +134,9 @@ begin
 
  -- Revoke the outgoing member's email-to-member link while retaining the snapshot in this event.
  update public.members
- set status='replaced',
+ set status='inactive',
      legacy_active=false,
-     legacy_payload=jsonb_set(coalesce(legacy_payload,'{}'::jsonb),'{profile,email}','null'::jsonb,true)
+     legacy_payload=jsonb_set(coalesce(legacy_payload,'{}'::jsonb),'{profile}',coalesce(legacy_payload->'profile','{}'::jsonb) || jsonb_build_object('email',null),true)
  where id=p_old_member_id;
 
  select to_jsonb(m) into v_new_snapshot from public.members m where m.id=v_new_id;
