@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       .select("id,subscription");
     if (subError) throw subError;
 
-    const details = String(notice.data?.details || notice.details || "").trim();
+    const details = String(notice.data?.details || "").trim();
     const message = JSON.stringify({
       title: String(notice.title || "FOURTEEN ASSOCIATION"),
       body: details.slice(0, 180) || "অ্যাসোসিয়েশনের নতুন একটি নোটিশ প্রকাশিত হয়েছে।",
