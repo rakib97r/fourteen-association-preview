@@ -97,7 +97,10 @@ begin
 end $$;
 grant execute on function public.save_association_investment(uuid,text,text,date,date,numeric,numeric,text,text,text) to authenticated;
 
-create or replace view public.association_fund_summary as
+-- Rebuild the view because v2 used different output column names.
+-- No other database objects depend on this reporting view.
+drop view if exists public.association_fund_summary;
+create view public.association_fund_summary as
 with base as (
  select coalesce((select sum(amount) from public.association_payments),0) member_deposits,
  coalesce((select sum(amount) from public.association_fund_transactions where direction='income' and reversed_at is null),0) other_income,
