@@ -67,6 +67,13 @@ alter table public.association_payment_allocations enable row level security;
 alter table public.association_fines enable row level security;
 alter table public.association_fine_payments enable row level security;
 
+grant select on public.association_monthly_dues, public.association_payments,
+  public.association_payment_allocations, public.association_fines,
+  public.association_fine_payments to authenticated;
+revoke insert, update, delete on public.association_monthly_dues,
+  public.association_payments, public.association_payment_allocations,
+  public.association_fines, public.association_fine_payments from authenticated;
+
 drop policy if exists association_dues_treasurer_all on public.association_monthly_dues;
 create policy association_dues_treasurer_all on public.association_monthly_dues for all to authenticated
 using (exists(select 1 from public.user_profiles p where p.id=auth.uid() and lower(p.role)='treasurer'))
