@@ -71,6 +71,28 @@ async function renderDepositWorkspace(target,ctx){
  });
 }
 
+
+async function renderFineWorkspace(target,ctx){
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই হিসাব শুধু Treasurer দেখতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">SEPARATE FINE LEDGER</div><div class="title">জরিমানা ব্যবস্থাপনা</div></div><button type="button" class="btn soft" id="fineBack">← ফিরে যাও</button></div><p class="sub">প্রতি অনাদায়ী মাসের জন্য সদস্যের মাসিক শেয়ার মূল্যের ৫% জরিমানা ধার্য হবে। জরিমানার জমা মূল চাঁদা থেকে আলাদা থাকবে।</p><div class="profile-section"><div class="profile-section-title">জরিমানা ধার্য</div><form id="fineAssess"><label>সদস্য নির্বাচন</label><select name="member" required id="fineMember"><option value="">সদস্য লোড হচ্ছে…</option></select><label>যে মাসের জরিমানা (মাসের প্রথম দিন)</label><input name="month" type="month" required><button type="submit" class="btn primary">৫% জরিমানা ধার্য করো</button><div id="fineAssessStatus" class="notice"></div></form></div><div class="profile-section"><div class="profile-section-title">জরিমানা পরিশোধ</div><form id="finePay"><label>সদস্য নির্বাচন</label><select name="member" required id="finePayMember"><option value="">সদস্য লোড হচ্ছে…</option></select><label>পরিমাণ (টাকা)</label><input name="amount" type="number" min="0.01" step="0.01" required><label>তারিখ</label><input name="date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"><label>মাধ্যম</label><select name="method"><option>নগদ</option><option>বিকাশ</option><option>ব্যাংক</option></select><label>রেফারেন্স</label><input name="reference"><label>মন্তব্য</label><textarea name="notes" rows="2"></textarea><button type="submit" class="btn primary">জরিমানার জমা সংরক্ষণ</button><div id="finePayStatus" class="notice"></div></form></div><div class="profile-section"><div class="profile-section-title">সদস্যভিত্তিক জরিমানা হিসাব</div><div id="fineRows" class="member-list">লোড হচ্ছে…</div></div></section>';
+ target.querySelector("#fineBack").addEventListener("click",()=>window.exitFeature?.());
+ const memberSelects=[target.querySelector("#fineMember"),target.querySelector("#finePayMember")];
+ let members=[];
+ try{const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_current_share_amount,fine_paused").order("full_name");if(error)throw error;members=data||[];const opts='<option value="">সদস্য নির্বাচন করো</option>'+members.map(m=>'<option value="'+m.id+'">'+esc(m.full_name)+' · '+esc(m.member_id||m.legacy_id||"")+' · '+money(m.legacy_current_share_amount)+'</option>').join("");memberSelects.forEach(s=>s.innerHTML=opts);}
+ catch(e){target.querySelector("#fineRows").textContent="সদস্য তালিকা লোড হয়নি: "+e.message;return;}
+ async function load(){
+  const {data,error}=await client.from("association_fines").select("id,member_id,fine_month,amount,reason").order("fine_month",{ascending:false}).limit(500);if(error)throw error;
+  const {data:alloc,error:ae}=await client.from("association_fine_allocations").select("fine_id,amount");if(ae)throw ae;
+  const paid={};(alloc||[]).forEach(a=>paid[a.fine_id]=(paid[a.fine_id]||0)+Number(a.amount));
+  const sums={};(data||[]).forEach(x=>{const k=x.member_id;sums[k]??={fine:0,paid:0,rows:[]};sums[k].fine+=Number(x.amount);sums[k].paid+=paid[x.id]||0;sums[k].rows.push(x);});
+  target.querySelector("#fineRows").innerHTML=members.map(m=>{const s=sums[m.id]||{fine:0,paid:0};const due=Math.max(0,s.fine-s.paid);return '<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(m.full_name)+'</b><small>ধার্য: '+money(s.fine)+' · পরিশোধ: '+money(s.paid)+'</small></span><strong class="member-amount">বকেয়া '+money(due)+'</strong></div>';}).join("");
+ }
+ try{await load();}catch(e){target.querySelector("#fineRows").textContent="জরিমানা হিসাব লোড হয়নি: "+e.message;}
+ target.querySelector("#fineAssess").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,v=new FormData(f),b=f.querySelector('[type=submit]'),s=f.querySelector("#fineAssessStatus");b.disabled=true;try{const {error}=await client.rpc("assess_association_fine",{p_member_id:v.get("member"),p_fine_month:v.get("month")+"-01"});if(error)throw error;s.textContent="জরিমানা ধার্য হয়েছে। একই সদস্য ও মাসে দ্বিতীয়বার ডুপ্লিকেট হবে না।";await load();}catch(err){s.textContent="জরিমানা ধার্য হয়নি: "+err.message;}finally{b.disabled=false;}});
+ target.querySelector("#finePay").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,v=new FormData(f),b=f.querySelector('[type=submit]'),s=f.querySelector("#finePayStatus");b.disabled=true;try{const {data,error}=await client.rpc("record_association_fine_payment",{p_member_id:v.get("member"),p_amount:Number(v.get("amount")),p_paid_on:v.get("date"),p_method:v.get("method"),p_reference:String(v.get("reference")||""),p_notes:String(v.get("notes")||"")});if(error)throw error;s.textContent="জরিমানার জমা সংরক্ষিত। বকেয়ায় সমন্বয়: "+money(data.allocated)+" · অতিরিক্ত: "+money(data.advance);f.reset();f.elements.date.value=new Date().toISOString().slice(0,10);await load();}catch(err){s.textContent="জমা সংরক্ষণ হয়নি: "+err.message;}finally{b.disabled=false;}});
+}
+
 async function renderFundWorkspace(target,ctx){
  const role=String(ctx?.role||"member").toLowerCase();
  if(role!=="treasurer"){target.innerHTML='<div class="notice">এই হিসাব শুধু Treasurer দেখতে পারবেন।</div>';return;}
@@ -136,6 +158,7 @@ function render(title,target,ctx){
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
+ if(title==="বকেয়া ব্যবস্থাপনা"){renderFineWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
  if(["রিপোর্ট বিবরণী","লাভ ক্ষতি"].includes(title)){renderFinancialReport(target,ctx);return;}
  let sectionIndex=0;
