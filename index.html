@@ -231,6 +231,9 @@ async function loadDashboardMember(profile){
  try{
   const {data:{user},error:authError}=await FourteenBackend.client.auth.getUser();
   if(authError)throw authError;
+  if(!user?.email_confirmed_at){
+   await FourteenBackend.signOut();showLogin();showError('অ্যাকাউন্টের ইমেইল এখনো যাচাই করা হয়নি। ইনবক্সে পাঠানো যাচাই লিংকে চাপ দিয়ে আবার লগইন করো।');return;
+  }
   const email=String(user?.email||profile.user?.email||'').trim();
   if(!email)return;
   const {data,error}=await FourteenBackend.client.from('members')
