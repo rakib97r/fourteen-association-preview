@@ -20,6 +20,8 @@ jobs:
         run: |
           node --check modules.js
           node --check supabase-client.js
+          node --check push-client.js
+          node --check sw.js
       - name: Check inline application script
         run: |
           python - <<'PY'
