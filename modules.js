@@ -184,9 +184,63 @@ async function renderFinancialReport(target,ctx){
  }catch(e){target.querySelector("#reportStats").textContent="রিপোর্ট তৈরি হয়নি: "+e.message;}
 }
 
+
+async function renderMemberInvestmentWorkspace(target,ctx){
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MEMBER INVESTMENT & ENTITLEMENT</div><div class="title">বিনিয়োগ ও প্রাপ্য</div></div><button type="button" class="btn soft" id="memberInvestmentBack">← ফিরে যাও</button></div><p class="sub">এখানকার তথ্য শুধু দেখা যাবে। বিনিয়োগ, মূলধন বা মুনাফার কোনো তথ্য সদস্য পরিবর্তন করতে পারবেন না।</p><div id="memberInvestmentStatus" class="notice">হিসাব লোড হচ্ছে…</div><div id="memberInvestmentContent"></div></section>';
+ target.querySelector("#memberInvestmentBack").addEventListener("click",()=>window.exitFeature?.());
+ const status=target.querySelector("#memberInvestmentStatus"),host=target.querySelector("#memberInvestmentContent");
+ try{
+  const {data,error}=await client.rpc("get_member_investment_entitlement");
+  if(error)throw error;
+  const a=data||{},o=a.organization||{},m=a.member||{},fmt=n=>money(n),pct=Number(m.share_ratio||0)*100;
+  status.textContent="সর্বশেষ হিসাব: "+(a.as_of||"—")+" · কার্যকর তারিখ: "+(a.effective_date||"—");
+  host.innerHTML='<div class="profile-section"><div class="profile-section-title">সংগঠনের বর্তমান আর্থিক অবস্থা</div><div class="detail-grid">'+[
+   ["বণ্টনযোগ্য মূলধন",fmt(o.distributable_capital)],
+   ["মোট অর্জিত মুনাফা",fmt(o.total_earned_profit)],
+   ["বণ্টনযোগ্য মুনাফা",fmt(o.distributable_profit)],
+   ["সংরক্ষিত মুনাফা",fmt(o.retained_profit)],
+   ["বিনিয়োগে থাকা মূলধন",fmt(o.invested_asset)]
+  ].map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join("")+'</div></div><div class="profile-section"><div class="profile-section-title">আমার সম্ভাব্য প্রাপ্য</div><div class="detail-grid">'+[
+   ["আমার শেয়ার মূল্য",fmt(m.share_value)],
+   ["মোট যোগ্য শেয়ার মূল্য",fmt(o.total_eligible_share_value)],
+   ["আমার শেয়ার অনুপাত",pct.toLocaleString("bn-BD",{maximumFractionDigits:4})+"%"],
+   ["মূলধনে আমার অংশ",fmt(m.capital_entitlement)],
+   ["মুনাফায় আমার অংশ",fmt(m.profit_entitlement)]
+  ].map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join("")+'</div><div class="notice"><b>সম্ভাব্য মোট প্রাপ্য: '+esc(fmt(m.estimated_total_entitlement))+'</b><br>এটি অনুমোদিত বণ্টনযোগ্য মূলধন ও মুনাফার ভিত্তিতে হিসাব করা আনুমানিক পরিমাণ; তাৎক্ষণিক নগদ পরিশোধের নিশ্চয়তা নয়।</div></div><div class="profile-section"><div class="profile-section-title">সংগঠনের বিনিয়োগসমূহ</div><div id="memberInvestmentRows" class="member-list"></div></div>';
+  const investments=Array.isArray(a.investments)?a.investments:[];
+  const list=host.querySelector("#memberInvestmentRows");
+  list.innerHTML=investments.length?investments.map(i=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(i.title||"নাম নেই")+'</b><small>'+esc(i.investment_type||"অন্যান্য")+' · '+esc(i.institution||"প্রতিষ্ঠান উল্লেখ নেই")+'</small><small>বিনিয়োগ: '+esc(fmt(i.principal))+' · বর্তমান মূলধন: '+esc(fmt(i.current_principal))+'</small><small>তারিখ: '+esc(i.invested_on||"—")+' · মেয়াদ: '+esc(i.maturity_on||"উল্লেখ নেই")+'</small><small>প্রত্যাশিত লাভ: '+esc(fmt(i.expected_return))+' · বাস্তব লাভ: '+esc(fmt(i.realized_profit))+'</small><small>অবস্থা: '+esc(({active:"চলমান",matured:"মেয়াদ পূর্ণ",closed:"বন্ধ"}[i.status]||i.status||"—"))+'</small></span></div>').join(""):'<div class="module-empty">এখনো কোনো বিনিয়োগের তথ্য প্রকাশিত হয়নি।</div>';
+ }catch(e){status.textContent="তথ্য লোড হয়নি: "+e.message;host.innerHTML="";}
+}
+async function renderProfitControlWorkspace(target,ctx){
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই নিয়ন্ত্রণ শুধু Treasurer ব্যবহার করতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">PROFIT & CAPITAL CONTROLS</div><div class="title">মুনাফা ও বণ্টনযোগ্য মূলধন</div></div><button type="button" class="btn soft" id="profitControlBack">← ফিরে যাও</button></div><p class="sub">Treasurer এখানে মোট অর্জিত মুনাফা, বণ্টনযোগ্য মুনাফা এবং বণ্টনযোগ্য মূলধন নির্ধারণ করবেন। সদস্যদের প্রাপ্য স্বয়ংক্রিয়ভাবে হিসাব হবে।</p><div id="profitControlSummary" class="detail-grid">লোড হচ্ছে…</div><form id="profitControlForm" class="profile-section"><div class="profile-section-title">নতুন হিসাব নির্ধারণ</div><label>মোট অর্জিত নিট মুনাফা (টাকা)</label><input name="total" type="number" min="0" step="0.01" required><label>বণ্টনযোগ্য মুনাফা (টাকা)</label><input name="distributable" type="number" min="0" step="0.01" required><label>বণ্টনযোগ্য মূলধন (টাকা)</label><input name="capital" type="number" min="0" step="0.01" required><label>কার্যকর তারিখ</label><input name="date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"><label>কারণ / মন্তব্য</label><textarea name="notes" rows="2" required></textarea><button type="submit" class="btn primary">হিসাব সংরক্ষণ</button><div class="notice" id="profitControlStatus"></div></form><div class="profile-section"><div class="profile-section-title">পরিবর্তনের ইতিহাস</div><div id="profitControlHistory" class="member-list">লোড হচ্ছে…</div></div></section>';
+ target.querySelector("#profitControlBack").addEventListener("click",()=>window.exitFeature?.());
+ const form=target.querySelector("#profitControlForm"),summary=target.querySelector("#profitControlSummary"),history=target.querySelector("#profitControlHistory"),status=target.querySelector("#profitControlStatus"),fmt=n=>money(n);
+ async function load(){
+  const [current,events]=await Promise.all([client.from("association_profit_controls").select("*").eq("control_key","current").maybeSingle(),client.from("association_profit_control_history").select("old_values,new_values,reason,occurred_at").order("occurred_at",{ascending:false}).limit(50)]);
+  if(current.error)throw current.error;if(events.error)throw events.error;
+  const c=current.data||{total_earned_profit:0,distributable_profit:0,distributable_capital:0,effective_date:new Date().toISOString().slice(0,10),notes:""};
+  summary.innerHTML=[["মোট অর্জিত মুনাফা",c.total_earned_profit],["বণ্টনযোগ্য মুনাফা",c.distributable_profit],["সংরক্ষিত মুনাফা",Number(c.total_earned_profit)-Number(c.distributable_profit)],["বণ্টনযোগ্য মূলধন",c.distributable_capital]].map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(fmt(v))+'</b></div>').join("");
+  form.elements.total.value=c.total_earned_profit;form.elements.distributable.value=c.distributable_profit;form.elements.capital.value=c.distributable_capital;form.elements.date.value=c.effective_date||new Date().toISOString().slice(0,10);form.elements.notes.value="";
+  history.innerHTML=(events.data||[]).length?events.data.map(x=>'<div class="member-item"><span style="flex:1"><b>'+esc(x.occurred_at)+'</b><small>'+esc(x.reason||"কারণ উল্লেখ নেই")+'</small><small>মোট মুনাফা '+esc(fmt(x.new_values?.total_earned_profit))+' · বণ্টনযোগ্য '+esc(fmt(x.new_values?.distributable_profit))+' · মূলধন '+esc(fmt(x.new_values?.distributable_capital))+'</small></span></div>').join(""):'<div class="module-empty">এখনো কোনো পরিবর্তন নেই।</div>';
+ }
+ try{await load();}catch(e){summary.textContent="তথ্য লোড হয়নি: "+e.message;}
+ form.addEventListener("submit",async e=>{e.preventDefault();const b=form.querySelector('[type="submit"]');b.disabled=true;status.textContent="";try{
+  const total=Number(form.elements.total.value),dist=Number(form.elements.distributable.value),capital=Number(form.elements.capital.value);
+  if(dist>total)throw new Error("বণ্টনযোগ্য মুনাফা মোট অর্জিত মুনাফার বেশি হতে পারবে না।");
+  const {error}=await client.rpc("set_association_profit_controls",{p_total_earned_profit:total,p_distributable_profit:dist,p_distributable_capital:capital,p_effective_date:form.elements.date.value,p_notes:form.elements.notes.value.trim()});
+  if(error)throw error;status.textContent="মুনাফা ও মূলধনের নিয়ন্ত্রণ সংরক্ষিত হয়েছে।";await load();
+ }catch(err){status.textContent="সংরক্ষণ হয়নি: "+err.message;}finally{b.disabled=false;}});
+}
+
 function render(title,target,ctx){
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
+ if(title==="বিনিয়োগ ও প্রাপ্য"){renderMemberInvestmentWorkspace(target,ctx);return;}
+ if(title==="মুনাফা ব্যবস্থাপনা"){renderProfitControlWorkspace(target,ctx);return;}
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
  if(["মাসিক চাঁদা","হিসাব বিবরণী"].includes(title)){renderDuesWorkspace(target,ctx);return;}
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
