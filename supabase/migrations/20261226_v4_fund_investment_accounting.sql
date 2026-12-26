@@ -97,10 +97,8 @@ begin
 end $$;
 grant execute on function public.save_association_investment(uuid,text,text,date,date,numeric,numeric,text,text,text) to authenticated;
 
--- Rebuild the view because v2 used different output column names.
--- No other database objects depend on this reporting view.
-drop view if exists public.association_fund_summary;
-create view public.association_fund_summary as
+-- Use a new view name; preserve the legacy v2 view and its column contract.
+create view public.association_fund_summary_v4 as
 with base as (
  select coalesce((select sum(amount) from public.association_payments),0) member_deposits,
  coalesce((select sum(amount) from public.association_fund_transactions where direction='income' and reversed_at is null),0) other_income,
@@ -115,6 +113,6 @@ select member_deposits,other_income,expenses,investment_profit,investment_loss,
  member_deposits+other_income-expenses-deployed+returned+investment_profit available_cash,
  deployed-returned-investment_loss invested_asset
 from base;
-grant select on public.association_fund_summary to authenticated;
+grant select on public.association_fund_summary_v4 to authenticated;
 
 comment on table public.association_investment_transactions is 'বিনিয়োগে অর্থ স্থানান্তর, মূলধন ফেরত, বাস্তব লাভ ও ক্ষতির অডিট লেজার।';
