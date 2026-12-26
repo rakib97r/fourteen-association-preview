@@ -1,22 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#20b957"/><stop offset=".48" stop-color="#08783b"/><stop offset="1" stop-color="#034c2a"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#ffe66b"/><stop offset="1" stop-color="#f5ad00"/></linearGradient>
- <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<rect x="8" y="8" width="496" height="496" rx="104" fill="url(#bg)"/>
-<rect x="22" y="22" width="468" height="468" rx="91" fill="none" stroke="#fff" stroke-width="8" opacity=".92"/>
-<rect x="34" y="34" width="444" height="444" rx="80" fill="none" stroke="#c9f56c" stroke-width="3" opacity=".75"/>
-<g fill="#fff" opacity=".98">
- <circle cx="178" cy="125" r="22"/><path d="M140 193q0-43 38-43t38 43z"/>
- <circle cx="256" cy="103" r="27"/><path d="M211 180q0-50 45-50t45 50z"/>
- <circle cx="334" cy="125" r="22"/><path d="M296 193q0-43 38-43t38 43z"/>
+<rect width="512" height="512" rx="72" fill="#fff"/>
+<circle cx="256" cy="224" r="184" fill="none" stroke="#159447" stroke-width="12"/>
+<path d="M115 255a141 141 0 0 1 282 0" fill="none" stroke="#159447" stroke-width="5" opacity=".18"/>
+<text x="256" y="278" text-anchor="middle" font-family="Arial,sans-serif" font-size="214" font-weight="800" letter-spacing="-12" fill="#07552d">14</text>
+<text x="256" y="329" text-anchor="middle" font-family="Arial,sans-serif" font-size="39" font-weight="800" letter-spacing="1.2" fill="#07552d">ASSOCIATION</text>
+<g fill="#159447">
+ <circle cx="178" cy="383" r="17"/><circle cx="256" cy="369" r="21"/><circle cx="334" cy="383" r="17"/>
+ <path d="M143 430q0-35 35-35t35 35zM211 437q0-43 45-43t45 43zM299 430q0-35 35-35t35 35z"/>
 </g>
-<path d="M112 202q144-78 288 0" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".9"/>
-<text x="256" y="340" text-anchor="middle" font-family="Arial,sans-serif" font-size="218" font-weight="900" letter-spacing="-15" fill="#fff" filter="url(#shadow)">14</text>
-<path d="M93 307q150 100 326 0" fill="none" stroke="url(#gold)" stroke-width="22" stroke-linecap="round"/>
-<path d="M96 312q155 88 320-1" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>
-<text x="256" y="414" text-anchor="middle" font-family="Arial,sans-serif" font-size="43" font-weight="800" letter-spacing="4" fill="#fff">ASSOCIATION</text>
-<path d="M145 440h222" stroke="#d6f4a2" stroke-width="3" stroke-linecap="round"/>
-<path d="M256 429l5 10 11 1-8 7 2 11-10-6-10 6 2-11-8-7 11-1z" fill="url(#gold)"/>
+<path d="M111 444q145 42 290 0" fill="none" stroke="#159447" stroke-width="6" stroke-linecap="round"/>
 </svg>
