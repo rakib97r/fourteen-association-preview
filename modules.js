@@ -499,7 +499,8 @@ async function renderOfficerSignatureWorkspace(target,ctx,embedded=false){
     const {error:saveError}=await client.rpc("set_my_officer_signature",{p_officer_role:role,p_storage_path:path});
     if(saveError)throw saveError;
     status.textContent="স্বাক্ষর নিরাপদে সংরক্ষিত হয়েছে। এখন থেকে সদস্যের PDF-এ স্বয়ংক্রিয়ভাবে যুক্ত হবে।";
-    if(embedded){await renderOfficerSignatureWorkspace(target,ctx,true);return;}\n    await renderOfficerSignatureWorkspace(target,ctx,false);
+    if(embedded){await renderOfficerSignatureWorkspace(target,ctx,true);return;}
+    await renderOfficerSignatureWorkspace(target,ctx,false);
    }catch(err){status.textContent="স্বাক্ষর সংরক্ষণ হয়নি: "+err.message;btn.disabled=false;btn.textContent="স্বাক্ষর সংরক্ষণ";}
   });
  }catch(e){panel.textContent="স্বাক্ষর ব্যবস্থাপনা লোড হয়নি: "+e.message;}
