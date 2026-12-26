@@ -144,3 +144,23 @@ grant select on public.association_fund_summary to authenticated;
 
 comment on table public.association_fund_transactions is 'অ্যাসোসিয়েশনের মূল তহবিলের আয়-ব্যয়; জমা/চাঁদা লেজার থেকে পৃথক।';
 comment on table public.association_investments is 'বিনিয়োগের মূলধন, মেয়াদ ও প্রত্যাশিত রিটার্নের পৃথক রেজিস্টার।';
+
+
+create or replace function public.assess_association_fine(p_member_id uuid,p_fine_month date)
+returns uuid language plpgsql security definer set search_path=public as $$
+declare v_share numeric(14,2); v_paused boolean; v_id uuid; v_month date;
+begin
+ if not exists(select 1 from public.user_profiles p where p.id=auth.uid() and lower(p.role)='treasurer') then raise exception 'অনুমতি নেই'; end if;
+ if p_fine_month is null or extract(day from p_fine_month)<>1 then raise exception 'জরিমানার মাসের প্রথম তারিখ দিতে হবে'; end if;
+ select coalesce(legacy_current_share_amount,0),coalesce(fine_paused,false) into v_share,v_paused from public.members where id=p_member_id for update;
+ if not found then raise exception 'সদস্য পাওয়া যায়নি'; end if;
+ if v_paused then raise exception 'এই সদস্যের জরিমানা সাময়িক বন্ধ আছে'; end if;
+ if v_share<=0 then raise exception 'সদস্যের শেয়ার মূল্য নেই'; end if;
+ if p_fine_month>=date_trunc('month',current_date)::date then raise exception 'বর্তমান বা ভবিষ্যৎ মাসের জরিমানা ধার্য করা যাবে না'; end if;
+ insert into public.association_fines(member_id,fine_month,amount,reason,created_by)
+ values(p_member_id,p_fine_month,round(v_share*0.05,2),'মাসিক চাঁদা বিলম্ব ফি (৫%)',auth.uid())
+ on conflict(member_id,fine_month) do nothing returning id into v_id;
+ if v_id is null then select id into v_id from public.association_fines where member_id=p_member_id and fine_month=p_fine_month; end if;
+ return v_id;
+end $$;
+grant execute on function public.assess_association_fine(uuid,date) to authenticated;
