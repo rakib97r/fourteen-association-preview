@@ -116,7 +116,7 @@ begin
 
   -- The current share value is the monthly contribution amount and applies
   -- retroactively from the association start, as agreed.
-  v_cutoff := case when p_paid_on >= (date_trunc('month',p_paid_on)::date + interval '1 month - 1 day')::date
+  v_cutoff := case when p_paid_on >= least(date_trunc('month',p_paid_on)::date + 29, (date_trunc('month',p_paid_on)::date + interval '1 month - 1 day')::date)
                    then date_trunc('month',p_paid_on)::date
                    else (date_trunc('month',p_paid_on)::date - interval '1 month')::date end;
   if v_cutoff >= date '2026-05-01' then
@@ -168,6 +168,16 @@ begin
   if not exists(select 1 from public.user_profiles p where p.id=auth.uid() and lower(p.role)='treasurer') then
     raise exception 'অনুমতি নেই';
   end if;
+  -- Prepare all matured monthly dues so the balance is visible before the first payment.
+  perform 1 from public.members where id=p_member_id;
+  if not found then raise exception 'সদস্য পাওয়া যায়নি'; end if;
+  insert into public.association_monthly_dues(member_id,due_month,due_amount)
+  select p_member_id,months.month_start,coalesce((select mm.legacy_current_share_amount from public.members mm where mm.id=p_member_id),0)
+  from generate_series(date '2026-05-01',
+    case when current_date >= least(date_trunc('month',current_date)::date + 29,(date_trunc('month',current_date)::date + interval '1 month - 1 day')::date)
+      then date_trunc('month',current_date)::date else (date_trunc('month',current_date)::date - interval '1 month')::date end,
+    interval '1 month') as months(month_start)
+  on conflict(member_id,due_month) do update set due_amount=excluded.due_amount;
   select jsonb_build_object(
     'member_id',m.id,'full_name',m.full_name,'member_no',coalesce(m.member_id,m.legacy_id),
     'share_amount',coalesce(m.legacy_current_share_amount,0),
