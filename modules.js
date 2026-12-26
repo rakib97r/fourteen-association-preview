@@ -376,7 +376,6 @@ async function renderMyProfileWorkspace(target,ctx){
   }catch(e){history.textContent="আবেদনের তালিকা লোড হয়নি: "+e.message;}
  }
  await loadHistory();
- try{const {data:officerRole,error:officerRoleError}=await client.rpc("my_officer_signature_role");if(officerRoleError)throw officerRoleError;if(officerRole){const signatureHost=document.createElement("div");signatureHost.style.marginTop="14px";history.before(signatureHost);await renderOfficerSignatureWorkspace(signatureHost,ctx);}}catch(e){console.warn("Officer signature panel unavailable:",e.message);}
  host.querySelector("#myProfileEditForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=form.querySelector("#myProfileStatus");
