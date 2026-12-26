@@ -282,7 +282,6 @@ async function renderProfitControlWorkspace(target,ctx){
 async function renderMyProfileWorkspace(target,ctx){
  const client=window.FourteenBackend.client;
  const role=String(ctx?.role||"member").toLowerCase();
- if(role==="treasurer"){renderOfficerSignatureWorkspace(target,ctx);return;}
  target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MY MEMBER PROFILE</div><div class="title">আমার প্রোফাইল</div></div><button type="button" class="btn soft" id="myProfileBack">← ফিরে যাও</button></div><div id="myProfileFormHost" class="profile-section">তথ্য লোড হচ্ছে…</div><div class="profile-section"><div class="profile-section-title">আমার আবেদনের অবস্থা</div><div id="myProfileHistory" class="member-list">লোড হচ্ছে…</div></div></section>';
  target.querySelector("#myProfileBack").addEventListener("click",()=>window.exitFeature?.());
  const host=target.querySelector("#myProfileFormHost"),history=target.querySelector("#myProfileHistory");
