@@ -36,3 +36,10 @@ The v24 migration also makes member documents and member-replacement history vis
 ### New required migration — 27 December 2026 (v25)
 
 Run `supabase/migrations/20261227_v25_payment_history_corrections_and_member_financial_summary.sql` after v24. It adds a Treasurer-only payment correction RPC. Corrections preserve before/after values in `association_audit_events` and rebuild monthly-dues allocations for the affected member(s) using FIFO order; fines remain separate. It also adds a Treasurer-only member financial summary RPC for profile views. Do not test corrections against real payments until a database backup has been taken; verify one test member's payment allocations, arrears and advance after applying.
+
+
+### New required migration — 27 December 2026 (v26)
+
+Run `supabase/migrations/20261227_v26_complete_ledger_history_and_corrections.sql` after v25. It adds Treasurer-only correction RPCs for fund income/expenses, investment movements, fine assessments and fine payments. Fine payment allocations are rebuilt separately from monthly dues. Audit triggers record new entries and before/after values for future edits in the fund, investment, fine and payment ledgers. Existing historical entries remain visible in their ledger screens; events that happened before the audit triggers existed cannot be reconstructed retroactively.
+
+After applying v25 and v26, test using a small test transaction or a backed-up test account first. Check that fund totals, investment cash/principal, distributable profit, fine balances and FIFO allocations remain correct before correcting real records.
