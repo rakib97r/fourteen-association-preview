@@ -484,7 +484,6 @@ function showMemberDetail(m){
  d.querySelector('.profile-actions').prepend(pdfBtn);
  pdfBtn.addEventListener('click',()=>{
   
-  win.document.open();win.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>সদস্য প্রোফাইল PDF</title><body style="font-family:sans-serif;padding:24px">তথ্য তৈরি হচ্ছে…</body></html>');win.document.close();
   (async()=>{
    try{
     const ownShare=Number(m.legacy_current_share_amount||0);
