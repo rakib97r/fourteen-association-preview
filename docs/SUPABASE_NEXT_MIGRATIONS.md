@@ -18,3 +18,7 @@ Important:
 - Test with a non-production/test member first. Never test a replacement against a real member until the Preview database backup has been taken and the financial totals have been checked.
 - The original repository is not modified.
 \n\nDividend accounting behavior (v9): when Treasurer records a transaction of type “বাস্তব লাভ গ্রহণ” in Investment Management, the form asks how much of that received profit is shareable. The received profit and shareable amount are accumulated automatically in Dividend Management. The shareable amount cannot exceed the actual profit received. Principal returns, new investments, and losses do not count as profit.\n
+
+## New required migration — 27 December 2026
+
+After the previously listed migrations have been applied, run `supabase/migrations/20261227_v23_field_level_member_profile_approval.sql` in the Supabase SQL Editor. This updates the existing Treasurer approval RPC so new member profile requests update only the exact field in that request. Legacy full-profile requests remain supported for compatibility. The application will submit one request per changed field and will show each field separately in the Treasurer review list.
