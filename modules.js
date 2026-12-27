@@ -180,6 +180,42 @@ async function renderInvestmentWorkspace(target,ctx){
 }
 
 
+
+async function renderMonthlyDepositReport(target,ctx){
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">মাসিক জমা রিপোর্ট শুধু কোষাধ্যক্ষ তৈরি করতে পারবেন।</div>';return;}
+ const client=window.FourteenBackend.client,nowYear=new Date().getFullYear(),years=Array.from({length:Math.max(1,nowYear-2025+1)},(_,i)=>nowYear-i);
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MONTHLY DEPOSIT REPORT</div><div class="title">মাসিক জমা রিপোর্ট</div></div><button type="button" class="btn soft" id="monthlyDepositBack">← ফিরে যাও</button></div><p class="sub">শুধু প্রকৃত জমার লেজার থেকে মাসভিত্তিক রিপোর্ট।</p><div class="profile-section"><label for="monthlyDepositYear">রিপোর্টের বছর</label><select id="monthlyDepositYear">'+years.map(y=>'<option value="'+y+'" '+(y===nowYear?'selected':'')+'>'+y.toLocaleString("bn-BD")+'</option>').join("")+'</select><button type="button" class="btn primary" id="monthlyDepositGenerate">মাসিক জমা রিপোর্ট PDF তৈরি</button><div class="notice" id="monthlyDepositStatus" aria-live="polite">প্রতি মাসের মোট জমা, সদস্যের নাম, জমার পরিমাণ ও মাধ্যম থাকবে।</div></div></section>';
+ const yearEl=target.querySelector("#monthlyDepositYear"),status=target.querySelector("#monthlyDepositStatus"),btn=target.querySelector("#monthlyDepositGenerate");
+ target.querySelector("#monthlyDepositBack").addEventListener("click",()=>window.exitFeature?.());
+ const fmt=n=>money(Math.round((Number(n)||0)*100)/100),months=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+ const escHtml=esc;
+ const dateBn=d=>d?new Date(String(d).slice(0,10)+"T00:00:00").toLocaleDateString("bn-BD",{day:"2-digit",month:"long",year:"numeric"}):"—";
+ btn.addEventListener("click",async()=>{
+  const y=Number(yearEl.value),start=y+"-01-01",end=y+"-12-31",win=window.open("","_blank");
+  if(!win){status.textContent="PDF উইন্ডো খোলা যায়নি। পপ-আপ অনুমতি দাও।";return;}
+  btn.disabled=true;btn.textContent="রিপোর্ট তৈরি হচ্ছে…";status.textContent="জমার তথ্য সংগ্রহ হচ্ছে…";
+  try{
+   const all=[];let from=0;const size=1000;
+   while(true){
+    const {data,error}=await client.from("association_payments").select("id,member_id,amount,payment_method,paid_on,reference,created_at,members(full_name,member_id,legacy_id)").gte("paid_on",start).lte("paid_on",end).order("paid_on",{ascending:true}).order("created_at",{ascending:true}).range(from,from+size-1);
+    if(error)throw error;const batch=data||[];all.push(...batch);if(batch.length<size)break;from+=size;
+   }
+   const groups=months.map((name,i)=>{const key=y+"-"+String(i+1).padStart(2,"0"),rows=all.filter(p=>String(p.paid_on).slice(0,7)===key),total=rows.reduce((a,p)=>a+Number(p.amount||0),0),methods={};rows.forEach(p=>{const k=p.payment_method||"উল্লেখ নেই";methods[k]=(methods[k]||0)+Number(p.amount||0);});return{name,rows,total,methods};});
+   const total=all.reduce((a,p)=>a+Number(p.amount||0),0),yearMethods={};all.forEach(p=>{const k=p.payment_method||"উল্লেখ নেই";yearMethods[k]=(yearMethods[k]||0)+Number(p.amount||0);});
+   const table=(heads,rows)=>'<table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+heads.length+'" class="empty">এই মাসে কোনো জমা নেই</td></tr>')+'</tbody></table>';
+   const monthHtml=groups.map(g=>{
+    const entries=g.rows.map((p,i)=>{const mem=Array.isArray(p.members)?p.members[0]:(p.members||{});return[String(i+1).toLocaleString("bn-BD"),escHtml(mem.full_name||"নাম পাওয়া যায়নি"),escHtml(mem.member_id||mem.legacy_id||"—"),escHtml(dateBn(p.paid_on)),escHtml(fmt(p.amount)),escHtml(p.payment_method||"উল্লেখ নেই"),escHtml(p.reference||"—")];});
+    const methodRows=Object.entries(g.methods).map(([k,v])=>[escHtml(k),escHtml(fmt(v))]);
+    return '<section class="month"><h2>'+g.name+' '+y.toLocaleString("bn-BD")+'</h2><div class="month-total"><b>মোট জমা: '+escHtml(fmt(g.total))+'</b><span>এন্ট্রি: '+g.rows.length.toLocaleString("bn-BD")+'</span></div><h3>সদস্যভিত্তিক জমার বিবরণ</h3>'+table(["ক্রম","সদস্যের নাম","সদস্য নম্বর","জমার তারিখ","টাকা","মাধ্যম","রেফারেন্স"],entries)+'<h3>মাধ্যমভিত্তিক মোট</h3>'+table(["মাধ্যম","মোট টাকা"],methodRows)+'</section>';
+   }).join("");
+   const summary=groups.map(g=>[escHtml(g.name),g.rows.length.toLocaleString("bn-BD"),escHtml(fmt(g.total))]),methods=Object.entries(yearMethods).map(([k,v])=>[escHtml(k),escHtml(fmt(v))]);
+   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><base href="'+location.origin+location.pathname+'"><title>মাসিক জমা রিপোর্ট '+y+'</title><style>@page{size:A4;margin:13mm}*{box-sizing:border-box}body{font-family:"Noto Sans Bengali","Nirmala UI",sans-serif;color:#17271d;font-size:10px;line-height:1.5;margin:0}body:before{content:"";position:fixed;inset:0;background:url("./logo.svg") center/230px auto no-repeat;opacity:.04;z-index:-1}.cover{text-align:center;border-bottom:2px solid #08783b;padding:8px 0 12px;margin-bottom:14px}.cover img{width:58px;height:58px}.org{font-size:18px;font-weight:800;color:#07552d}.period{font-size:14px;font-weight:700;margin-top:6px}h1{font-size:20px;margin:3px 0;color:#07552d}h2{font-size:14px;color:#07552d;margin:12px 0 6px;border-bottom:1px solid #cddfd1;padding-bottom:4px}h3{font-size:10px;margin:9px 0 4px;color:#245a38}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.metric{border:1px solid #d4e4d7;border-radius:7px;padding:9px;background:#f7fbf7}.metric b{display:block;font-size:14px;color:#07552d}table{width:100%;border-collapse:collapse;margin:5px 0 9px}tr{break-inside:avoid}th,td{border:1px solid #d5e1d7;padding:5px 6px;text-align:left;vertical-align:top}th{background:#eaf4ec;color:#17492a}.empty{text-align:center;color:#65746a;padding:10px}.month{break-before:page;page-break-before:always}.month-total{display:flex;justify-content:space-between;background:#f1f7f2;border:1px solid #d4e4d7;padding:7px 9px;border-radius:6px}.month-total b{color:#07552d}.signatures{display:flex;justify-content:space-around;gap:20px;margin-top:26px;break-inside:avoid}.sig{width:28%;text-align:center}.sig-img{height:45px;display:flex;align-items:end;justify-content:center}.sig-img img{max-width:100%;max-height:42px;object-fit:contain}.sig b{display:block;border-top:1px solid #56715d;padding-top:5px}.foot{text-align:center;color:#6b786e;font-size:8px;margin-top:20px;border-top:1px solid #d5e1d7;padding-top:5px}</style></head><body><header class="cover"><img src="./logo.svg" alt="লোগো"><div class="org">FOURTEEN ASSOCIATION</div><div>মাসিক জমা বিবরণী</div><div class="period">জানুয়ারি – ডিসেম্বর '+y.toLocaleString("bn-BD")+'</div></header><div class="summary"><div class="metric"><small>বছরের মোট জমা</small><b>'+escHtml(fmt(total))+'</b></div><div class="metric"><small>মোট জমা এন্ট্রি</small><b>'+all.length.toLocaleString("bn-BD")+'</b></div><div class="metric"><small>জমা হয়েছে এমন মাস</small><b>'+groups.filter(g=>g.rows.length).length.toLocaleString("bn-BD")+' / ১২</b></div></div><h2>মাসভিত্তিক সারসংক্ষেপ</h2>'+table(["মাস","জমা এন্ট্রি","মোট জমা"],summary)+'<h2>মাধ্যমভিত্তিক বার্ষিক মোট</h2>'+table(["মাধ্যম","মোট টাকা"],methods)+monthHtml+'<div class="foot">শুধু অ্যাসোসিয়েশনের সংরক্ষিত জমা লেজারের তথ্য ব্যবহার করা হয়েছে।</div><script>window.addEventListener("load",async()=>{try{await Promise.all(Array.from(document.images).map(x=>x.decode().catch(()=>{})));}finally{window.print();}});<\/script></body></html>';
+   win.document.open();win.document.write(html);win.document.close();status.textContent="রিপোর্ট তৈরি হয়েছে। Print উইন্ডোতে Save as PDF নির্বাচন করো।";
+  }catch(e){win.close();status.textContent="রিপোর্ট তৈরি হয়নি: "+e.message;}
+  finally{btn.disabled=false;btn.textContent="মাসিক জমা রিপোর্ট PDF তৈরি";}
+ });
+}
+
 async function renderAnnualReportWorkspace(target,ctx){
  if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){
   target.innerHTML='<div class="notice">বাৎসরিক রিপোর্ট শুধু কোষাধ্যক্ষ তৈরি করতে পারবেন।</div>';return;
@@ -654,6 +690,7 @@ function render(title,target,ctx){
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
  if(title==="বকেয়া ব্যবস্থাপনা"){renderArrearsWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
+ if(title==="মাসিক জমা রিপোর্ট"){renderMonthlyDepositReport(target,ctx);return;}
  if(title==="বাৎসরিক রিপোর্ট"){renderAnnualReportWorkspace(target,ctx);return;}
  if(["রিপোর্ট বিবরণী","লাভ ক্ষতি"].includes(title)){renderFinancialReport(target,ctx);return;}
  let sectionIndex=0;
