@@ -257,3 +257,179 @@ begin
  end if;
  return p_id;
 end $$;
+
+-- Prevent editing cancelled entries and keep FIFO rebuilding limited to active payments.
+create or replace function public.update_association_payment(
+ p_payment_id uuid,p_member_id uuid,p_amount numeric,p_payment_method text,p_paid_on date,
+ p_reference text default '',p_notes text default ''
+) returns jsonb
+language plpgsql security definer set search_path=public
+as $$
+declare
+ v_old public.association_payments%rowtype;
+ v_new_member_name text;
+ v_member_id uuid;
+ v_payment record;
+ v_due record;
+ v_left numeric(14,2);
+ v_paid numeric(14,2);
+ v_apply numeric(14,2);
+ v_advance numeric(14,2);
+ v_cutoff date;
+ v_month date;
+ v_old_json jsonb;
+ v_new_json jsonb;
+begin
+ if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ লেনদেন সংশোধন করতে পারবেন'; end if;
+ if p_amount is null or p_amount<=0 then raise exception 'জমার পরিমাণ শূন্যের বেশি হতে হবে'; end if;
+ if p_paid_on is null or p_payment_method not in ('বিকাশ','নগদ','ব্যাংক') then raise exception 'লেনদেনের তথ্য সঠিক নয়'; end if;
+ select * into v_old from public.association_payments where id=p_payment_id for update;
+ if not found then raise exception 'লেনদেন পাওয়া যায়নি'; end if;
+ if v_old.reversed_at is not null then raise exception 'বাতিল করা জমা সংশোধন করা যাবে না'; end if;
+ perform 1 from public.members where id in (v_old.member_id,p_member_id) order by id for update;
+ if not exists(select 1 from public.members where id=p_member_id) then raise exception 'নির্বাচিত সদস্য পাওয়া যায়নি'; end if;
+ v_old_json:=to_jsonb(v_old)-'created_by';
+ update public.association_payments
+ set member_id=p_member_id,amount=p_amount,payment_method=p_payment_method,paid_on=p_paid_on,
+     reference=coalesce(p_reference,''),notes=coalesce(p_notes,'')
+ where id=p_payment_id;
+ select full_name into v_new_member_name from public.members where id=p_member_id;
+ v_new_json:=jsonb_build_object('id',p_payment_id,'member_id',p_member_id,'member_name',v_new_member_name,
+   'amount',p_amount,'payment_method',p_payment_method,'paid_on',p_paid_on,
+   'reference',coalesce(p_reference,''),'notes',coalesce(p_notes,''));
+ insert into public.association_audit_events(table_name,record_id,action,actor_id,old_data,new_data)
+ values('association_payments',p_payment_id,'UPDATE',auth.uid(),v_old_json,v_new_json);
+
+ for v_member_id in
+   select distinct member_uuid from unnest(array[v_old.member_id,p_member_id]) as u(member_uuid)
+ loop
+   select case when current_date >= least(date_trunc('month',current_date)::date+29,
+       (date_trunc('month',current_date)::date+interval '1 month - 1 day')::date)
+       then date_trunc('month',current_date)::date
+       else (date_trunc('month',current_date)::date-interval '1 month')::date end into v_cutoff;
+   if v_cutoff>=date '2026-05-01' then
+     insert into public.association_monthly_dues(member_id,due_month,due_amount)
+     select v_member_id,g.month_start,coalesce(m.legacy_current_share_amount,0)
+     from generate_series(date '2026-05-01',v_cutoff,interval '1 month') g(month_start)
+     join public.members m on m.id=v_member_id
+     on conflict(member_id,due_month) do update set due_amount=excluded.due_amount;
+   end if;
+   delete from public.association_payment_allocations a
+   using public.association_payments p
+   where a.payment_id=p.id and p.member_id=v_member_id;
+   for v_payment in
+     select id,amount from public.association_payments
+     where member_id=v_member_id and reversed_at is null order by paid_on,created_at,id
+   loop
+     v_left:=v_payment.amount;
+     for v_due in
+       select d.id,d.due_amount from public.association_monthly_dues d
+       where d.member_id=v_member_id order by d.due_month for update
+     loop
+       exit when v_left<=0;
+       select coalesce(sum(a.amount),0) into v_paid
+       from public.association_payment_allocations a where a.due_id=v_due.id;
+       v_apply:=least(v_left,greatest(v_due.due_amount-v_paid,0));
+       if v_apply>0 then
+         insert into public.association_payment_allocations(payment_id,due_id,amount)
+         values(v_payment.id,v_due.id,v_apply);
+         v_left:=v_left-v_apply;
+       end if;
+     end loop;
+     update public.association_payments set advance_amount=greatest(v_left,0) where id=v_payment.id;
+   end loop;
+ end loop;
+ select advance_amount into v_advance from public.association_payments where id=p_payment_id;
+ return jsonb_build_object('payment_id',p_payment_id,'member_id',p_member_id,
+   'member_name',v_new_member_name,'amount',p_amount,'advance',coalesce(v_advance,0));
+end;
+$$;
+
+create or replace function public.update_association_fine_payment(
+ p_id uuid,p_member_id uuid,p_amount numeric,p_paid_on date,p_method text,p_reference text default '',p_notes text default ''
+) returns uuid language plpgsql security definer set search_path=public as $$
+declare v_old public.association_fine_payments%rowtype;
+begin
+ if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ জরিমানার জমা সংশোধন করতে পারবেন'; end if;
+ if p_amount is null or p_amount<=0 or p_paid_on is null or p_method not in ('বিকাশ','নগদ','ব্যাংক') then raise exception 'জরিমানার জমার তথ্য সঠিক নয়'; end if;
+ select * into v_old from public.association_fine_payments where id=p_id for update;
+ if not found then raise exception 'জরিমানার জমা পাওয়া যায়নি'; end if;
+ if v_old.reversed_at is not null then raise exception 'বাতিল করা জরিমানার জমা সংশোধন করা যাবে না'; end if;
+ perform 1 from public.members where id in (v_old.member_id,p_member_id) order by id for update;
+ if not exists(select 1 from public.members where id=p_member_id) then raise exception 'সদস্য পাওয়া যায়নি'; end if;
+ update public.association_fine_payments set member_id=p_member_id,amount=p_amount,paid_on=p_paid_on,payment_method=p_method,
+  reference=coalesce(p_reference,''),notes=coalesce(p_notes,'') where id=p_id;
+ perform public.rebuild_association_fine_allocations(array[v_old.member_id,p_member_id]);
+ return p_id;
+end $$;
+
+create or replace function public.update_association_fine(
+ p_id uuid,p_member_id uuid,p_fine_month date,p_amount numeric,p_reason text default ''
+) returns uuid language plpgsql security definer set search_path=public as $$
+declare v_old public.association_fines%rowtype;
+begin
+ if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ জরিমানা সংশোধন করতে পারবেন'; end if;
+ if p_fine_month is null or extract(day from p_fine_month)<>1 or p_amount is null or p_amount<=0 then raise exception 'জরিমানার তথ্য সঠিক নয়'; end if;
+ select * into v_old from public.association_fines where id=p_id for update;
+ if not found then raise exception 'জরিমানার রেকর্ড পাওয়া যায়নি'; end if;
+ if v_old.reversed_at is not null then raise exception 'বাতিল করা জরিমানা সংশোধন করা যাবে না'; end if;
+ perform 1 from public.members where id in (v_old.member_id,p_member_id) order by id for update;
+ if not exists(select 1 from public.members where id=p_member_id) then raise exception 'সদস্য পাওয়া যায়নি'; end if;
+ update public.association_fines set member_id=p_member_id,fine_month=p_fine_month,amount=p_amount,reason=coalesce(p_reason,'')
+ where id=p_id;
+ perform public.rebuild_association_fine_allocations(array[v_old.member_id,p_member_id]);
+ return p_id;
+end $$;
+
+create or replace function public.update_association_investment_transaction(
+ p_id uuid,p_investment_id uuid,p_type text,p_date date,p_amount numeric,p_method text,
+ p_reference text default '',p_notes text default '',p_distributable_profit numeric default 0
+) returns uuid language plpgsql security definer set search_path=public as $$
+declare v_old public.association_investment_transactions%rowtype;
+ v_cash numeric(14,2);v_capital numeric(14,2);v_member numeric(14,2);v_income numeric(14,2);v_expense numeric(14,2);
+ v_old_ctrl jsonb;v_new_ctrl jsonb;v_profit_delta numeric(14,2);v_share_delta numeric(14,2);
+begin
+ if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ বিনিয়োগের লেনদেন সংশোধন করতে পারবেন'; end if;
+ if p_date is null or p_amount is null or p_amount<=0 or p_type not in ('invest','principal_return','profit','loss')
+  or p_method not in ('বিকাশ','নগদ','ব্যাংক') then raise exception 'লেনদেনের তথ্য সঠিক নয়'; end if;
+ if p_type='profit' then
+  if coalesce(p_distributable_profit,0)<0 or p_distributable_profit>p_amount then raise exception 'শেয়ারযোগ্য লাভ বাস্তব লাভের বেশি হতে পারবে না'; end if;
+ elsif coalesce(p_distributable_profit,0)<>0 then raise exception 'শুধু বাস্তব লাভের সঙ্গে শেয়ারযোগ্য অংশ থাকবে'; end if;
+ select * into v_old from public.association_investment_transactions where id=p_id for update;
+ if not found then raise exception 'বিনিয়োগের লেনদেন পাওয়া যায়নি'; end if;
+ if v_old.reversed_at is not null then raise exception 'বাতিল করা বিনিয়োগ লেনদেন সংশোধন করা যাবে না'; end if;
+ if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then
+  if p_type<>'invest' or p_investment_id<>v_old.investment_id then
+   raise exception 'প্রাথমিক বিনিয়োগের রেকর্ডের ধরন বা বিনিয়োগ পরিবর্তন করা যাবে না; শুধু তারিখ ও পরিমাণ সংশোধন করা যাবে';
+  end if;
+ end if;
+ perform 1 from public.association_investments where id in (v_old.investment_id,p_investment_id) order by id for update;
+ if not exists(select 1 from public.association_investments where id=p_investment_id) then raise exception 'বিনিয়োগ পাওয়া যায়নি'; end if;
+ select coalesce(sum(amount),0) into v_member from public.association_payments;
+ select coalesce(sum(case when direction='income' then amount else 0 end),0),coalesce(sum(case when direction='expense' then amount else 0 end),0)
+ into v_income,v_expense from public.association_fund_transactions where reversed_at is null;
+ select v_member+v_income-v_expense-coalesce(sum(case when transaction_type='invest' then amount when transaction_type='principal_return' then -amount when transaction_type='profit' then -amount else 0 end),0)
+ into v_cash from public.association_investment_transactions where id<>p_id;
+ select coalesce(sum(case when transaction_type='invest' then amount when transaction_type in ('principal_return','loss') then -amount else 0 end),0)
+ into v_capital from public.association_investment_transactions where investment_id=p_investment_id and id<>p_id;
+ if p_type='invest' and p_amount>v_cash then raise exception 'পর্যাপ্ত নগদ তহবিল নেই'; end if;
+ if p_type in ('principal_return','loss') and p_amount>v_capital then raise exception 'ফেরত/ক্ষতির পরিমাণ অবশিষ্ট মূলধনের বেশি হতে পারবে না'; end if;
+ update public.association_investment_transactions set investment_id=p_investment_id,transaction_type=p_type,
+  transaction_date=p_date,amount=p_amount,payment_method=p_method,reference=coalesce(p_reference,''),
+  notes=coalesce(p_notes,''),distributable_profit_amount=case when p_type='profit' then coalesce(p_distributable_profit,0) else 0 end
+ where id=p_id;
+ if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then
+  update public.association_investments set principal=p_amount,invested_on=p_date,updated_at=now() where id=v_old.investment_id;
+ end if;
+ if v_old.transaction_type='profit' or p_type='profit' then
+  v_profit_delta=(case when p_type='profit' then p_amount else 0 end)-(case when v_old.transaction_type='profit' then v_old.amount else 0 end);
+  v_share_delta=(case when p_type='profit' then coalesce(p_distributable_profit,0) else 0 end)-(case when v_old.transaction_type='profit' then v_old.distributable_profit_amount else 0 end);
+  select to_jsonb(c) into v_old_ctrl from public.association_profit_controls c where c.control_key='current' for update;
+  update public.association_profit_controls c set total_earned_profit=greatest(0,c.total_earned_profit+v_profit_delta),
+   distributable_profit=greatest(0,c.distributable_profit+v_share_delta),updated_by=auth.uid(),updated_at=now()
+  where c.control_key='current' returning to_jsonb(c) into v_new_ctrl;
+  insert into public.association_profit_control_history(old_values,new_values,reason,actor_id)
+  values(v_old_ctrl,v_new_ctrl,'বিনিয়োগ লাভের লেনদেন সংশোধন: '||p_id,auth.uid());
+ end if;
+ return p_id;
+end $$;
