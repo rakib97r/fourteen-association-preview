@@ -2,8 +2,7 @@
 create or replace function public.current_user_verified_email()
 returns text language sql stable security definer set search_path=''
 as $$
-  select lower(u.email::text) from auth.users u
-  where u.id=auth.uid() and u.email is not null limit 1;
+  select lower(u.email::text) from auth.users u where u.id=auth.uid() and u.email is not null limit 1;
 $$;
 revoke all on function public.current_user_verified_email() from public, anon;
 grant execute on function public.current_user_verified_email() to authenticated;
@@ -13,20 +12,16 @@ returns table(user_id uuid, email text, full_name text, role text)
 language plpgsql stable security definer set search_path=public
 as $$
 begin
-  if not public.is_association_treasurer() then
-    raise exception 'শুধু কোষাধ্যক্ষ দায়িত্বশীলদের অ্যাকাউন্ট পরিচালনা করতে পারবেন';
-  end if;
-  return query
-    select u.id, u.email::text, coalesce(p.full_name,''), lower(coalesce(p.role,'member'))
-    from auth.users u
-    left join public.user_profiles p on p.id=u.id
-    order by coalesce(p.full_name,''), u.email;
+  if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ দায়িত্বশীলদের অ্যাকাউন্ট পরিচালনা করতে পারবেন'; end if;
+  return query select u.id,u.email::text,coalesce(p.full_name,''),lower(coalesce(p.role,'member'))
+    from auth.users u left join public.user_profiles p on p.id=u.id
+    order by coalesce(p.full_name,''),u.email;
 end;
 $$;
 revoke all on function public.get_association_user_directory() from public, anon;
 grant execute on function public.get_association_user_directory() to authenticated;
 
-\n-- v23: approve only the exact member profile field submitted; retain legacy request compatibility.
+-- v23: approve only the exact member profile field submitted; retain legacy request compatibility.
 -- Persist both nominees submitted through member profile correction requests.
 create or replace function public.decide_member_profile_request(
   p_request_id uuid,
@@ -50,7 +45,9 @@ declare
   v_key text;
   v_text text;
   v_new jsonb;
-  v_parts text[];\n  v_old_email text;\n  v_auth_user_id uuid;
+  v_parts text[];
+  v_old_email text;
+  v_auth_user_id uuid;
 begin
   if auth.uid() is null then raise exception using message = 'লগইন প্রয়োজন'; end if;
   select exists(
@@ -77,7 +74,7 @@ begin
       v_text := case when v_new='null'::jsonb then '' else v_new #>> '{}' end;
 
       if v_key='email' then
-        if lower(trim(v_text)) !~ '^[a-z0-9.!#$%&''*+/=?^_`{|}~-]+@[a-z0-9-]+([.][a-z0-9-]+)+
+        if lower(trim(v_text)) !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+
         v_text := upper(trim(v_text));
         if v_text<>'' and v_text not in ('A+','A-','B+','B-','AB+','AB-','O+','O-') then
           raise exception using message = 'সঠিক রক্তের গ্রুপ নির্বাচন করতে হবে';
@@ -234,34 +231,24 @@ grant execute on function public.decide_member_profile_request(uuid,text,text) t
         v_text := lower(trim(v_text));
         select lower(coalesce(m.legacy_payload #>> '{profile,email}',''))
           into v_old_email from public.members m where m.id=v_request.member_id;
-        if v_old_email is null or v_old_email='' then
-          raise exception using message = 'সদস্যের বর্তমান ইমেইল পাওয়া যায়নি';
-        end if;
-        if v_text=v_old_email then
-          raise exception using message = 'নতুন ইমেইল বর্তমান ইমেইলের মতোই';
-        end if;
+        if v_old_email is null or v_old_email='' then raise exception using message = 'সদস্যের বর্তমান ইমেইল পাওয়া যায়নি'; end if;
+        if v_text=v_old_email then raise exception using message = 'নতুন ইমেইল বর্তমান ইমেইলের মতোই'; end if;
         if exists(select 1 from public.members m where m.id<>v_request.member_id
           and lower(coalesce(m.legacy_payload #>> '{profile,email}',''))=v_text) then
           raise exception using message = 'এই ইমেইল অন্য সদস্যের সঙ্গে যুক্ত';
         end if;
-        select u.id into v_auth_user_id from auth.users u
-          where lower(u.email)=v_old_email limit 1;
-        if v_auth_user_id is null then
-          raise exception using message = 'পুরোনো ইমেইলের লগইন অ্যাকাউন্ট পাওয়া যায়নি';
-        end if;
+        select u.id into v_auth_user_id from auth.users u where lower(u.email)=v_old_email limit 1;
+        if v_auth_user_id is null then raise exception using message = 'পুরোনো ইমেইলের লগইন অ্যাকাউন্ট পাওয়া যায়নি'; end if;
         if exists(select 1 from auth.users u where u.id<>v_auth_user_id and lower(u.email)=v_text) then
           raise exception using message = 'এই ইমেইল ইতোমধ্যে অন্য লগইন অ্যাকাউন্টে ব্যবহৃত';
         end if;
-        update auth.users set email=v_text, email_confirmed_at=coalesce(email_confirmed_at,now()),
-          email_change='', email_change_token_current='', email_change_confirm_status=0,
-          updated_at=now()
-          where id=v_auth_user_id;
+        update auth.users set email=v_text, email_change='', email_change_token_current='',
+          email_change_confirm_status=0, updated_at=now() where id=v_auth_user_id;
         if not found then raise exception using message = 'লগইন ইমেইল হালনাগাদ করা যায়নি'; end if;
         update auth.identities set identity_data=jsonb_set(coalesce(identity_data,'{}'::jsonb),'{email}',to_jsonb(v_text),true),
-          updated_at=now()
-          where user_id=v_auth_user_id and provider='email';
-        update public.members m set legacy_payload=jsonb_set(
-          coalesce(m.legacy_payload,'{}'::jsonb),'{profile}',
+          updated_at=now() where user_id=v_auth_user_id and provider='email';
+        if not found then raise exception using message = 'ইমেইল লগইন পরিচয় হালনাগাদ করা যায়নি'; end if;
+        update public.members m set legacy_payload=jsonb_set(coalesce(m.legacy_payload,'{}'::jsonb),'{profile}',
           coalesce(m.legacy_payload->'profile','{}'::jsonb)||jsonb_build_object('email',v_text),true)
           where m.id=v_request.member_id;
       elsif v_key='blood_group' then
