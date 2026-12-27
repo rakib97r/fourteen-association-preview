@@ -1030,7 +1030,12 @@ function enterFeature(title,push=true){
   if(panel==='membersPanel')loadMembers();
  }else if(window.FourteenModules){
   const role=window.currentFourteenRole==='treasurer'?'treasurer':'member';
-  window.FourteenModules.render(title,$('featureContent'),{role});
+  try{
+   window.FourteenModules.render(title,$('featureContent'),{role});
+  }catch(error){
+   console.error('Feature page render failed:',title,error);
+   showFeatureRecovery('এই পৃষ্ঠাটি খুলতে সমস্যা হয়েছে। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
+  }
  }else{
   const section=document.createElement('section');
   section.className='card module-panel';
@@ -1040,6 +1045,25 @@ function enterFeature(title,push=true){
  window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
  $('featurePage').scrollIntoView({block:'start',behavior:'instant'});
 }
+function showFeatureRecovery(message){
+ const host=$('featureContent');
+ if(!host)return;
+ host.innerHTML='<section class="card module-panel"><div class="title">পৃষ্ঠাটি খুলতে সমস্যা হয়েছে</div><p class="sub">'+String(message||'অ্যাপে একটি সমস্যা হয়েছে।')+'</p><button type="button" class="btn primary" id="featureRecoveryHome">হোমে ফিরে যান</button><button type="button" class="btn soft" id="featureRecoveryReload" style="width:100%;margin-top:10px">পৃষ্ঠাটি আবার চালু করুন</button></section>';
+ $('featureRecoveryHome')?.addEventListener('click',goHome);
+ $('featureRecoveryReload')?.addEventListener('click',()=>location.reload());
+}
+window.addEventListener('error',event=>{
+ if($('featurePage')&&!$('featurePage').classList.contains('hidden')){
+  console.error('Uncaught app error:',event.error||event.message);
+  showFeatureRecovery('এই পৃষ্ঠায় অপ্রত্যাশিত সমস্যা হয়েছে। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
+ }
+});
+window.addEventListener('unhandledrejection',event=>{
+ if($('featurePage')&&!$('featurePage').classList.contains('hidden')){
+  console.error('Unhandled app operation:',event.reason);
+  showFeatureRecovery('এই পৃষ্ঠার একটি কাজ সম্পন্ন হয়নি। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
+ }
+});
 function goHome(){
  history.replaceState({fourteenView:'home'},'','#home');
  $('memberDetail')?.classList.add('hidden');
@@ -1060,11 +1084,7 @@ window.__fourteenHandleBack=function(){
  const detail=$('memberDetail');
  if(detail&&!detail.classList.contains('hidden')){detail.classList.add('hidden');return true;}
  const feature=$('featurePage');
- if(feature&&!feature.classList.contains('hidden')){
-  if(history.state?.fourteenView==='feature'||history.state?.fourteenView==='all'){history.back();}
-  else{goHome();}
-  return true;
- }
+ if(feature&&!feature.classList.contains('hidden')){goHome();return true;}
  return false;
 };
 window.addEventListener('popstate',e=>renderNavigationState(e.state));
