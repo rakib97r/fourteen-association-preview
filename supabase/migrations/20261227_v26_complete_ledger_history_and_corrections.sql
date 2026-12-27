@@ -86,9 +86,9 @@ begin
   v_profit_delta=(case when p_type='profit' then p_amount else 0 end)-(case when v_old.transaction_type='profit' then v_old.amount else 0 end);
   v_share_delta=(case when p_type='profit' then coalesce(p_distributable_profit,0) else 0 end)-(case when v_old.transaction_type='profit' then v_old.distributable_profit_amount else 0 end);
   select to_jsonb(c) into v_old_ctrl from public.association_profit_controls c where c.control_key='current' for update;
-  update public.association_profit_controls set total_earned_profit=greatest(0,total_earned_profit+v_profit_delta),
-   distributable_profit=greatest(0,distributable_profit+v_share_delta),updated_by=auth.uid(),updated_at=now()
-  where control_key='current' returning to_jsonb(association_profit_controls.*) into v_new_ctrl;
+  update public.association_profit_controls c set total_earned_profit=greatest(0,c.total_earned_profit+v_profit_delta),
+   distributable_profit=greatest(0,c.distributable_profit+v_share_delta),updated_by=auth.uid(),updated_at=now()
+  where c.control_key='current' returning to_jsonb(c) into v_new_ctrl;
   insert into public.association_profit_control_history(old_values,new_values,reason,actor_id)
   values(v_old_ctrl,v_new_ctrl,'বিনিয়োগ লাভের লেনদেন সংশোধন: '||p_id,auth.uid());
  end if;
