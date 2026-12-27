@@ -178,6 +178,117 @@ async function renderInvestmentWorkspace(target,ctx){
  form.addEventListener("submit",async e=>{e.preventDefault();const b=form.querySelector('[type=submit]'),v=new FormData(form),st=form.querySelector("#investmentStatus");b.disabled=true;try{const {error}=await client.rpc("save_association_investment",{p_id:null,p_title:String(v.get("title")).trim(),p_institution:"",p_invested_on:v.get("invested_on"),p_maturity_on:v.get("maturity_on")||null,p_principal:Number(v.get("principal")),p_expected_return:Number(v.get("expected_return")||0),p_status:"active",p_notes:String(v.get("notes")||"").trim(),p_investment_type:v.get("investment_type")});if(error)throw error;st.textContent="বিনিয়োগ ও নগদ থেকে মূলধন স্থানান্তর সংরক্ষিত হয়েছে।";form.reset();form.elements.invested_on.value=new Date().toISOString().slice(0,10);await load();}catch(err){st.textContent="সংরক্ষণ হয়নি: "+err.message;}finally{b.disabled=false;}});
  txform.addEventListener("submit",async e=>{e.preventDefault();const b=txform.querySelector('[type=submit]'),v=new FormData(txform),st=txform.querySelector("#investmentTxStatus");b.disabled=true;try{const amount=Number(v.get("amount")),shareable=v.get("type")==="profit"?Math.round(amount*0.9*100)/100:0;const {error}=await client.rpc("record_association_investment_transaction",{p_investment_id:v.get("investment_id"),p_type:v.get("type"),p_date:v.get("date"),p_amount:amount,p_method:v.get("method"),p_reference:String(v.get("reference")||"").trim(),p_notes:String(v.get("notes")||"").trim(),p_distributable_profit:shareable});if(error)throw error;st.textContent=v.get("type")==="profit"?"বাস্তব লাভের ৯০% শেয়ারযোগ্য হিসেবে সংরক্ষিত হয়েছে।":"বিনিয়োগের লেনদেন সংরক্ষিত হয়েছে।";txform.reset();txform.elements.date.value=new Date().toISOString().slice(0,10);await load();}catch(err){st.textContent="সংরক্ষণ হয়নি: "+err.message;}finally{b.disabled=false;}});
 }
+
+
+async function renderAnnualReportWorkspace(target,ctx){
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){
+  target.innerHTML='<div class="notice">বাৎসরিক রিপোর্ট শুধু কোষাধ্যক্ষ তৈরি করতে পারবেন।</div>';return;
+ }
+ const client=window.FourteenBackend.client;
+ const nowYear=new Date().getFullYear();
+ const years=Array.from({length:Math.max(1,nowYear-2025+1)},(_,i)=>nowYear-i);
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">ANNUAL REPORT</div><div class="title">বাৎসরিক রিপোর্ট</div></div><button type="button" class="btn soft" id="annualBack">← ফিরে যাও</button></div><p class="sub">বছর নির্বাচন করে অ্যাসোসিয়েশনের পূর্ণ আর্থিক ও কার্যক্রমের রিপোর্ট PDF তৈরি করো।</p><div class="profile-section"><label for="annualYear">রিপোর্টের বছর</label><select id="annualYear">'+years.map(y=>'<option value="'+y+'" '+(y===nowYear?'selected':'')+'>'+y.toLocaleString("bn-BD")+'</option>').join("")+'</select><div class="detail-grid"><div class="detail-cell"><small>রিপোর্ট শুরুর তারিখ</small><b id="annualFromLabel"></b></div><div class="detail-cell"><small>রিপোর্ট শেষের তারিখ</small><b id="annualToLabel"></b></div></div><button type="button" class="btn primary" id="annualGenerate">বাৎসরিক রিপোর্ট PDF তৈরি</button><div class="notice" id="annualStatus" aria-live="polite">রিপোর্টে সার্ভারে সংরক্ষিত লেজারের তথ্য ব্যবহার হবে।</div></div><div class="profile-section"><div class="profile-section-title">রিপোর্টে যা থাকবে</div><div class="detail-grid">'+[['সদস্য ও শেয়ার','সদস্য সংখ্যা, নতুন যোগদান ও বর্তমান শেয়ার'],['চাঁদা ও জমা','নির্ধারিত চাঁদা, আদায়, বকেয়া ও অগ্রিম'],['জরিমানা','ধার্য, আদায় ও অনাদায়ী জরিমানা'],['আয়-ব্যয়','অন্যান্য আয়, ব্যয় ও নিট উদ্বৃত্ত'],['বিনিয়োগ','নতুন বিনিয়োগ, মূলধন ফেরত, লাভ ও ক্ষতি'],['তহবিল','শুরুর ও শেষের নগদ এবং বিনিয়োগে থাকা মূলধন'],['কার্যক্রম','নির্বাচিত বছরে রেকর্ড করা কার্যক্রম ও সিদ্ধান্ত']].map(([a,b])=>'<div class="detail-cell"><small>'+a+'</small><b>'+b+'</b></div>').join("")+'</div></div></section>';
+ const yearEl=target.querySelector("#annualYear"),fromLabel=target.querySelector("#annualFromLabel"),toLabel=target.querySelector("#annualToLabel"),status=target.querySelector("#annualStatus"),generate=target.querySelector("#annualGenerate");
+ const setPeriod=()=>{const y=Number(yearEl.value);fromLabel.textContent="০১ জানুয়ারি "+y.toLocaleString("bn-BD");toLabel.textContent="৩১ ডিসেম্বর "+y.toLocaleString("bn-BD");};
+ target.querySelector("#annualBack").addEventListener("click",()=>window.exitFeature?.());
+ yearEl.addEventListener("change",setPeriod);setPeriod();
+ const fmt=n=>money(Math.round((Number(n)||0)*100)/100);
+ const sum=(arr,fn)=>arr.reduce((a,x)=>a+(Number(fn(x))||0),0);
+ const within=(d,start,end)=>!!d&&String(d)>=start&&String(d)<=end;
+ const escHtml=esc;
+ async function allRows(table,order="id"){
+  const out=[],size=1000;let from=0;
+  while(true){
+   const {data,error}=await client.from(table).select("*").order(order,{ascending:true}).range(from,from+size-1);
+   if(error)throw new Error(table+" টেবিল পড়া যায়নি: "+error.message);
+   const batch=data||[];out.push(...batch);if(batch.length<size)break;from+=size;
+  }
+  return out;
+ }
+ generate.addEventListener("click",async()=>{
+  const y=Number(yearEl.value),start=y+"-01-01",end=y+"-12-31";
+  const win=window.open("","_blank");
+  if(!win){status.textContent="PDF তৈরির নতুন উইন্ডো খোলা যায়নি। ব্রাউজারে পপ-আপ অনুমতি দাও।";return;}
+  generate.disabled=true;generate.textContent="রিপোর্ট তৈরি হচ্ছে…";status.textContent="সার্ভারের লেজার থেকে তথ্য সংগ্রহ হচ্ছে…";
+  try{
+   const names=["members","association_monthly_dues","association_payments","association_payment_allocations","association_fines","association_fine_payments","association_fine_allocations","association_fund_transactions","association_investment_transactions","association_investments","association_records"];
+   const tables={};let done=0;
+   for(const t of names){status.textContent="তথ্য সংগ্রহ হচ্ছে: "+t+" ("+(++done)+"/"+names.length+")";tables[t]=await allRows(t);}
+   let settings={association_name:"FOURTEEN ASSOCIATION",association_address:""};
+   const {data:settingData,error:settingError}=await client.from("association_profile_settings").select("association_name,association_address").eq("id",true).maybeSingle();
+   if(settingError)throw settingError;
+   if(settingData)settings={...settings,...settingData};
+   let signatures=[];
+   const {data:sigRows,error:sigError}=await client.from("association_officer_signatures").select("officer_role,storage_path");
+   if(sigError)throw sigError;
+   for(const [key,label] of [["president","সভাপতি"],["general_secretary","সাধারণ সম্পাদক"],["treasurer","কোষাধ্যক্ষ"]]){
+    const rec=(sigRows||[]).find(x=>x.officer_role===key);
+    if(rec?.storage_path){
+     const {data,error}=await client.storage.from("association-signatures").createSignedUrl(rec.storage_path,1800);
+     if(!error&&data?.signedUrl)signatures.push({key,label,url:data.signedUrl});
+    }
+   }
+   const members=tables.members||[],dues=tables.association_monthly_dues||[],payments=tables.association_payments||[],alloc=tables.association_payment_allocations||[],fines=tables.association_fines||[],finePayments=tables.association_fine_payments||[],fineAlloc=tables.association_fine_allocations||[],fund=tables.association_fund_transactions||[],itx=tables.association_investment_transactions||[],investments=tables.association_investments||[],records=tables.association_records||[];
+   const payById=new Map(payments.map(x=>[x.id,x])),finePayById=new Map(finePayments.map(x=>[x.id,x]));
+   const paidDueById=new Map(),paidFineById=new Map();
+   for(const a of alloc){const p=payById.get(a.payment_id);if(p&&String(p.paid_on)<=end)paidDueById.set(a.due_id,(paidDueById.get(a.due_id)||0)+Number(a.amount||0));}
+   for(const a of fineAlloc){const p=finePayById.get(a.fine_payment_id);if(p&&String(p.paid_on)<=end)paidFineById.set(a.fine_id,(paidFineById.get(a.fine_id)||0)+Number(a.amount||0));}
+   const yearPayments=payments.filter(x=>within(x.paid_on,start,end)),yearDues=dues.filter(x=>within(x.due_month,start,end)),yearFines=fines.filter(x=>within(x.fine_month,start,end)),yearFinePayments=finePayments.filter(x=>within(x.paid_on,start,end)),yearFund=fund.filter(x=>within(x.transaction_date,start,end)&&!x.reversed_at),yearItx=itx.filter(x=>within(x.transaction_date,start,end));
+   const duesAssessed=sum(yearDues,x=>x.due_amount),duesCollected=sum(yearPayments,x=>x.amount),duesAllocated=sum(alloc.filter(a=>{const p=payById.get(a.payment_id);return p&&within(p.paid_on,start,end);}),x=>x.amount),advanceCollected=sum(yearPayments,x=>x.advance_amount);
+   const arrearsAsOfEnd=sum(dues.filter(x=>String(x.due_month)<=end),x=>Math.max(0,Number(x.due_amount||0)-(paidDueById.get(x.id)||0)));
+   const fineAssessed=sum(yearFines,x=>x.amount),fineCollected=sum(yearFinePayments,x=>x.amount),fineOutstanding=sum(fines.filter(x=>String(x.fine_month)<=end),x=>Math.max(0,Number(x.amount||0)-(paidFineById.get(x.id)||0)));
+   const otherIncome=sum(yearFund.filter(x=>x.direction==="income"),x=>x.amount),expenses=sum(yearFund.filter(x=>x.direction==="expense"),x=>x.amount);
+   const invAdded=sum(yearItx.filter(x=>x.transaction_type==="invest"),x=>x.amount),principalReturned=sum(yearItx.filter(x=>x.transaction_type==="principal_return"),x=>x.amount),investmentProfit=sum(yearItx.filter(x=>x.transaction_type==="profit"),x=>x.amount),investmentLoss=sum(yearItx.filter(x=>x.transaction_type==="loss"),x=>x.amount),shareableProfit=sum(yearItx.filter(x=>x.transaction_type==="profit"),x=>x.distributable_profit_amount);
+   const cashAt=cutoff=>{
+    const p=sum(payments.filter(x=>String(x.paid_on)<=cutoff),x=>x.amount);
+    const f=sum(fund.filter(x=>String(x.transaction_date)<=cutoff&&!x.reversed_at),x=>x.direction==="income"?Number(x.amount):-Number(x.amount));
+    const t=sum(itx.filter(x=>String(x.transaction_date)<=cutoff),x=>x.transaction_type==="invest"?-Number(x.amount):(["principal_return","profit"].includes(x.transaction_type)?Number(x.amount):0));
+    return p+f+t;
+   };
+   const assetAt=cutoff=>sum(itx.filter(x=>String(x.transaction_date)<=cutoff),x=>x.transaction_type==="invest"?Number(x.amount):(["principal_return","loss"].includes(x.transaction_type)?-Number(x.amount):0));
+   const openingCash=cashAt((new Date(y,0,0)).toISOString().slice(0,10)),closingCash=cashAt(end),openingAsset=assetAt((new Date(y,0,0)).toISOString().slice(0,10)),closingAsset=assetAt(end);
+   const activeNow=members.filter(m=>m.legacy_active!==false&&String(m.status||"active").toLowerCase()==="active");
+   const joined=members.filter(m=>within(m.join_date,start,end));
+   const activeShares=sum(activeNow,m=>m.legacy_current_share_amount);
+   const activity=records.filter(r=>within(r.record_date,start,end));
+   const activityGroups={};activity.forEach(r=>{activityGroups[r.module_key]=(activityGroups[r.module_key]||0)+1;});
+   const monthNames=["জানু","ফেব্রু","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টে","অক্টো","নভে","ডিসে"];
+   const monthly=monthNames.map((label,idx)=>{const mm=String(idx+1).padStart(2,"0"),key=y+"-"+mm;return {label,dues:sum(yearPayments.filter(p=>String(p.paid_on).slice(0,7)===key),p=>p.amount),other:sum(yearFund.filter(p=>String(p.transaction_date).slice(0,7)===key&&p.direction==="income"),p=>p.amount),expense:sum(yearFund.filter(p=>String(p.transaction_date).slice(0,7)===key&&p.direction==="expense"),p=>p.amount)};});
+   const maxMonthly=Math.max(1,...monthly.flatMap(m=>[m.dues,m.other,m.expense]));
+   const bar=(value,max)=>'<span class="bar" style="width:'+Math.max(0,Math.min(100,Number(value)/max*100))+'%"></span>';
+   const section=(title,body)=>'<section class="report-section"><h2>'+title+'</h2>'+body+'</section>';
+   const metric=(label,value)=>'<div class="metric"><small>'+label+'</small><b>'+value+'</b></div>';
+   const table=(headers,rows)=>'<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+headers.length+'" class="empty">তথ্য নেই</td></tr>')+'</tbody></table>';
+   const moneyCell=n=>escHtml(fmt(n));
+   const monthlyRows=monthly.map(m=>[m.label,bar(m.dues,maxMonthly)+" "+moneyCell(m.dues),bar(m.other,maxMonthly)+" "+moneyCell(m.other),bar(m.expense,maxMonthly)+" "+moneyCell(m.expense)]);
+   const fundRows=yearFund.slice().sort((a,b)=>String(a.transaction_date).localeCompare(String(b.transaction_date))).map(x=>[escHtml(x.transaction_date),x.direction==="income"?"আয়":"ব্যয়",escHtml(x.category),escHtml(x.description),moneyCell(x.amount)]);
+   const invRows=yearItx.slice().sort((a,b)=>String(a.transaction_date).localeCompare(String(b.transaction_date))).map(x=>[escHtml(x.transaction_date),({invest:"নতুন বিনিয়োগ",principal_return:"মূলধন ফেরত",profit:"বাস্তব লাভ",loss:"বিনিয়োগে ক্ষতি"})[x.transaction_type]||escHtml(x.transaction_type),moneyCell(x.amount),x.transaction_type==="profit"?moneyCell(x.distributable_profit_amount):"—",escHtml(x.notes||"—")]);
+   const activityRows=Object.entries(activityGroups).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[escHtml(k),Number(v).toLocaleString("bn-BD")]);
+   const sigHtml=signatures.map(s=>'<div class="sig"><div class="sig-img">'+(s.url?'<img src="'+s.url+'" alt="'+s.label+' স্বাক্ষর">':'')+'</div><div class="sig-line">'+s.label+'</div></div>').join("");
+   const netSurplus=otherIncome+investmentProfit-expenses-investmentLoss;
+   const reportHtml='<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>বাৎসরিক রিপোর্ট '+y+'</title><style>'+
+    '@page{size:A4;margin:13mm}*{box-sizing:border-box}body{font-family:"Noto Sans Bengali","Nirmala UI",sans-serif;color:#17271d;font-size:10px;line-height:1.5;margin:0}h1{font-size:24px;margin:0 0 4px}h2{font-size:15px;color:#07552d;border-bottom:1px solid #cddfd1;padding-bottom:5px;margin:0 0 10px}.cover{text-align:center;padding:20px 0 12px;border-bottom:2px solid #08783b;margin-bottom:16px}.cover img{width:62px;height:62px;object-fit:contain}.org{font-size:18px;font-weight:800;color:#07552d}.address{font-size:10px;color:#52675a}.period{font-size:14px;font-weight:700;margin-top:12px}.meta{display:flex;justify-content:space-between;margin:10px 0 16px;color:#52675a}.report-section{margin:0 0 18px;break-inside:avoid}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 15px}.metric{border:1px solid #d9e6dc;border-radius:7px;padding:8px;min-height:52px}.metric small{display:block;color:#5f7165;font-size:8px}.metric b{display:block;font-size:13px;margin-top:4px;color:#07552d}.metric.wide{grid-column:span 3}.note{font-size:8px;color:#5f7165;margin:8px 0}.report-section table{width:100%;border-collapse:collapse;font-size:8.5px;margin-top:6px}.report-section th{background:#eaf6ed;color:#17452c;text-align:left}.report-section th,.report-section td{border:1px solid #dce6df;padding:5px;vertical-align:top}.empty{text-align:center;color:#758278}.bar{display:inline-block;height:6px;min-width:2px;background:#17834a;border-radius:5px;vertical-align:middle;margin-right:4px}.legend{font-size:8px;color:#68776d;margin:4px 0 8px}.activity-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.activity-item{border:1px solid #dce6df;border-radius:6px;padding:7px}.activity-item b{float:right;color:#07552d}.signatures{display:flex;justify-content:space-between;gap:20px;margin-top:28px;break-inside:avoid}.sig{flex:1;text-align:center;font-size:9px}.sig-img{height:42px;display:flex;align-items:flex-end;justify-content:center}.sig-img img{max-width:115px;max-height:40px;object-fit:contain}.sig-line{border-top:1px solid #53645a;padding-top:5px;margin-top:3px}.footer{margin-top:18px;padding-top:7px;border-top:1px solid #dce6df;text-align:center;color:#718077;font-size:8px}.page-break{break-before:page}.report-table-wrap{overflow:visible}@media print{.report-section{break-inside:auto}.report-section h2{break-after:avoid}tr{break-inside:avoid}button{display:none}}'+
+    '</style><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet"></head><body>'+
+    '<header class="cover"><img src="./logo.svg" alt="লোগো"><div class="org">'+escHtml(settings.association_name||"FOURTEEN ASSOCIATION")+'</div><div class="address">'+escHtml(settings.association_address||"")+'</div><div class="period">বাৎসরিক প্রতিবেদন — '+y.toLocaleString("bn-BD")+'</div></header>'+
+    '<div class="meta"><span>প্রতিবেদনকাল: '+start+' থেকে '+end+'</span><span>প্রস্তুতের তারিখ: '+new Date().toLocaleDateString("bn-BD")+'</span></div>'+
+    section("১. সার্বিক আর্থিক সারাংশ",'<div class="metrics">'+metric("বছরের শুরুতে নগদ/ব্যাংক",fmt(openingCash))+metric("বছরের শেষে নগদ/ব্যাংক",fmt(closingCash))+metric("বছরের শুরুতে বিনিয়োগ সম্পদ",fmt(openingAsset))+metric("বছরের শেষে বিনিয়োগ সম্পদ",fmt(closingAsset))+metric("নিট তহবিল উদ্বৃত্ত / (ঘাটতি)",fmt(netSurplus))+metric("বছরের শেষে মোট তহবিল অবস্থান",fmt(closingCash+closingAsset))+'</div><p class="note">সদস্যদের জমা মূলধনী/সদস্য অবদান হিসেবে আলাদা দেখানো হয়েছে; আয় হিসেবে পুনরায় যোগ করা হয়নি। বিনিয়োগের ফেরত মূলধন আয় নয়। জরিমানার হিসাব মূল তহবিল থেকে পৃথক।</p>')+
+    section("২. সদস্য ও শেয়ার পরিস্থিতি",'<div class="metrics">'+metric("বর্তমানে সক্রিয় সদস্য",activeNow.length.toLocaleString("bn-BD"))+metric("নির্বাচিত বছরে যোগদান",joined.length.toLocaleString("bn-BD"))+metric("বর্তমান সক্রিয় সদস্যদের শেয়ার মূল্য",fmt(activeShares))+'</div><p class="note">সক্রিয় সদস্য ও শেয়ার মূল্য রিপোর্ট তৈরির দিনের বর্তমান তথ্য; অতীত বছরের নির্দিষ্ট দিনের সদস্যপদ-অবস্থা আলাদা ইতিহাস হিসেবে সংরক্ষিত না থাকায় সেটি অনুমান করা হয়নি।</p>')+
+    section("৩. চাঁদা, জমা ও বকেয়া",'<div class="metrics">'+metric("বছরে নির্ধারিত চাঁদা",fmt(duesAssessed))+metric("বছরে মোট সদস্য জমা",fmt(duesCollected))+metric("বছরে চাঁদায় সমন্বয়",fmt(duesAllocated))+metric("বছরে অগ্রিম জমা",fmt(advanceCollected))+metric("বছর শেষে চাঁদার বকেয়া",fmt(arrearsAsOfEnd))+metric("বছরে চাঁদা আদায়ের হার",duesAssessed>0?(duesAllocated/duesAssessed*100).toLocaleString("bn-BD",{maximumFractionDigits:1})+"%":"—")+'</div><p class="note">বছরের জমা মোট পরিমাণে চাঁদায় সমন্বয় ও অগ্রিম—দুই অংশই রয়েছে। বকেয়া হিসাব বছরশেষ পর্যন্ত নির্ধারিত চাঁদা থেকে বছরশেষ পর্যন্ত বরাদ্দকৃত অর্থ বাদ দিয়ে করা হয়েছে।</p>')+
+    section("৪. জরিমানা হিসাব",'<div class="metrics">'+metric("বছরে ধার্য জরিমানা",fmt(fineAssessed))+metric("বছরে জরিমানা আদায়",fmt(fineCollected))+metric("বছর শেষে অনাদায়ী জরিমানা",fmt(fineOutstanding))+'</div>')+
+    section("৫. মাসভিত্তিক জমা ও আয়-ব্যয়",'<div class="legend">বারের দৈর্ঘ্য নির্বাচিত বছরের সর্বোচ্চ মাসিক অঙ্কের তুলনায় দেখানো হয়েছে।</div>'+table(["মাস","সদস্য জমা","অন্যান্য আয়","ব্যয়"],monthlyRows))+
+    section("৬. আয়-ব্যয় ও তহবিল লেনদেন",'<div class="metrics">'+metric("অন্যান্য আয়",fmt(otherIncome))+metric("বিনিয়োগ থেকে বাস্তব লাভ",fmt(investmentProfit))+metric("মোট ব্যয়",fmt(expenses))+metric("বিনিয়োগে ক্ষতি",fmt(investmentLoss))+metric("নিট উদ্বৃত্ত / (ঘাটতি)",fmt(netSurplus))+'</div>'+table(["তারিখ","ধরন","খাত","বিবরণ","পরিমাণ"],fundRows))+
+    section("৭. বিনিয়োগ ও মুনাফা",'<div class="metrics">'+metric("নতুন বিনিয়োগ",fmt(invAdded))+metric("ফেরত মূলধন",fmt(principalReturned))+metric("বাস্তব বিনিয়োগ লাভ",fmt(investmentProfit))+metric("শেয়ারযোগ্য লাভ",fmt(shareableProfit))+metric("বিনিয়োগে ক্ষতি",fmt(investmentLoss))+'</div><p class="note">নতুন বিনিয়োগ ও ফেরত মূলধন নগদ প্রবাহের স্থানান্তর; এগুলো আয় বা ব্যয় হিসেবে গণনা করা হয়নি। শেয়ারযোগ্য লাভ বাস্তব লাভের অংশ, অতিরিক্ত আয় নয়।</p>'+table(["তারিখ","লেনদেন","পরিমাণ","শেয়ারযোগ্য লাভ","মন্তব্য"],invRows))+
+    section("৮. কার্যক্রম ও সিদ্ধান্তের রেকর্ড",'<div class="activity-grid">'+(activityRows.length?activityRows.map(([k,v])=>'<div class="activity-item">'+k+'<b>'+v+'</b></div>').join(""):'<div class="activity-item">নির্বাচিত বছরে কোনো কার্যক্রম রেকর্ড পাওয়া যায়নি।</div>')+'</div><p class="note">এই অংশে অ্যাপের কার্যক্রম রেকর্ডের তারিখ অনুযায়ী গণনা দেখানো হয়েছে; আলাদা সভার কার্যবিবরণী না থাকলে সভার সিদ্ধান্ত অনুমান করে যোগ করা হয়নি।</p>')+
+    '<div class="signatures">'+sigHtml+'<div class="sig"><div class="sig-img"></div><div class="sig-line">নিরীক্ষক</div></div></div><div class="footer">এই প্রতিবেদন অ্যাসোসিয়েশনের সংরক্ষিত ডিজিটাল লেজারের ভিত্তিতে স্বয়ংক্রিয়ভাবে তৈরি। হিসাব যাচাই ও অনুমোদনের জন্য সংশ্লিষ্ট কর্মকর্তাদের স্বাক্ষর প্রয়োজন।</div>'+
+    '<script>window.addEventListener("load",async()=>{try{await Promise.all(Array.from(document.images).map(x=>x.decode().catch(()=>{})))}finally{setTimeout(()=>window.print(),250)}});<\/script></body></html>';
+   win.document.open();win.document.write(reportHtml);win.document.close();
+   status.textContent="বাৎসরিক রিপোর্ট প্রস্তুত। PDF সংরক্ষণের জন্য Print dialog-এ “Save as PDF” নির্বাচন করো।";
+  }catch(err){win.document.open();win.document.write('<p style="font-family:sans-serif;padding:20px">রিপোর্ট তৈরি হয়নি: '+escHtml(err.message)+'</p>');win.document.close();status.textContent="রিপোর্ট তৈরি হয়নি: "+err.message;}
+  finally{generate.disabled=false;generate.textContent="বাৎসরিক রিপোর্ট PDF তৈরি";}
+ });
+}
+
+
 async function renderFinancialReport(target,ctx){
  if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই রিপোর্ট শুধু Treasurer দেখতে পারবেন।</div>';return;}
  const client=window.FourteenBackend.client;
@@ -543,6 +654,7 @@ function render(title,target,ctx){
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
  if(title==="বকেয়া ব্যবস্থাপনা"){renderArrearsWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
+ if(title==="বাৎসরিক রিপোর্ট"){renderAnnualReportWorkspace(target,ctx);return;}
  if(["রিপোর্ট বিবরণী","লাভ ক্ষতি"].includes(title)){renderFinancialReport(target,ctx);return;}
  let sectionIndex=0;
  target.innerHTML="";
