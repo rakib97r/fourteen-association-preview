@@ -199,25 +199,17 @@ async function renderArrearsWorkspace(target,ctx){
  target.querySelector("#arrearsBack").addEventListener("click",()=>window.exitFeature?.());
  const totals=target.querySelector("#arrearsTotals"),rows=target.querySelector("#arrearsRows"),status=target.querySelector("#arrearsStatus");
  try{
-  const {data:members,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("member_id",{ascending:true});
+  const {data,error}=await client.rpc("get_association_arrears_overview");
   if(error)throw error;
-  const statements=await Promise.all((members||[]).map(async member=>{
-   const {data,error}=await client.rpc("get_association_member_statement",{p_member_id:member.id});
-   if(error)throw new Error((member.full_name||"একজন সদস্য")+": "+error.message);
-   const a=data||{};
-   const dues=Array.isArray(a.dues)?a.dues:[];
-   const outstanding=dues.filter(d=>Number(d.balance||0)>0);
-   const amount=outstanding.reduce((sum,d)=>sum+Number(d.balance||0),0);
-   const balance=Math.max(Number(a.dues_total||0)-Number(a.dues_paid||0),0);
-   return {member,months:outstanding.length,amount:amount>0?amount:balance,advance:Number(a.advance_total||0),monthLabels:outstanding.map(d=>String(d.month||"").slice(0,7)).filter(Boolean)};
-  }));
-  const dueMembers=statements.filter(x=>x.amount>0).sort((a,b)=>b.amount-a.amount);
-  const totalAmount=dueMembers.reduce((sum,x)=>sum+x.amount,0);
-  const totalMonths=dueMembers.reduce((sum,x)=>sum+x.months,0);
-  const advanceMembers=statements.filter(x=>x.advance>0).sort((a,b)=>b.advance-a.advance);
-  const totalAdvance=advanceMembers.reduce((sum,x)=>sum+x.advance,0);
+  const records=Array.isArray(data?.members)?data.members:[];
+  const dueMembers=records.filter(x=>Number(x.outstanding_amount||0)>0).sort((a,b)=>Number(b.outstanding_amount)-Number(a.outstanding_amount));
+  const advanceMembers=records.filter(x=>Number(x.advance_amount||0)>0).sort((a,b)=>Number(b.advance_amount)-Number(a.advance_amount));
+  const totalAmount=dueMembers.reduce((sum,x)=>sum+Number(x.outstanding_amount||0),0);
+  const totalMonths=dueMembers.reduce((sum,x)=>sum+Number(x.outstanding_months||0),0);
+  const totalAdvance=advanceMembers.reduce((sum,x)=>sum+Number(x.advance_amount||0),0);
   totals.innerHTML=[["বকেয়া সদস্য",dueMembers.length+" জন"],["মোট বকেয়া মাস",totalMonths+" মাস"],["সর্বমোট বকেয়া",money(totalAmount)],["অগ্রিম জমাদাতা",advanceMembers.length+" জন"],["মোট অগ্রিম",money(totalAdvance)]].map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join("");
-  rows.innerHTML='<div class="profile-section-title">বকেয়া থাকা সদস্যদের তালিকা</div>'+(dueMembers.length?dueMembers.map(x=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(x.member.full_name||"নাম নেই")+'</b><small>সদস্য নম্বর: '+esc(x.member.member_id||x.member.legacy_id||"—")+'</small><small>বকেয়া মাস: '+(x.months?x.months+" মাস":"মাসভিত্তিক তথ্য নেই")+(x.monthLabels.length?" · "+esc(x.monthLabels.join(", ")):"")+'</small></span><strong class="member-amount">'+money(x.amount)+'</strong></div>').join(""):'<div class="module-empty">বর্তমানে কোনো সদস্যের মাসিক চাঁদা বকেয়া নেই।</div>')+'<div class="profile-section-title" style="margin-top:18px">অগ্রিম জমা থাকা সদস্যদের তালিকা</div>'+(advanceMembers.length?advanceMembers.map(x=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(x.member.full_name||"নাম নেই")+'</b><small>সদস্য নম্বর: '+esc(x.member.member_id||x.member.legacy_id||"—")+'</small></span><strong class="member-amount">'+money(x.advance)+'</strong></div>').join(""):'<div class="module-empty">বর্তমানে কোনো সদস্যের অগ্রিম জমা নেই।</div>');
+  rows.innerHTML='<div class="profile-section-title">বকেয়া থাকা সদস্যদের তালিকা</div>'+(dueMembers.length?dueMembers.map(x=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(x.full_name||"নাম নেই")+'</b><small>সদস্য নম্বর: '+esc(x.member_id||"—")+'</small><small>বকেয়া মাস: '+Number(x.outstanding_months||0)+" মাস"+((x.month_labels||[]).length?" · "+esc(x.month_labels.join(", ")):"")+'</small></span><strong class="member-amount">'+money(x.outstanding_amount)+'</strong></div>').join(""):'<div class="module-empty">বর্তমানে কোনো সদস্যের মাসিক চাঁদা বকেয়া নেই।</div>')+'<div class="profile-section-title" style="margin-top:18px">অগ্রিম জমা থাকা সদস্যদের তালিকা</div>'+(advanceMembers.length?advanceMembers.map(x=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(x.full_name||"নাম নেই")+'</b><small>সদস্য নম্বর: '+esc(x.member_id||"—")+'</small></span><strong class="member-amount">'+money(x.advance_amount)+'</strong></div>').join(""):'<div class="module-empty">বর্তমানে কোনো সদস্যের অগ্রিম জমা নেই।</div>');
+
  }catch(e){
   rows.innerHTML='<div class="notice">হিসাব লোড করা যায়নি। আবার চেষ্টা করো।</div>';
   console.error("Outstanding dues load failed:",e);status.textContent="হিসাব লোড করা যায়নি। আবার চেষ্টা করো।";
