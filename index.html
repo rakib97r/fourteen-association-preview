@@ -292,7 +292,7 @@ async function loadDashboardMember(profile){
    .ilike('legacy_payload->profile->>email',email).maybeSingle();
   if(error)throw error;
   if(!data){
-   if((profile.role||'member').toLowerCase()!=='treasurer'){
+   if(!['treasurer','president','general_secretary','advisor'].includes((profile.role||'member').toLowerCase())){
     await FourteenBackend.signOut();showLogin();showError('এই ইমেইলটি সমিতির সক্রিয় সদস্যের তালিকায় পাওয়া যায়নি। সদস্য তালিকায় নিবন্ধিত ইমেইল ব্যবহার করো।');
    }return;
   }
@@ -333,7 +333,9 @@ function showDashboard(profile){
  setWelcomeIdentity(name,profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সাধারণ সদস্য'));
  $('homeAvatar').innerHTML='<img src="./logo.svg" alt="FOURTEEN ASSOCIATION লোগো">';
  $('homeMemberNo').textContent='সদস্য নম্বর: —';$('homePhone').textContent='';$('homeShare').textContent='মোট শেয়ার: —';$('homeArrears').textContent='বকেয়া মাস: হিসাব সংযুক্ত হয়নি';
- loadDashboardMember(profile);
+ if(!officer)loadDashboardMember(profile);
+ const roleNames={treasurer:'কোষাধ্যক্ষ',president:'সভাপতি',general_secretary:'সাধারণ সম্পাদক',advisor:'উপদেষ্টা',member:'সাধারণ সদস্য'};
+ setWelcomeIdentity(name,profile.position||profile.association_position||roleNames[role]||'সাধারণ সদস্য');
  const items=[['▣','জমা এন্ট্রি','#16a34a'],['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▤','বাৎসরিক রিপোর্ট','#0d9488'],['▧','মাসিক জমা রিপোর্ট','#0d9488'],['৳','আয় ব্যয়','#13b6c4'],['📈','বিনিয়োগ ব্যবস্থাপনা','#0d9488'],['◉',role==='treasurer'?'আমার অ্যাকাউন্ট':'বিনিয়োগ ও প্রাপ্য','#0d9488'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']];
  const officer=['president','general_secretary','advisor'].includes(role);
  const homeItems=role==='treasurer'?[...items.filter(([,title])=>title!=='আয় ব্যয়'),['⚖','দায়িত্বশীল অ্যাকাউন্ট','#0d9488']]:officer?[['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▤','বাৎসরিক রিপোর্ট','#0d9488'],['▧','মাসিক জমা রিপোর্ট','#0d9488'],['৳','সংগঠনের সারসংক্ষেপ','#13b6c4'],['📈','বিনিয়োগ ব্যবস্থাপনা','#0d9488'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']]:[['▣','আমার প্রোফাইল','#16a34a'],['▥','হিসাব বিবরণী','#f59e0b'],['📈','বিনিয়োগ ও প্রাপ্য','#0d9488'],['৳','সংগঠনের সারসংক্ষেপ','#13b6c4'],['♟','নোটিফিকেশন কেন্দ্র','#0d9488'],['⚙','আমার অ্যাকাউন্ট','#16a34a']];
