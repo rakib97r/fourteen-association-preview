@@ -67,6 +67,11 @@ begin
  elsif coalesce(p_distributable_profit,0)<>0 then raise exception 'শুধু বাস্তব লাভের সঙ্গে শেয়ারযোগ্য অংশ থাকবে'; end if;
  select * into v_old from public.association_investment_transactions where id=p_id for update;
  if not found then raise exception 'বিনিয়োগের লেনদেন পাওয়া যায়নি'; end if;
+ if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then
+  if p_type<>'invest' or p_investment_id<>v_old.investment_id then
+   raise exception 'প্রাথমিক বিনিয়োগের রেকর্ডের ধরন বা বিনিয়োগ পরিবর্তন করা যাবে না; শুধু তারিখ ও পরিমাণ সংশোধন করা যাবে';
+  end if;
+ end if;
  perform 1 from public.association_investments where id in (v_old.investment_id,p_investment_id) order by id for update;
  if not exists(select 1 from public.association_investments where id=p_investment_id) then raise exception 'বিনিয়োগ পাওয়া যায়নি'; end if;
  select coalesce(sum(amount),0) into v_member from public.association_payments;
@@ -82,6 +87,9 @@ begin
   transaction_date=p_date,amount=p_amount,payment_method=p_method,reference=coalesce(p_reference,''),
   notes=coalesce(p_notes,''),distributable_profit_amount=case when p_type='profit' then coalesce(p_distributable_profit,0) else 0 end
  where id=p_id;
+ if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then
+  update public.association_investments set principal=p_amount,invested_on=p_date,updated_at=now() where id=v_old.investment_id;
+ end if;
  if v_old.transaction_type='profit' or p_type='profit' then
   v_profit_delta=(case when p_type='profit' then p_amount else 0 end)-(case when v_old.transaction_type='profit' then v_old.amount else 0 end);
   v_share_delta=(case when p_type='profit' then coalesce(p_distributable_profit,0) else 0 end)-(case when v_old.transaction_type='profit' then v_old.distributable_profit_amount else 0 end);
