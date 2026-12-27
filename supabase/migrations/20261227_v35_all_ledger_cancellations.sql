@@ -88,15 +88,29 @@ end $$;
 
 create or replace function public.reverse_association_investment_transaction(p_id uuid,p_reason text)
 returns uuid language plpgsql security definer set search_path=public as $$
-declare v_old public.association_investment_transactions%rowtype; v_cash numeric(14,2); v_capital numeric(14,2);
+declare v_old public.association_investment_transactions%rowtype; v_cash numeric(14,2); v_capital numeric(14,2); v_old_ctrl jsonb; v_new_ctrl jsonb;
 begin
  if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ বিনিয়োগের লেনদেন বাতিল করতে পারবেন'; end if;
  if coalesce(length(trim(p_reason)),0)<5 then raise exception 'বাতিলের কারণ কমপক্ষে ৫ অক্ষরে লিখতে হবে'; end if;
  select * into v_old from public.association_investment_transactions where id=p_id and reversed_at is null for update;
  if not found then raise exception 'সক্রিয় বিনিয়োগ লেনদেন পাওয়া যায়নি'; end if;
- if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then raise exception 'প্রাথমিক মূলধন লেনদেন সরাসরি বাতিল করা যাবে না; বিনিয়োগের মূল রেকর্ড সংশোধন করতে হবে'; end if;
- if v_old.transaction_type <> 'loss' then
-  raise exception 'এই ধরনের বিনিয়োগ লেনদেন সরাসরি বাতিল করা নিরাপদ নয়; সংশোধন অপশন ব্যবহার করো। আপাতত শুধু ক্ষতির এন্ট্রি বাতিল করা যাবে।';
+ if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then raise exception 'প্রাথমিক মূলধনের এন্ট্রি সরাসরি বাতিল করা যাবে না; বিনিয়োগের মূল রেকর্ড সংশোধন করতে হবে'; end if;
+ if v_old.transaction_type in ('principal_return','profit') then
+  select available_cash into v_cash from public.association_fund_summary_v4;
+  if coalesce(v_cash,0)-v_old.amount<0 then raise exception 'এই লেনদেন বাতিল করলে নগদ তহবিল ঋণাত্মক হবে; আগে সংশ্লিষ্ট পরবর্তী লেনদেন সংশোধন করো'; end if;
+ end if;
+ if v_old.transaction_type='invest' then
+  select coalesce(sum(case when transaction_type='invest' then amount when transaction_type in ('principal_return','loss') then -amount else 0 end),0)
+   into v_capital from public.association_investment_transactions where investment_id=v_old.investment_id and reversed_at is null and id<>p_id;
+  if v_capital<0 then raise exception 'এই বিনিয়োগের পরবর্তী ফেরত/ক্ষতির এন্ট্রি থাকায় মূল বিনিয়োগ বাতিল করা যাচ্ছে না'; end if;
+ end if;
+ if v_old.transaction_type='profit' then
+  select to_jsonb(c) into v_old_ctrl from public.association_profit_controls c where c.control_key='current' for update;
+  update public.association_profit_controls c set total_earned_profit=greatest(0,c.total_earned_profit-v_old.amount),
+   distributable_profit=greatest(0,c.distributable_profit-coalesce(v_old.distributable_profit_amount,0)),updated_by=auth.uid(),updated_at=now()
+   where c.control_key='current' returning to_jsonb(c) into v_new_ctrl;
+  insert into public.association_profit_control_history(old_values,new_values,reason,actor_id)
+   values(v_old_ctrl,v_new_ctrl,'বিনিয়োগ লাভের লেনদেন বাতিল: '||trim(p_reason),auth.uid());
  end if;
  update public.association_investment_transactions set reversed_at=now(),reversal_note=trim(p_reason) where id=p_id;
  return p_id;
