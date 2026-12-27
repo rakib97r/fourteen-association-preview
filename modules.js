@@ -980,11 +980,17 @@ function render(title,target,ctx){
    const memberIds=[...new Set(rows.flatMap(x=>[x.new_data?.member_id,x.old_data?.member_id]).filter(Boolean))];
    let memberMap=new Map();
    if(memberIds.length){const m=await window.FourteenBackend.client.from("members").select("id,full_name,member_id,legacy_id").in("id",memberIds);if(m.error)throw m.error;memberMap=new Map((m.data||[]).map(x=>[x.id,x]));}
-   const tableNames={association_payments:"সদস্যের জমা",association_fund_transactions:"তহবিল লেনদেন",association_investment_transactions:"বিনিয়োগ লেনদেন",association_fine_payments:"জরিমানা পরিশোধ",association_fines:"জরিমানা ধার্য",association_investments:"বিনিয়োগ রেকর্ড",association_records:"সাধারণ রেকর্ড"};
-   const actionNames={INSERT:"নতুন এন্ট্রি",UPDATE:"সংশোধন",DELETE:"মুছে ফেলা"};
+   const tableNames={association_payments:"সদস্যের জমা",association_fund_transactions:"তহবিল লেনদেন",association_investment_transactions:"বিনিয়োগ লেনদেন",association_fine_payments:"জরিমানা পরিশোধ",association_fines:"জরিমানা ধার্য",association_investments:"বিনিয়োগ রেকর্ড",association_records:"সাধারণ রেকর্ড",association_period_reset:"হিসাব পুনঃসেট"};
+   const actionNames={INSERT:"নতুন এন্ট্রি",UPDATE:"সংশোধন",DELETE:"মুছে ফেলা",RESET:"হিসাব পুনঃসেট"};
    const detailFor=x=>{
     const a=x.old_data||{},b=x.new_data||{},v=Object.keys(b).length?b:a,mid=v.member_id||a.member_id,m=memberMap.get(mid);
     const parts=[];
+    if(x.table_name==="association_period_reset"){
+     const p=x.old_data||{},q=x.new_data||{};
+     parts.push("সময়: "+(p.start_month||q.start_month||"—")+" থেকে "+(p.latest_month||"—"));
+     parts.push("কারণ: "+(q.reason||"—"));
+     parts.push("মুছে ফেলা: জমা "+(q.deleted_payments||0)+", জরিমানা "+(q.deleted_fines||0)+", জরিমানা পরিশোধ "+(q.deleted_fine_payments||0)+", তহবিল "+(q.deleted_fund_transactions||0));
+    }
     if(m)parts.push("সদস্য: "+m.full_name+" · #"+(m.member_id||m.legacy_id||"—"));
     const amountA=a.amount,amountB=b.amount;
     if(amountA!==undefined||amountB!==undefined)parts.push("পরিমাণ: "+(amountA===undefined?"—":money(amountA))+" → "+(amountB===undefined?"—":money(amountB)));
