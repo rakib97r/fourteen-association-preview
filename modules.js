@@ -82,6 +82,62 @@ async function renderDepositWorkspace(target,ctx){
 }
 
 
+async function renderPeriodResetWorkspace(target,ctx){
+ const client=window.FourteenBackend.client;
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){
+  target.innerHTML='<div class="notice">হিসাব পুনঃসেট করার অনুমতি শুধু কোষাধ্যক্ষের রয়েছে।</div>';return;
+ }
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">ACCOUNTING PERIOD RESET</div><div class="title">সাম্প্রতিক হিসাব পুনঃসেট</div></div><button type="button" class="btn soft" id="periodResetBack">← ফিরে যাও</button></div><p class="sub">সর্বশেষ হিসাবের মাস ধরে নির্বাচিত সময়ের জমা, জরিমানা ও তহবিল লেনদেন মুছে যাবে। সদস্য, শেয়ার, লগইন, পদবি, সেটিংস ও মাসিক চাঁদার নিয়ম অক্ষত থাকবে। FIFO অনুযায়ী অবশিষ্ট জমার সমন্বয় আবার তৈরি হবে।</p><div class="profile-section"><div class="profile-section-title">কত সময়ের হিসাব মুছবে?</div><div class="grid"><button type="button" class="btn soft" data-reset-months="1">গত ১ মাসের হিসাব মুছে ফেলুন</button><button type="button" class="btn soft" data-reset-months="3">গত ৩ মাসের হিসাব মুছে ফেলুন</button><button type="button" class="btn soft" data-reset-months="6">গত ৬ মাসের হিসাব মুছে ফেলুন</button></div><div id="periodResetPreview" class="notice">হিসাবের প্রিভিউ লোড হচ্ছে…</div></div><form id="periodResetForm" class="profile-section hidden"><div class="profile-section-title">নিরাপত্তা যাচাই</div><label class="member-item" style="justify-content:flex-start"><input id="periodBackupConfirmed" type="checkbox" style="width:auto"> পুনঃসেটের আগে সম্পূর্ণ ডেটা ব্যাকআপ নিয়েছি।</label><label for="periodResetReason">কেন হিসাব পুনঃসেট করছ? (কমপক্ষে ১০ অক্ষর)</label><textarea id="periodResetReason" rows="3" required minlength="10" style="width:100%;padding:12px;border:1px solid #d5e2d8;border-radius:12px;font:inherit"></textarea><label for="periodResetPhrase">নিশ্চিত করতে নিচের বাক্যটি হুবহু লিখো</label><input id="periodResetPhrase" autocomplete="off" spellcheck="false" required><div class="notice">এই কাজের পরে নির্বাচিত সময়ের এন্ট্রি আর সাধারণভাবে ফিরিয়ে আনা যাবে না। অডিট লগে মুছে ফেলা রেকর্ডের ইতিহাস ও পুনঃসেটের কারণ থাকবে।</div><button type="submit" id="periodResetSubmit" class="btn primary">ব্যাকআপ যাচাই করে হিসাব পুনঃসেট করো</button><div id="periodResetStatus" class="notice" aria-live="polite"></div></form></section>';
+ target.querySelector("#periodResetBack").addEventListener("click",()=>window.exitFeature?.());
+ const previewHost=target.querySelector("#periodResetPreview"),form=target.querySelector("#periodResetForm");
+ let selectedMonths=3,lastPreview=null;
+ const moneyText=v=>money(Number(v||0));
+ const monthLabel=value=>{if(!value)return "—";const d=new Date(String(value).slice(0,10)+"T12:00:00");return d.toLocaleDateString("bn-BD",{year:"numeric",month:"long"});};
+ const phraseFor=n=>n===1?"RESET-1-MONTH":"RESET-"+n+"-MONTHS";
+ async function loadPreview(months){
+  selectedMonths=months;lastPreview=null;form.classList.add("hidden");previewHost.textContent="হিসাব যাচাই হচ্ছে…";
+  target.querySelectorAll("[data-reset-months]").forEach(b=>{b.classList.toggle("primary",Number(b.dataset.resetMonths)===months);b.classList.toggle("soft",Number(b.dataset.resetMonths)!==months);});
+  try{
+   const {data,error}=await client.rpc("get_association_period_reset_preview",{p_months:months});if(error)throw error;
+   lastPreview=data;
+   const rows=[
+    ["সদস্যের জমা",data.payment_count,moneyText(data.payment_amount)],
+    ["জরিমানা ধার্য",data.fine_count,moneyText(data.fine_amount)],
+    ["জরিমানা পরিশোধ",data.fine_payment_count,moneyText(data.fine_payment_amount)],
+    ["তহবিল লেনদেন",data.fund_count,"আয় "+moneyText(data.fund_income)+" · ব্যয় "+moneyText(data.fund_expense)],
+    ["বিনিয়োগের সাধারণ লেনদেন",data.investment_count,"প্রাথমিক রেকর্ড অক্ষত থাকবে"]
+   ];
+   previewHost.innerHTML='<b>সর্বশেষ হিসাবের মাস: '+esc(monthLabel(data.latest_month))+'</b><br>যে সময়টি নির্বাচিত হবে: <b>'+esc(monthLabel(data.start_month))+' – '+esc(monthLabel(data.latest_month))+'</b><div class="member-list">'+rows.map(r=>'<div class="member-item"><span style="flex:1"><b>'+esc(r[0])+'</b><small>'+Number(r[1]||0).toLocaleString("bn-BD")+'টি · '+esc(r[2])+'</small></span></div>').join("")+'</div>'+(Number(data.investment_count||0)>0?'<div class="notice">নির্বাচিত সময়ে বিনিয়োগের সাধারণ লেনদেন আছে। বিনিয়োগের মূলধন ও লাভ-ক্ষতির হিসাব নিরাপদ রাখতে এই পুনঃসেট আপাতত বন্ধ থাকবে।</div>':'')+'<div class="notice">মাসিক চাঁদার নির্ধারিত রেকর্ড মুছে ফেলা হবে না; জমার বরাদ্দ ও অগ্রিম FIFO নিয়মে পুনরায় হিসাব হবে।</div>';
+   form.classList.remove("hidden");
+   target.querySelector("#periodResetPhrase").placeholder=phraseFor(months);
+   target.querySelector("#periodResetPhrase").value="";
+   target.querySelector("#periodResetReason").value="";
+   target.querySelector("#periodBackupConfirmed").checked=false;
+   target.querySelector("#periodResetSubmit").disabled=Number(data.investment_count||0)>0;
+  }catch(e){previewHost.textContent="প্রিভিউ পাওয়া যায়নি: "+e.message;}
+ }
+ target.querySelectorAll("[data-reset-months]").forEach(b=>b.addEventListener("click",()=>loadPreview(Number(b.dataset.resetMonths))));
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const status=target.querySelector("#periodResetStatus"),btn=target.querySelector("#periodResetSubmit");
+  const reason=target.querySelector("#periodResetReason").value.trim(),phrase=target.querySelector("#periodResetPhrase").value.trim();
+  if(!lastPreview){status.textContent="আগে হিসাবের প্রিভিউ লোড করো।";return;}
+  if(!target.querySelector("#periodBackupConfirmed").checked){status.textContent="পুনঃসেটের আগে সম্পূর্ণ ব্যাকআপ নিতে হবে।";return;}
+  if(reason.length<10){status.textContent="পুনঃসেটের কারণ কমপক্ষে ১০ অক্ষরে লিখতে হবে।";return;}
+  if(phrase.toUpperCase()!==phraseFor(selectedMonths)){status.textContent="নিশ্চিতকরণ বাক্যটি ঠিকভাবে লিখো।";return;}
+  if(!confirm("নির্বাচিত সময়ের হিসাব মুছে যাবে। ব্যাকআপ নেওয়া হয়েছে এবং প্রিভিউ যাচাই করেছ—নিশ্চিত?"))return;
+  btn.disabled=true;btn.textContent="হিসাব পুনঃসেট হচ্ছে…";status.textContent="";
+  try{
+   const {data,error}=await client.rpc("reset_association_period",{p_months:selectedMonths,p_reason:reason,p_backup_confirmed:true,p_confirmation:phrase});
+   if(error)throw error;
+   const p=data.preview||lastPreview;
+   status.textContent="পুনঃসেট সম্পন্ন। "+monthLabel(p.start_month)+" থেকে "+monthLabel(p.latest_month)+" সময়ের "+Number(data.deleted_payments||0)+"টি জমা, "+Number(data.deleted_fines||0)+"টি জরিমানা, "+Number(data.deleted_fine_payments||0)+"টি জরিমানা পরিশোধ এবং "+Number(data.deleted_fund_transactions||0)+"টি তহবিল লেনদেন মুছে ফেলা হয়েছে। অবশিষ্ট হিসাব FIFO অনুযায়ী পুনর্গঠিত হয়েছে।";
+   form.classList.add("hidden");previewHost.innerHTML='<b>পুনঃসেট সম্পন্ন হয়েছে।</b><br>'+esc(status.textContent);
+  }catch(err){status.textContent="পুনঃসেট হয়নি: "+err.message;btn.disabled=false;btn.textContent="ব্যাকআপ যাচাই করে হিসাব পুনঃসেট করো";}
+ });
+ await loadPreview(3);
+}
+
 async function renderDuesWorkspace(target,ctx){
  const client=window.FourteenBackend.client;
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer",canViewAll=isTreasurer||isReadonlyOfficerRole(role);
@@ -821,6 +877,7 @@ function render(title,target,ctx){
  if(title==="বিনিয়োগ ও প্রাপ্য"){renderMemberInvestmentWorkspace(target,ctx);return;}
  if(title==="লভ্যাংশ ম্যানেজমেন্ট"){renderProfitControlWorkspace(target,ctx);return;}
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
+ if(title==="হিসাব পুনঃসেট"){renderPeriodResetWorkspace(target,ctx);return;}
  if(["মাসিক চাঁদা","হিসাব বিবরণী"].includes(title)){renderDuesWorkspace(target,ctx);return;}
  if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
  if(title==="বকেয়া ব্যবস্থাপনা"){renderArrearsWorkspace(target,ctx);return;}
