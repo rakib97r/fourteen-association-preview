@@ -10,11 +10,10 @@ const C={
 "বকেয়া ও অগ্রিম ব্যবস্থাপনা":{desc:"যেসব সদস্যের মাসিক চাঁদা বকেয়া আছে, তাদের স্বয়ংক্রিয় তালিকা।",finance:true,sections:[]},
 "আর্থিক লেনদেন":{desc:"তহবিল পরিচালনার সহায়ক রেকর্ড।",finance:true,sections:[["তহবিল রেকর্ড","fund_notes",[["title","লেনদেনের বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","ধরন (জমা/উত্তোলন)","text"],["category","খাত","text"],["notes","মন্তব্য","textarea"]]]]},
 "বিনিয়োগ ব্যবস্থাপনা":{desc:"বিনিয়োগের তথ্য ও অগ্রগতি রেকর্ড।",finance:true,sections:[["বিনিয়োগ তালিকা","investment_records",[["title","বিনিয়োগের নাম","text"],["record_date","বিনিয়োগের তারিখ","date"],["amount","বিনিয়োগের পরিমাণ","number"],["maturity","মেয়াদ/শেষ তারিখ","date"],["expected_return","প্রত্যাশিত রিটার্ন","number"],["status_note","অবস্থা/মন্তব্য","textarea"]]]]},
-"আর্থিক লেনদেন":{desc:"আয় ও ব্যয়ের সহায়ক এন্ট্রি রেকর্ড।",finance:true,sections:[["আয়-ব্যয় রেকর্ড","income_expense_notes",[["title","বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","আয় নাকি ব্যয়","text"],["category","খাত","text"],["reference","রেফারেন্স","text"]]]]},
-"আর্থিক লেনদেন":{desc:"লাভ-ক্ষতি পর্যালোচনা ও সমন্বয়ের নোট।",finance:true,sections:[["পর্যালোচনা","profit_loss_notes",[["title","বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["kind","লাভ/ক্ষতি","text"],["details","বিস্তারিত","textarea"]]]]},
+"আর্থিক লেনদেন":{desc:"তহবিল, আয়-ব্যয়, বিনিয়োগের বাস্তব লাভ-ক্ষতি ও সব আর্থিক লেনদেনের একক হিসাব।",finance:true,sections:[]},
 "রিপোর্ট বিবরণী":{desc:"রিপোর্ট প্রস্তুতির নোট ও সংরক্ষিত বিবরণী।",sections:[["রিপোর্ট তালিকা","report_records",[["title","রিপোর্টের নাম","text"],["record_date","রিপোর্টের তারিখ","date"],["period","সময়কাল","text"],["details","বিবরণ","textarea"]]]]},
 "অডিট লগ":{desc:"অ্যাপের নতুন মডিউল রেকর্ডে হওয়া পরিবর্তনের অডিট ইতিহাস।",audit:true,sections:[["পরিবর্তনের ইতিহাস","audit_events",[]]]},
-"অ্যাসোসিয়েশন সেটিংস":{desc:"অ্যাসোসিয়েশনের সাধারণ নিয়ম ও পরিচালনাগত সেটিংস।",sections:[["সাধারণ নিয়ম","association_settings",[["title","সেটিংসের নাম","text"],["value","সেটিংসের মান","text"],["details","বিবরণ","textarea"]]],["নোটিশ প্রকাশ","member_notifications",[["title","নোটিশের শিরোনাম","text"],["record_date","প্রকাশের তারিখ","date"],["details","নোটিশের বিস্তারিত","textarea"]]]]},
+"অ্যাসোসিয়েশন সেটিংস":{desc:"অ্যাসোসিয়েশনের সাধারণ নিয়ম ও পরিচালনাগত সেটিংস।",sections:[["সাধারণ নিয়ম","association_settings",[["title","সেটিংসের নাম","text"],["value","সেটিংসের মান","text"],["details","বিবরণ","textarea"]]]]},
 
 "আমার প্রোফাইল":{desc:"ব্যক্তিগত, সদস্যপদ, নমিনি ও নিজের হিসাবের প্রয়োজনীয় সব তথ্য এক জায়গায়।",sections:[["তথ্য সংশোধন","profile_requests",[["title","কোন তথ্য পরিবর্তন করতে চাও","text"],["details","বর্তমান ও প্রস্তাবিত তথ্য","textarea"]],true],["নমিনি তথ্য সংশোধনের আবেদন","nominee_requests",[["title","নমিনির নাম","text"],["relationship","সম্পর্ক","text"],["phone","মোবাইল","tel"],["details","অন্যান্য তথ্য","textarea"]],true],["হিসাব-সংক্রান্ত প্রশ্ন","account_queries",[["title","বিষয়","text"],["details","বিস্তারিত","textarea"]],true]]},
 
@@ -596,6 +595,8 @@ async function renderMyProfileWorkspace(target,ctx){
  if(clientUser.error)throw clientUser.error;
  const user=clientUser.data?.user;
  if(!user?.email){host.textContent="লগইন ইমেইল পাওয়া যায়নি।";return;}
+ const officerSignatureHost=document.createElement("div");officerSignatureHost.style.marginTop="14px";host.before(officerSignatureHost);
+ try{await renderOfficerSignatureWorkspace(officerSignatureHost,ctx,true);}catch(e){console.warn("Self-service officer signature panel unavailable:",e.message);}
  let member;
  try{
   const result=await client.from("members").select("id,member_id,legacy_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,legacy_payload").ilike("legacy_payload->profile->>email",user.email).maybeSingle();
@@ -686,7 +687,7 @@ async function renderMyProfileWorkspace(target,ctx){
   }catch(e){history.textContent="আবেদনের তালিকা লোড হয়নি: "+e.message;}
  }
  await loadHistory();
- try{const signatureHost=document.createElement("div");signatureHost.style.marginTop="14px";history.before(signatureHost);await renderOfficerSignatureWorkspace(signatureHost,ctx,true);}catch(e){console.warn("Officer signature panel unavailable:",e.message);}
+
  host.querySelector("#myProfileEditForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=form.querySelector("#myProfileStatus");
