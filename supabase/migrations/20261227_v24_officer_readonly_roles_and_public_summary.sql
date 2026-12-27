@@ -258,3 +258,16 @@ end;
 $$;
 revoke all on function public.get_association_member_statement(uuid) from public, anon;
 grant execute on function public.get_association_member_statement(uuid) to authenticated;
+
+
+-- Officers may inspect replacement history and attached member documents, but cannot modify either.
+grant select on public.association_member_replacements to authenticated;
+drop policy if exists association_member_replacements_officer_read on public.association_member_replacements;
+create policy association_member_replacements_officer_read
+on public.association_member_replacements for select to authenticated
+using (public.is_association_readonly_officer());
+
+drop policy if exists member_files_readonly_officer_all on storage.objects;
+create policy member_files_readonly_officer_all
+on storage.objects for select to authenticated
+using (bucket_id='member-files' and public.is_association_readonly_officer());
