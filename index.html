@@ -1044,7 +1044,7 @@ function enterFeature(title,push=true){
   section.appendChild(msg);$('featureContent').appendChild(section);
  }
  window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
- $('featurePage').scrollIntoView({block:'start',behavior:'instant'});
+ $('featurePage').scrollIntoView?.({block:'start',behavior:'auto'});
 }
 function showFeatureRecovery(message){
  const host=$('featureContent');
@@ -1054,6 +1054,7 @@ function showFeatureRecovery(message){
  $('featureRecoveryReload')?.addEventListener('click',()=>location.reload());
 }
 window.addEventListener('error',event=>{
+ if(!event.error)return;
  if($('featurePage')&&!$('featurePage').classList.contains('hidden')){
   console.error('Uncaught app error:',event.error||event.message);
   showFeatureRecovery('এই পৃষ্ঠায় অপ্রত্যাশিত সমস্যা হয়েছে। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
@@ -1067,9 +1068,10 @@ window.addEventListener('unhandledrejection',event=>{
 });
 function goHome(){
  history.replaceState({fourteenView:'home'},'','#home');
- $('memberDetail')?.classList.add('hidden');
- $('membersPanel').classList.add('hidden');$('backupPanel').classList.add('hidden');
- $('featurePage').classList.add('hidden');$('dashboardHome').classList.remove('hidden');
+ const detail=$('memberDetail');
+ if(detail){detail.classList.add('hidden');$('membersPanel')?.appendChild(detail);}
+ $('membersPanel')?.classList.add('hidden');$('backupPanel')?.classList.add('hidden');
+ $('featurePage')?.classList.add('hidden');$('dashboardHome')?.classList.remove('hidden');
  window.scrollTo(0,0);
 }
 function renderNavigationState(state){
@@ -1083,9 +1085,20 @@ function exitFeature(){goHome();}
 window.exitFeature=exitFeature;
 window.__fourteenHandleBack=function(){
  const detail=$('memberDetail');
- if(detail&&!detail.classList.contains('hidden')){detail.classList.add('hidden');return true;}
+ if(detail&&!detail.classList.contains('hidden')){
+  detail.classList.add('hidden');
+  const members=$('membersPanel');
+  if(members){members.classList.remove('hidden');members.appendChild(detail);}
+  window.scrollTo(0,0);
+  return true;
+ }
  const feature=$('featurePage');
- if(feature&&!feature.classList.contains('hidden')){goHome();return true;}
+ if(feature&&!feature.classList.contains('hidden')){
+  const view=history.state?.fourteenView;
+  if((view==='feature'||view==='all')&&history.length>1){history.back();return true;}
+  goHome();
+  return true;
+ }
  return false;
 };
 window.addEventListener('popstate',e=>renderNavigationState(e.state));
