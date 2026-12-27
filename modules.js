@@ -617,7 +617,7 @@ async function renderMyProfileWorkspace(target,ctx){
    nominee2:{name:val("nominee2_name"),relationship:val("nominee2_relationship"),nid_number:val("nominee2_nid_number"),phone:val("nominee2_phone"),address:val("nominee2_address"),share_percent:pct2===""?"":Number(pct2)}
   };
   const old={
-   full_name:member.full_name||"",father_name:member.father_name||"",mother_name:member.mother_name||"",
+   full_name:member.full_name||"",father_name:member.father_name||"",mother_name:member.mother_name||"",email:user.email||"",
    date_of_birth:p.date_of_birth||"",blood_group:p.blood_group||p.bloodGroup||"",occupation:p.occupation||"",nid_number:p.nid_number||"",
    phone:member.phone||"",address:member.address||"",notes:p.notes||"",
    nominee:p.nominee&&typeof p.nominee==="object"?p.nominee:{},
