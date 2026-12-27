@@ -265,7 +265,7 @@ window.printPdfDocument=function(html){
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-client.js"></script>
-<script src="modules.js?v=92"></script>
+<script src="modules.js?v=93"></script>
 <script>
 const $=id=>document.getElementById(id);
 // Keep feature screen outside the dashboard DOM so it overlays as a separate page.
@@ -1130,13 +1130,17 @@ function showFeatureRecovery(message){
 }
 window.addEventListener('error',event=>{
  if(!event.error)return;
- if($('featurePage')&&!$('featurePage').classList.contains('hidden')){
+ const featureVisible=$('featurePage')&&!$('featurePage').classList.contains('hidden');
+ const nativePanelVisible=['membersPanel','backupPanel'].some(id=>$(id)&&!$(id).classList.contains('hidden'));
+ if(featureVisible&&!nativePanelVisible){
   console.error('Uncaught app error:',event.error||event.message);
   showFeatureRecovery('এই পৃষ্ঠায় অপ্রত্যাশিত সমস্যা হয়েছে। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
  }
 });
 window.addEventListener('unhandledrejection',event=>{
- if($('featurePage')&&!$('featurePage').classList.contains('hidden')){
+ const featureVisible=$('featurePage')&&!$('featurePage').classList.contains('hidden');
+ const nativePanelVisible=['membersPanel','backupPanel'].some(id=>$(id)&&!$(id).classList.contains('hidden'));
+ if(featureVisible&&!nativePanelVisible){
   console.error('Unhandled app operation:',event.reason);
   showFeatureRecovery('এই পৃষ্ঠার একটি কাজ সম্পন্ন হয়নি। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
  }
