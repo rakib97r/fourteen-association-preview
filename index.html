@@ -488,6 +488,7 @@ function showMemberDetail(m){
  d.innerHTML=
  '<div class="profile-top"><div><div class="eyebrow">MEMBER PROFILE</div><div class="title">সদস্যের পূর্ণাঙ্গ প্রোফাইল</div><p class="sub">সদস্যের পরিচয়, যোগাযোগ, নথি ও নমিনির তথ্য</p></div><button class="btn soft" id="hideMemberDetail" type="button">← সদস্য তালিকা</button></div>'+
  '<div id="profileReadView">'+profileView+'</div>'+
+ '<div class="profile-view-section"><div class="profile-section-title">৭. সদস্যের আর্থিক সারাংশ</div><div id="memberFinancialSummary" class="detail-grid"><div class="notice">আর্থিক হিসাব লোড হচ্ছে…</div></div></div>'+
  '<div class="profile-actions"><button class="btn soft" id="profileEditToggle" type="button">তথ্য সম্পাদনা</button></div>'+
  '<div id="profileEditForm" class="hidden">'+
  '<div class="notice">সম্পাদনা মোড: প্রয়োজনীয় তথ্য পরিবর্তন করে সংরক্ষণ করো।</div>'+
@@ -498,6 +499,9 @@ function showMemberDetail(m){
  '<div class="profile-section"><div class="profile-section-title">৫. নমিনির তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>input('nominee_'+k,l,v,t)).join('')+'</div></div>'+
  '<div class="profile-section"><div class="profile-section-title">৬. অতিরিক্ত মন্তব্য</div><div class="profile-field"><label for="edit_notes">মন্তব্য</label><input id="edit_notes" value="'+esc(val('notes'))+'" placeholder="প্রয়োজনীয় অতিরিক্ত তথ্য"></div></div>'+
  '<button class="btn primary" id="saveMemberProfile" type="button">সব তথ্য সংরক্ষণ</button><div id="memberProfileStatus" class="notice">তথ্য সম্পাদনা করে সংরক্ষণ করো।</div></div>';
+ if(String(window.currentFourteenRole||"").toLowerCase()==="treasurer"){
+  (async()=>{const host=d.querySelector("#memberFinancialSummary");try{const {data,error}=await FourteenBackend.client.rpc("get_association_member_financial_summary",{p_member_id:m.id});if(error)throw error;const a=data||{};const vals=[["মোট জমা",a.total_deposits],["চাঁদায় সমন্বয়",a.dues_paid],["মোট বকেয়া",a.arrears],["বকেয়া মাস",a.overdue_months],["অগ্রিম জমা",a.advance],["জরিমানা বকেয়া",Math.max(Number(a.fine_total||0)-Number(a.fine_paid||0),0)]];host.innerHTML=vals.map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(k==="বকেয়া মাস"?Number(v||0).toLocaleString("bn-BD")+" মাস":moneyBDT(v))+'</b></div>').join("");}catch(e){host.innerHTML='<div class="notice">আর্থিক সারাংশ পাওয়া যায়নি: '+esc(e.message)+'</div>';}})();
+ }else{d.querySelector("#memberFinancialSummary").innerHTML='<div class="notice">আর্থিক সারাংশ কোষাধ্যক্ষের জন্য সংরক্ষিত।</div>';}
  const pdfBtn=document.createElement('button');
  pdfBtn.type='button';pdfBtn.className='btn soft';pdfBtn.textContent='প্রোফাইল PDF ডাউনলোড';
  d.querySelector('.profile-actions').prepend(pdfBtn);
