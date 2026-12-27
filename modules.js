@@ -610,7 +610,7 @@ async function renderMyProfileWorkspace(target,ctx){
   if(!validPct(pct1)||!validPct(pct2)){status.textContent="প্রত্যেক নমিনির প্রাপ্য অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে।";return;}
   if((pct1===""?0:Number(pct1))+(pct2===""?0:Number(pct2))>100){status.textContent="দুই নমিনির মোট প্রাপ্য অংশ ১০০%-এর বেশি হতে পারবে না।";return;}
   const next={
-   full_name:val("full_name"),father_name:val("father_name"),mother_name:val("mother_name"),
+   full_name:val("full_name"),father_name:val("father_name"),mother_name:val("mother_name"),email:val("email").toLowerCase(),
    date_of_birth:val("date_of_birth"),blood_group:val("blood_group"),occupation:val("occupation"),nid_number:val("nid_number"),
    phone:val("phone"),address:val("address"),notes:val("notes"),
    nominee:{name:val("nominee_name"),relationship:val("nominee_relationship"),nid_number:val("nominee_nid_number"),phone:val("nominee_phone"),address:val("nominee_address"),share_percent:pct1===""?"":Number(pct1)},
