@@ -31,3 +31,8 @@ After applying v23, run `supabase/migrations/20261227_v24_officer_readonly_roles
 To assign an officer account, the person first creates an account using their own email and verifies it. The Treasurer then opens “দায়িত্বশীল অ্যাকাউন্ট” in the app and assigns President, General Secretary, or Advisor. Until assigned, the account remains an ordinary member. The Treasurer account itself cannot be downgraded from this screen.
 
 The v24 migration also makes member documents and member-replacement history visible to read-only officers, while preventing officers from uploading profile photos or changing official signatures. The Treasurer remains the only account allowed to update those records.
+
+
+### New required migration — 27 December 2026 (v25)
+
+Run `supabase/migrations/20261227_v25_payment_history_corrections_and_member_financial_summary.sql` after v24. It adds a Treasurer-only payment correction RPC. Corrections preserve before/after values in `association_audit_events` and rebuild monthly-dues allocations for the affected member(s) using FIFO order; fines remain separate. It also adds a Treasurer-only member financial summary RPC for profile views. Do not test corrections against real payments until a database backup has been taken; verify one test member's payment allocations, arrears and advance after applying.
