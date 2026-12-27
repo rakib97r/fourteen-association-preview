@@ -22,3 +22,10 @@ Important:
 ## New required migration — 27 December 2026
 
 After the previously listed migrations have been applied, run `supabase/migrations/20261227_v23_field_level_member_profile_approval.sql` in the Supabase SQL Editor. This updates the existing Treasurer approval RPC so new member profile requests update only the exact field in that request. Legacy full-profile requests remain supported for compatibility. The application will submit one request per changed field and will show each field separately in the Treasurer review list.
+
+
+## New required migration — 27 December 2026 (v24)
+
+After applying v23, run `supabase/migrations/20261227_v24_officer_readonly_roles_and_public_summary.sql` in the Supabase SQL Editor. This adds the read-only officer roles (President, General Secretary, Advisor), grants those roles SELECT-only access to the organization-wide member and financial ledgers, adds a Treasurer-only user-role directory/assignment RPC, and adds an aggregate-only organization summary for ordinary members. It also updates the member statement RPC so officers can inspect a selected member statement without the RPC generating or changing monthly dues as a side effect.
+
+To assign an officer account, the person first creates an account using their own email and verifies it. The Treasurer then opens “দায়িত্বশীল অ্যাকাউন্ট” in the app and assigns President, General Secretary, or Advisor. Until assigned, the account remains an ordinary member. The Treasurer account itself cannot be downgraded from this screen.
