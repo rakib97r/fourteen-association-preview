@@ -1092,7 +1092,9 @@ function renderAppSettings(){
  $('changeMyPassword').addEventListener('click',()=>showPasswordChangeScreen(false,true));
  $('resetAppSettings').addEventListener('click',()=>{const d={language:'bn',theme:'system',textSize:'normal',compact:false,reduceMotion:false};saveAppSettings(d);renderAppSettings();});
 }
+window.__fourteenActiveFeatureTitle='';
 function enterFeature(title,push=true){
+ window.__fourteenActiveFeatureTitle=title;
  if(push)history.pushState({fourteenView:'feature',fourteenTitle:title},'','#feature');
  $('dashboardHome').classList.add('hidden');
  $('featurePage').classList.remove('hidden');
@@ -1128,22 +1130,27 @@ function showFeatureRecovery(message){
  $('featureRecoveryHome')?.addEventListener('click',goHome);
  $('featureRecoveryReload')?.addEventListener('click',()=>location.reload());
 }
-window.addEventListener('error',event=>{
- if(!event.error)return;
+function reportFeatureRuntimeError(kind,detail){
  const featureVisible=$('featurePage')&&!$('featurePage').classList.contains('hidden');
+ if(!featureVisible)return;
+ console.error(kind,detail);
+ // Never replace the member-management workspace with a generic recovery page.
+ // Surface unexpected runtime errors inline so the list and its controls remain usable.
+ if(window.__fourteenActiveFeatureTitle==='সদস্য ব্যবস্থাপনা'){
+  const status=$('membersStatus');
+  if(status)status.textContent='সদস্য ব্যবস্থাপনায় একটি অপ্রত্যাশিত ত্রুটি হয়েছে। তালিকা অক্ষত আছে; আবার চেষ্টা করো।';
+  return;
+ }
  const nativePanelVisible=['membersPanel','backupPanel'].some(id=>$(id)&&!$(id).classList.contains('hidden'));
- if(featureVisible&&!nativePanelVisible){
-  console.error('Uncaught app error:',event.error||event.message);
+ if(!nativePanelVisible){
   showFeatureRecovery('এই পৃষ্ঠায় অপ্রত্যাশিত সমস্যা হয়েছে। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
  }
+}
+window.addEventListener('error',event=>{
+ if(event.error||event.message)reportFeatureRuntimeError('Uncaught app error:',event.error||event.message);
 });
 window.addEventListener('unhandledrejection',event=>{
- const featureVisible=$('featurePage')&&!$('featurePage').classList.contains('hidden');
- const nativePanelVisible=['membersPanel','backupPanel'].some(id=>$(id)&&!$(id).classList.contains('hidden'));
- if(featureVisible&&!nativePanelVisible){
-  console.error('Unhandled app operation:',event.reason);
-  showFeatureRecovery('এই পৃষ্ঠার একটি কাজ সম্পন্ন হয়নি। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
- }
+ reportFeatureRuntimeError('Unhandled app operation:',event.reason);
 });
 function goHome(){
  history.replaceState({fourteenView:'home'},'','#home');
