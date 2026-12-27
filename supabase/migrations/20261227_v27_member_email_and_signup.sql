@@ -82,7 +82,9 @@ begin
         v_new := to_jsonb(v_text);
       end if;
 
-      if v_key in ('full_name','father_name','mother_name','phone','address') then
+      if v_key='email' then
+        null;
+      elsif v_key in ('full_name','father_name','mother_name','phone','address') then
         if v_key='full_name' and v_text='' then
           raise exception using message = 'সদস্যের নাম ফাঁকা রাখা যাবে না';
         end if;
