@@ -254,6 +254,10 @@ window.printPdfDocument=function(html){
  <button id="logoutButton" class="btn logout" style="width:100%;margin-top:16px">লগআউট</button>
  </div>
  <section id="featurePage" class="hidden">
+  <div id="featureNavigation" style="position:sticky;top:0;z-index:20;display:flex;gap:8px;padding:8px 0;background:var(--bg,#fff)">
+   <button type="button" class="btn soft" id="featureBackButton" style="flex:1">← পেছনে</button>
+   <button type="button" class="btn soft" id="featureHomeButton" style="flex:1">⌂ হোম মেনু</button>
+  </div>
   <div id="featureContent"></div>
  </section>
 </section>
@@ -1020,9 +1024,8 @@ function enterFeature(title,push=true){
  if(push)history.pushState({fourteenView:'feature',fourteenTitle:title},'','#feature');
  $('dashboardHome').classList.add('hidden');
  $('featurePage').classList.remove('hidden');
- $('featureContent').innerHTML='<div class="feature-home-row"><button type="button" class="btn soft" id="featureGoHome">⌂ হোমে ফিরে যান</button></div>';
+ $('featureContent').innerHTML='';
  const panel=title==='সদস্য ব্যবস্থাপনা'?'membersPanel':title==='ডেটা ব্যাকআপ'?'backupPanel':null;
- $('featureGoHome').addEventListener('click',goHome);
  if(title==='আমার অ্যাকাউন্ট'){renderMyAccountHome();window.scrollTo(0,0);return;}
  if(title==='অ্যাপ সেটিংস'){renderAppSettings();window.scrollTo(0,0);return;}
  if(panel){
@@ -1102,6 +1105,8 @@ window.__fourteenHandleBack=function(){
  return false;
 };
 window.addEventListener('popstate',e=>renderNavigationState(e.state));
+$('featureBackButton')?.addEventListener('click',()=>{if(!window.__fourteenHandleBack?.())goHome();});
+$('featureHomeButton')?.addEventListener('click',goHome);
 
 $('dashboardMenu').addEventListener('click',e=>{
  const card=e.target.closest('[data-feature]');
