@@ -1,4 +1,4 @@
-const CACHE='fourteen-association-preview-v109';
+const CACHE='fourteen-association-preview-v110';
 const FILES=['./','./index.html','./manifest.webmanifest','./modules.js','./supabase-client.js','./supabase-config.js','./icon.svg','./logo.svg'];
 
 self.addEventListener('install',event=>{
