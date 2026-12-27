@@ -587,7 +587,7 @@ async function renderMyProfileWorkspace(target,ctx){
  if(clientUser.error)throw clientUser.error;
  const user=clientUser.data?.user;
  if(!user?.email){host.textContent="লগইন ইমেইল পাওয়া যায়নি।";return;}
- const officerSignatureHost=document.createElement("div");officerSignatureHost.style.marginTop="14px";host.before(officerSignatureHost);
+ const officerSignatureHost=document.createElement("div");officerSignatureHost.style.marginTop="14px";
  try{await renderOfficerSignatureWorkspace(officerSignatureHost,ctx,true);}catch(e){console.warn("Self-service officer signature panel unavailable:",e.message);}
  let member;
  try{
@@ -628,7 +628,7 @@ async function renderMyProfileWorkspace(target,ctx){
  const photoSection=document.createElement("div");
  photoSection.className="profile-section";
  photoSection.innerHTML='<div class="profile-section-title">প্রোফাইল ছবি</div><div id="myProfilePhotoPreview" style="width:112px;height:112px;border-radius:50%;overflow:hidden;background:#eaf6ed;border:2px solid #cfe3d4;display:grid;place-items:center;font-size:36px;font-weight:800;color:#08783b;margin:8px 0 12px">ছবি</div><label for="myProfilePhotoFile">নিজের ছবি আপলোড বা পরিবর্তন (JPG/PNG/WEBP, সর্বোচ্চ ৫ MB)</label><input id="myProfilePhotoFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="myProfilePhotoStatus" class="notice" aria-live="polite"></div>';
- host.before(photoSection);
+
  const photoPreview=photoSection.querySelector("#myProfilePhotoPreview"),photoStatus=photoSection.querySelector("#myProfilePhotoStatus");
  const existingPhoto=String(p.photo_path||"").trim();
  if(existingPhoto){try{const {data:urlData,error:urlError}=await client.storage.from("member-files").createSignedUrl(existingPhoto,3600);if(urlError)throw urlError;if(urlData?.signedUrl){const img=document.createElement("img");img.src=urlData.signedUrl;img.alt="প্রোফাইল ছবি";img.style.cssText="width:100%;height:100%;object-fit:cover";photoPreview.replaceChildren(img);}}catch(err){photoStatus.textContent="আগের ছবি দেখানো যায়নি: "+err.message;}}
@@ -636,7 +636,7 @@ async function renderMyProfileWorkspace(target,ctx){
  const signatureSection=document.createElement("div");
  signatureSection.className="profile-section";
  signatureSection.innerHTML='<div class="profile-section-title">আমার স্বাক্ষর</div><div id="myMemberSignaturePreview" class="notice">স্বাক্ষর লোড হচ্ছে…</div><label for="myMemberSignatureFile">নিজের স্বাক্ষর আপলোড বা পরিবর্তন (JPG/PNG/WEBP, সর্বোচ্চ ৫ MB)</label><input id="myMemberSignatureFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="myMemberSignatureStatus" class="notice" aria-live="polite"></div>';
- photoSection.after(signatureSection);
+
  const memberSignaturePreview=signatureSection.querySelector("#myMemberSignaturePreview"),memberSignatureStatus=signatureSection.querySelector("#myMemberSignatureStatus");
  if(p.signature_path){try{const {data:urlData,error:urlError}=await client.storage.from("member-files").createSignedUrl(p.signature_path,3600);if(urlError)throw urlError;const img=document.createElement("img");img.src=urlData.signedUrl;img.alt="আমার স্বাক্ষর";img.style.cssText="max-width:240px;max-height:90px;object-fit:contain;display:block;background:#fff;padding:6px;border:1px solid #dbe7dd;border-radius:6px";memberSignaturePreview.replaceChildren(img);}catch(err){memberSignaturePreview.textContent="আগের স্বাক্ষর দেখানো যায়নি: "+err.message;}}else memberSignaturePreview.textContent="এখনো কোনো স্বাক্ষর আপলোড করা হয়নি।";
  signatureSection.querySelector("#myMemberSignatureFile").addEventListener("change",async e=>{
@@ -669,6 +669,41 @@ async function renderMyProfileWorkspace(target,ctx){
   finally{input.disabled=false;input.value="";}
  });
  host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm" lang="bn"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label>'+(t==="select"?'<select id="mp_'+k+'" name="'+k+'"><option value="">নির্বাচন করো</option>'+["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(g=>'<option value="'+g+'" '+(v===g?"selected":"")+' >'+g+'</option>').join("")+'</select>':'<input id="mp_'+k+'" name="'+k+'" lang="bn" dir="auto" spellcheck="true" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+' >')+'</div>').join("")+'</div><div class="profile-section-title" style="margin-top:16px">নমিনি–১ এর তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(t==="number"?'min="0" max="100" step="0.01"':'')+'></div>').join("")+'</div><div class="profile-section-title" style="margin-top:16px">নমিনি–২ এর তথ্য</div><div class="profile-grid">'+nominee2Fields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee2_'+k+'">'+l+'</label><input id="mp_nominee2_'+k+'" name="nominee2_'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(t==="number"?'min="0" max="100" step="0.01"':'')+'></div>').join("")+'</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
+ const profileHero=document.createElement("div");
+ profileHero.className="profile-section";
+ profileHero.style.cssText="display:flex;align-items:center;gap:16px;margin-bottom:14px";
+ profileHero.innerHTML='<div id="myProfileHeroPhoto" style="width:88px;height:88px;flex:0 0 88px;border-radius:50%;overflow:hidden;background:#eaf6ed;border:2px solid #cfe3d4;display:grid;place-items:center;font-size:30px;font-weight:800;color:#08783b">ছবি</div><div style="min-width:0"><div class="profile-section-title">আমার পরিচয়</div><h2 style="margin:5px 0;font-size:20px">'+esc(member.full_name||"নাম পাওয়া যায়নি")+'</h2><div class="profile-hint">সদস্য নম্বর: '+esc(member.member_id||member.legacy_id||"—")+'</div></div>';
+ host.prepend(profileHero);
+ const heroPhoto=profileHero.querySelector("#myProfileHeroPhoto");
+ if(existingPhoto){try{const {data:heroUrl,error:heroErr}=await client.storage.from("member-files").createSignedUrl(existingPhoto,3600);if(heroErr)throw heroErr;const heroImg=document.createElement("img");heroImg.src=heroUrl.signedUrl;heroImg.alt="নিজের ছবি";heroImg.style.cssText="width:100%;height:100%;object-fit:cover";heroPhoto.replaceChildren(heroImg);}catch(e){heroPhoto.textContent=(member.full_name||"14").trim().charAt(0).toUpperCase();}}
+ else heroPhoto.textContent=(member.full_name||"14").trim().charAt(0).toUpperCase();
+ const attachmentsHeading=document.createElement("div");
+ attachmentsHeading.className="profile-section";
+ attachmentsHeading.innerHTML='<div class="profile-section-title">ছবি, স্বাক্ষর ও সদস্য ফরম</div><p class="profile-hint">ব্যক্তিগত তথ্য ও নমিনির তথ্যের পর প্রয়োজনীয় ফাইলগুলো এখানে আপলোড বা পরিবর্তন করো।</p>';
+ host.append(attachmentsHeading,photoSection,signatureSection);
+ const membershipFormSection=document.createElement("div");
+ membershipFormSection.className="profile-section";
+ membershipFormSection.innerHTML='<div class="profile-section-title">সদস্য ফরম আপলোড</div><div id="myMembershipFormState" class="notice">আগের ফরম যাচাই হচ্ছে…</div><label for="myMembershipFormFile">সদস্য ফরম (PDF/JPG/PNG/WEBP, সর্বোচ্চ ৫ MB)</label><input id="myMembershipFormFile" type="file" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"><div id="myMembershipFormStatus" class="notice" aria-live="polite"></div>';
+ host.append(membershipFormSection);
+ const formState=membershipFormSection.querySelector("#myMembershipFormState"),formStatus=membershipFormSection.querySelector("#myMembershipFormStatus");
+ if(p.membership_form_path){try{const {data:formUrl,error:formUrlError}=await client.storage.from("member-files").createSignedUrl(p.membership_form_path,3600);if(formUrlError)throw formUrlError;formState.innerHTML='<a href="'+esc(formUrl.signedUrl)+'" target="_blank" rel="noopener">আগের সদস্য ফরম দেখুন</a>';}catch(e){formState.textContent="আগের সদস্য ফরমের লিংক পাওয়া যায়নি: "+e.message;}}else formState.textContent="এখনো কোনো সদস্য ফরম আপলোড করা হয়নি।";
+ membershipFormSection.querySelector("#myMembershipFormFile").addEventListener("change",async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  const validType=/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type);
+  if(!validType||file.size>5*1024*1024){formStatus.textContent="PDF, JPG, PNG বা WEBP ফাইল দিতে হবে; সর্বোচ্চ ৫ MB।";e.target.value="";return;}
+  const input=e.target,clean=file.name.replace(/[^a-zA-Z0-9._-]/g,"_")||"member-form.pdf";input.disabled=true;formStatus.textContent="সদস্য ফরম আপলোড হচ্ছে…";
+  try{
+   const path=member.id+"/membership-form/"+Date.now()+"_"+clean;
+   const {error:uploadError}=await client.storage.from("member-files").upload(path,file,{upsert:false,contentType:file.type});if(uploadError)throw uploadError;
+   const {error:saveError}=await client.rpc("set_my_member_form",{p_form_path:path});if(saveError)throw saveError;
+   const {data:urlData,error:urlError}=await client.storage.from("member-files").createSignedUrl(path,3600);if(urlError)throw urlError;
+   p.membership_form_path=path;formState.innerHTML='<a href="'+esc(urlData.signedUrl)+'" target="_blank" rel="noopener">সদস্য ফরম দেখুন</a>';formStatus.textContent="সদস্য ফরম নিরাপদে সংরক্ষিত হয়েছে।";
+  }catch(err){formStatus.textContent="সদস্য ফরম সংরক্ষণ হয়নি: "+err.message;}
+  finally{input.disabled=false;input.value="";}
+ });
+ pdfButton.style.margin="12px 0 0";host.append(pdfButton);
+ if(["president","general_secretary","treasurer"].includes(role)){officerSignatureHost.className="profile-section";officerSignatureHost.innerHTML='<div class="profile-section-title">পরিচালনা পরিষদের নিজস্ব স্বাক্ষর</div>';host.append(officerSignatureHost);try{await renderOfficerSignatureWorkspace(officerSignatureHost,ctx,true);}catch(e){console.warn("Self-service officer signature panel unavailable:",e.message);}}
+
  const formNotice=document.createElement("div");formNotice.className="electronic-form-notice";formNotice.innerHTML="<strong>ইলেকট্রনিক ফরম সংক্রান্ত নোটিস:</strong> এই ফরমে দেওয়া তথ্য সংশোধনের আবেদন হিসেবে জমা হবে। কোষাধ্যক্ষ যাচাই করে অনুমোদন করলে তবেই মূল সদস্যতথ্য হালনাগাদ হবে।";
  target.querySelector("#myProfileWorkspace").append(formNotice);
  async function loadHistory(){
