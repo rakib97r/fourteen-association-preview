@@ -841,14 +841,20 @@ async function renderAssociationSummaryWorkspace(target){
  }catch(e){host.textContent="সারসংক্ষেপ লোড হয়নি: "+e.message;}
 }
 async function renderOfficerAccessWorkspace(target,ctx){
- if(String(ctx?.role||"").toLowerCase()!=="treasurer"){target.textContent="শুধু কোষাধ্যক্ষ এই অংশ পরিচালনা করতে পারবেন।";return;}
- const client=window.FourteenBackend.client,names={treasurer:"কোষাধ্যক্ষ",member:"সাধারণ সদস্য",president:"সভাপতি",general_secretary:"সাধারণ সম্পাদক",advisor:"উপদেষ্টা"};
- target.innerHTML='<section class="card module-panel"><div class="title">দায়িত্বশীল অ্যাকাউন্ট ব্যবস্থাপনা</div><div id="roleRows" class="member-list">লোড হচ্ছে…</div><div id="roleStatus" class="notice"></div></section>';
+ if(String(ctx?.role||"").toLowerCase()!=="treasurer"){target.textContent="শুধু কোষাধ্যক্ষ এই অংশ দেখতে পারবেন।";return;}
+ const client=window.FourteenBackend.client;
+ const roleNames={president:"সভাপতি",general_secretary:"সাধারণ সম্পাদক",treasurer:"কোষাধ্যক্ষ",advisor:"উপদেষ্টা"};
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">EXECUTIVE COMMITTEE</div><div class="title">দায়িত্বশীল অ্যাকাউন্ট</div></div><button type="button" class="btn soft" id="officerAccessBack">← ফিরে যাও</button></div><p class="sub">সদস্যের প্রোফাইলে ইমেইল ও পরিচালনা পরিষদের পদবি নির্ধারণ করলে এখানে স্বয়ংক্রিয়ভাবে নাম দেখা যাবে।</p><div id="roleRows" class="member-list">লোড হচ্ছে…</div><div id="roleStatus" class="notice"></div></section>';
+ target.querySelector("#officerAccessBack").addEventListener("click",()=>window.exitFeature?.());
  const rows=target.querySelector("#roleRows"),status=target.querySelector("#roleStatus");
- const {data,error}=await client.rpc("get_association_user_directory");
- if(error){rows.textContent=error.message;return;}
- rows.innerHTML=(data||[]).map(u=>'<div class="member-item"><span><b>'+esc(u.full_name||"নাম নেই")+'</b><small>'+esc(u.email||"")+'</small></span><select data-user="'+esc(u.user_id)+'">'+(u.role==="treasurer"?["treasurer","member","president","general_secretary","advisor"]:["member","president","general_secretary","advisor"]).map(r=>'<option value="'+r+'" '+(u.role===r?"selected":"")+'>'+names[r]+'</option>').join("")+'</select></div>').join("");
- rows.querySelectorAll("[data-user]").forEach(sel=>sel.addEventListener("change",async()=>{sel.disabled=true;const {error}=await client.rpc("set_association_user_role",{p_user_id:sel.dataset.user,p_role:sel.value});status.textContent=error?"পরিবর্তন হয়নি: "+error.message:"পদবি হালনাগাদ হয়েছে।";sel.disabled=false;}));
+ try{
+  const {data,error}=await client.rpc("get_association_user_directory");
+  if(error)throw error;
+  const officers=(data||[]).filter(u=>Object.prototype.hasOwnProperty.call(roleNames,String(u.role||"").toLowerCase()))
+   .sort((a,b)=>Object.keys(roleNames).indexOf(String(a.role).toLowerCase())-Object.keys(roleNames).indexOf(String(b.role).toLowerCase())||String(a.full_name||"").localeCompare(String(b.full_name||""),"bn"));
+  rows.innerHTML=officers.length?officers.map(u=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(u.full_name||"নাম সেট করা হয়নি")+'</b><small>'+esc(roleNames[String(u.role).toLowerCase()])+'</small><small>'+esc(u.email||"")+'</small></span><span class="tag">পরিচালনা পরিষদ</span></div>').join(""):'<div class="module-empty">এখনো কোনো পরিচালনা পরিষদের অ্যাকাউন্ট নির্ধারণ করা হয়নি। সদস্যের প্রোফাইলে ইমেইল ও পদবি সেট করো।</div>';
+  status.textContent="মোট "+officers.length.toLocaleString("bn-BD")+" জন দায়িত্বশীল অ্যাকাউন্ট। সাধারণ সদস্যদের এখানে দেখানো হয় না।";
+ }catch(e){rows.textContent="তালিকা লোড হয়নি: "+e.message;status.textContent="দায়িত্বশীল অ্যাকাউন্টের তালিকা পাওয়া যায়নি।";}
 }
 
 async function renderOfficerReadOnlyRecords(target,ctx,title){
