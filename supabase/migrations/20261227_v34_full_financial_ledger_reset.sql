@@ -49,7 +49,7 @@ begin
 
   lock table public.members, public.association_monthly_dues,
     public.association_payments, public.association_payment_allocations,
-    public.association_fines, public.association_fine_payments,
+    public.association_fines, public.association_fine_payments, public.association_fine_allocations,
     public.association_fund_transactions,
     public.association_investments, public.association_investment_transactions,
     public.association_profit_controls, public.association_profit_control_history,
@@ -63,6 +63,7 @@ begin
     'association_payment_allocations',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.association_payment_allocations x),
     'association_fines',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.association_fines x),
     'association_fine_payments',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.association_fine_payments x),
+    'association_fine_allocations',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.association_fine_allocations x),
     'association_fund_transactions',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.association_fund_transactions x),
     'association_investments',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.association_investments x),
     'association_investment_transactions',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.association_investment_transactions x),
@@ -79,6 +80,7 @@ begin
   -- Remove child rows first. Member identity/profile records are never touched.
   delete from public.association_payment_allocations;
   delete from public.association_payments;
+  delete from public.association_fine_allocations;
   delete from public.association_fine_payments;
   delete from public.association_fines;
   delete from public.association_monthly_dues;
