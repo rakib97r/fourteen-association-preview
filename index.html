@@ -276,8 +276,8 @@ function setWelcomeIdentity(name,position){
  const heading=$('welcomeName');heading.textContent=name||'সদস্য';
  $('welcomePosition').textContent=position||'সাধারণ সদস্য';
 }
-function showLogin(){ document.body.classList.remove('dashboard-active');$('passwordChangeView').classList.add('hidden');$('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden'); }
-function showPasswordChangeScreen(required=true,requireCurrent=false){document.body.classList.remove('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.add('hidden');$('passwordChangeView').classList.remove('hidden');$('passwordChangeTitle').textContent=required?'প্রথম লগইন: নতুন পাসওয়ার্ড সেট করো':'পাসওয়ার্ড পরিবর্তন';$('passwordChangeDescription').textContent=required?'অস্থায়ী পাসওয়ার্ড দিয়ে প্রবেশ করেছ। অ্যাপ ব্যবহারের আগে নিজের পাসওয়ার্ড সেট করতে হবে।':(requireCurrent?'পরিবর্তনের আগে বর্তমান পাসওয়ার্ড যাচাই করা হবে। নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের রাখো।':'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের রাখো।');$('currentPasswordGroup').classList.toggle('hidden',!requireCurrent);$('currentPassword').required=!!requireCurrent;$('currentPassword').value='';$('passwordChangeError').classList.remove('show');$('newPassword').value='';$('confirmPassword').value='';}
+function showLogin(){ document.body.classList.remove('dashboard-active');$('featurePage').classList.add('hidden');$('passwordChangeView').classList.add('hidden');$('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden'); }
+function showPasswordChangeScreen(required=true,requireCurrent=false){document.body.classList.remove('dashboard-active');$('featurePage').classList.add('hidden');$('loginView').classList.add('hidden');$('dashboardView').classList.add('hidden');$('passwordChangeView').classList.remove('hidden');$('passwordChangeTitle').textContent=required?'প্রথম লগইন: নতুন পাসওয়ার্ড সেট করো':'পাসওয়ার্ড পরিবর্তন';$('passwordChangeDescription').textContent=required?'অস্থায়ী পাসওয়ার্ড দিয়ে প্রবেশ করেছ। অ্যাপ ব্যবহারের আগে নিজের পাসওয়ার্ড সেট করতে হবে।':(requireCurrent?'পরিবর্তনের আগে বর্তমান পাসওয়ার্ড যাচাই করা হবে। নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের রাখো।':'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের রাখো।');$('currentPasswordGroup').classList.toggle('hidden',!requireCurrent);$('currentPassword').required=!!requireCurrent;$('currentPassword').value='';$('passwordChangeError').classList.remove('show');$('newPassword').value='';$('confirmPassword').value='';}
 async function loadDashboardMember(profile){
  try{
   const {data:{user},error:authError}=await FourteenBackend.client.auth.getUser();
@@ -323,7 +323,7 @@ async function loadDashboardMember(profile){
 }
 function routeAuthenticatedProfile(profile){if(profile.user?.app_metadata?.must_change_password&&profile.user?.user_metadata?.password_changed_by_user!==true){showPasswordChangeScreen(true);return;}showDashboard(profile);}
 function showDashboard(profile){
- $('passwordChangeView').classList.add('hidden');document.body.classList.add('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
+ $('featurePage').classList.add('hidden');$('passwordChangeView').classList.add('hidden');document.body.classList.add('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
  window.currentFourteenEmail=String(profile.user?.email||'').trim().toLowerCase();
  applyAppSettings(readAppSettings());
