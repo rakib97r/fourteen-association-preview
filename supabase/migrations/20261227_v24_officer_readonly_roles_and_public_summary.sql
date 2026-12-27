@@ -162,9 +162,9 @@ begin
     'total_advance', (select coalesce(sum(p.advance_amount),0) from public.association_payments p),
     'total_dues', (select coalesce(sum(d.due_amount),0) from public.association_monthly_dues d),
     'dues_paid', (select coalesce(sum(a.amount),0) from public.association_payment_allocations a),
-    'total_arrears', (select greatest(coalesce(sum(d.due_amount),0)-coalesce(sum(a.amount),0),0)
-      from public.association_monthly_dues d
-      left join public.association_payment_allocations a on a.due_id=d.id),
+    'total_arrears', greatest(
+      (select coalesce(sum(d.due_amount),0) from public.association_monthly_dues d)
+      - (select coalesce(sum(a.amount),0) from public.association_payment_allocations a), 0),
     'total_fines', (select coalesce(sum(f.amount),0) from public.association_fines f),
     'fines_paid', (select coalesce(sum(a.amount),0) from public.association_fine_allocations a),
     'income', (select coalesce(sum(t.amount),0) from public.association_fund_transactions t where t.direction='income' and t.reversed_at is null),
