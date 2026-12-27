@@ -31,7 +31,7 @@ declare
   v_current_month date := date_trunc('month', current_date)::date;
   v_financial_audit_names text[] := array[
     'association_payments','association_payment_allocations','association_monthly_dues',
-    'association_fines','association_fine_payments','association_fine_allocations',
+    'association_fines','association_fine_payments',
     'association_fund_transactions','association_investments',
     'association_investment_transactions','association_profit_controls',
     'association_profit_control_history','association_period_reset'
