@@ -48,6 +48,8 @@ jobs:
         run: |
           mkdir -p www
           cp index.html modules.js supabase-client.js supabase-config.js logo.svg icon.svg manifest.webmanifest www/
+          cp app-back-button.js www/
+          npx esbuild www/app-back-button.js --bundle --format=iife --outfile=www/app-back-button.bundle.js
 
       - name: Generate Android project
         run: |
