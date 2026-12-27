@@ -1013,6 +1013,17 @@ function renderNavigationState(state){
  goHome();
 }
 function exitFeature(){goHome();}
+window.__fourteenHandleBack=function(){
+ const detail=$('memberDetail');
+ if(detail&&!detail.classList.contains('hidden')){detail.classList.add('hidden');return true;}
+ const feature=$('featurePage');
+ if(feature&&!feature.classList.contains('hidden')){
+  if(history.state?.fourteenView==='feature'||history.state?.fourteenView==='all'){history.back();}
+  else{goHome();}
+  return true;
+ }
+ return false;
+};
 window.addEventListener('popstate',e=>renderNavigationState(e.state));
 
 $('dashboardMenu').addEventListener('click',e=>{
@@ -1064,6 +1075,11 @@ $('runImport').addEventListener('click',async()=>{
 
 $('logoutButton').addEventListener('click',async()=>{try{await FourteenBackend.signOut();showLogin()}catch(e){alert('লগআউট করা যায়নি: '+e.message)}});
 loadCurrent();
+if(window.Capacitor?.isNativePlatform?.()){
+ const backButtonBundle=document.createElement('script');
+ backButtonBundle.src='./app-back-button.bundle.js';
+ document.head.appendChild(backButtonBundle);
+}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('App shell registration failed:',err)));}
 </script>
 </body></html>
