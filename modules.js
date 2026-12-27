@@ -747,6 +747,10 @@ async function renderOfficerReadOnlyRecords(target,ctx,title){
    const r=await client.from("association_audit_events").select("table_name,record_id,action,actor_id,occurred_at").order("occurred_at",{ascending:false}).limit(200);if(r.error)throw r.error;
    host.innerHTML=(r.data||[]).map(x=>'<div class="member-item"><span><b>'+esc(x.action)+' · '+esc(x.table_name)+'</b><small>'+esc(new Date(x.occurred_at).toLocaleString("bn-BD"))+'</small></span></div>').join("")||"অডিট ইতিহাস নেই।";return;
   }
+  if(title==="সদস্য প্রতিস্থাপন"){
+   const [r,ms]=await Promise.all([client.from("association_member_replacements").select("outgoing_member_id,incoming_member_id,settlement_amount,settlement_date,settlement_method,reason,created_at").order("created_at",{ascending:false}),client.from("members").select("id,full_name,member_id,legacy_id")]);if(r.error)throw r.error;if(ms.error)throw ms.error;const byId=new Map((ms.data||[]).map(x=>[x.id,x]));
+   host.innerHTML=(r.data||[]).map(x=>{const a=byId.get(x.outgoing_member_id)||{},b=byId.get(x.incoming_member_id)||{};return '<div class="member-item"><span><b>'+esc(a.full_name||"পুরোনো সদস্য")+' → '+esc(b.full_name||"নতুন সদস্য")+'</b><small>'+esc(x.settlement_date)+' · '+esc(x.settlement_method)+' · '+esc(x.reason||"")+'</small></span><strong>'+money(x.settlement_amount)+'</strong></div>';}).join("")||"কোনো প্রতিস্থাপন রেকর্ড নেই।";return;
+  }
   host.textContent="এই অংশে তথ্য দেখানোর জন্য কোনো রেকর্ড নেই।";
  }catch(e){host.textContent="তথ্য লোড হয়নি: "+e.message;}
 }
