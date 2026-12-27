@@ -848,11 +848,20 @@ async function renderOfficerAccessWorkspace(target,ctx){
  target.querySelector("#officerAccessBack").addEventListener("click",()=>window.exitFeature?.());
  const rows=target.querySelector("#roleRows"),status=target.querySelector("#roleStatus");
  try{
-  const {data,error}=await client.rpc("get_association_user_directory");
-  if(error)throw error;
+  const [{data,error},{data:memberRows,error:memberError}]=await Promise.all([
+   client.rpc("get_association_user_directory"),
+   client.from("members").select("full_name,legacy_payload")
+  ]);
+  if(error)throw error;if(memberError)throw memberError;
+  const nameByEmail=new Map((memberRows||[]).map(m=>{
+   let raw=m.legacy_payload||{};if(typeof raw==="string"){try{raw=JSON.parse(raw)}catch{raw={}}}
+   const p=raw.profile&&typeof raw.profile==="object"?raw.profile:raw;
+   return [String(p.email||"").trim().toLowerCase(),m.full_name||""];
+  }).filter(([email])=>email));
   const officers=(data||[]).filter(u=>Object.prototype.hasOwnProperty.call(roleNames,String(u.role||"").toLowerCase()))
-   .sort((a,b)=>Object.keys(roleNames).indexOf(String(a.role).toLowerCase())-Object.keys(roleNames).indexOf(String(b.role).toLowerCase())||String(a.full_name||"").localeCompare(String(b.full_name||""),"bn"));
-  rows.innerHTML=officers.length?officers.map(u=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(u.full_name||"নাম সেট করা হয়নি")+'</b><small>'+esc(roleNames[String(u.role).toLowerCase()])+'</small><small>'+esc(u.email||"")+'</small></span><span class="tag">পরিচালনা পরিষদ</span></div>').join(""):'<div class="module-empty">এখনো কোনো পরিচালনা পরিষদের অ্যাকাউন্ট নির্ধারণ করা হয়নি। সদস্যের প্রোফাইলে ইমেইল ও পদবি সেট করো।</div>';
+   .map(u=>({...u,display_name:u.full_name||nameByEmail.get(String(u.email||"").trim().toLowerCase())||"নাম সেট করা হয়নি"}))
+   .sort((a,b)=>Object.keys(roleNames).indexOf(String(a.role).toLowerCase())-Object.keys(roleNames).indexOf(String(b.role).toLowerCase())||String(a.display_name||"").localeCompare(String(b.display_name||""),"bn"));
+  rows.innerHTML=officers.length?officers.map(u=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(u.display_name)+'</b><small>'+esc(roleNames[String(u.role).toLowerCase()])+'</small><small>'+esc(u.email||"")+'</small></span><span class="tag">পরিচালনা পরিষদ</span></div>').join(""):'<div class="module-empty">এখনো কোনো পরিচালনা পরিষদের অ্যাকাউন্ট নির্ধারণ করা হয়নি। সদস্যের প্রোফাইলে ইমেইল ও পদবি সেট করো।</div>';
   status.textContent="মোট "+officers.length.toLocaleString("bn-BD")+" জন দায়িত্বশীল অ্যাকাউন্ট। সাধারণ সদস্যদের এখানে দেখানো হয় না।";
  }catch(e){rows.textContent="তালিকা লোড হয়নি: "+e.message;status.textContent="দায়িত্বশীল অ্যাকাউন্টের তালিকা পাওয়া যায়নি।";}
 }
