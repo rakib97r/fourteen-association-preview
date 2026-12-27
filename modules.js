@@ -89,6 +89,7 @@ async function renderDuesWorkspace(target,ctx){
  target.querySelector("#duesBack").addEventListener("click",()=>window.exitFeature?.());
  const summary=target.querySelector("#duesSummary"),rows=target.querySelector("#duesRows"),payments=target.querySelector("#duesPayments"),fine=target.querySelector("#duesFine");
  const fmt=n=>money(n);
+ let allMembers=[];
  async function load(id){
   summary.innerHTML="";rows.textContent="হিসাব লোড হচ্ছে…";payments.innerHTML="";fine.textContent="";
   try{
@@ -99,14 +100,35 @@ async function renderDuesWorkspace(target,ctx){
    rows.innerHTML=list.map(d=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+esc(String(d.month||"").slice(0,7))+'</b><small>নির্ধারিত '+fmt(d.due)+' · পরিশোধ '+fmt(d.paid)+'</small></span><strong class="member-amount">'+(Number(d.balance)>0?'বকেয়া '+fmt(d.balance):'পরিশোধিত')+'</strong></div>').join("")||'<div class="module-empty">এখনো কোনো মাসিক চাঁদা তৈরি হয়নি।</div>';
    const pay=Array.isArray(a.payments)?a.payments:[];
    payments.innerHTML=pay.map(p=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+fmt(p.amount)+'</b><small>'+esc(p.paid_on)+' · '+esc(p.method)+'</small><small>রেফারেন্স: '+esc(p.reference||"—")+' · অগ্রিম: '+fmt(p.advance)+'</small></span></div>').join("")||'<div class="module-empty">এখনো কোনো জমা নেই।</div>';
-   fine.textContent='ধার্য জরিমানা: '+fmt(a.fine_total)+' · পরিশোধ: '+fmt(a.fine_paid)+' · বকেয়া: '+fmt(Math.max(Number(a.fine_total||0)-Number(a.fine_paid||0),0));
+   if(canViewAll){await renderFineHistory(id,a);}else{fine.textContent='ধার্য জরিমানা: '+fmt(a.fine_total)+' · পরিশোধ: '+fmt(a.fine_paid)+' · বকেয়া: '+fmt(Math.max(Number(a.fine_total||0)-Number(a.fine_paid||0),0));}
   }catch(e){rows.textContent="হিসাব লোড হয়নি: "+e.message;}
+ }
+ async function renderFineHistory(memberId,a){
+  fine.innerHTML='<div class="profile-section-title">জরিমানার হিসাব ও লেনদেনের ইতিহাস</div><div class="notice">ধার্য '+fmt(a.fine_total)+' · পরিশোধ '+fmt(a.fine_paid)+' · বকেয়া '+fmt(Math.max(Number(a.fine_total||0)-Number(a.fine_paid||0),0))+'</div><div id="fineAssessmentRows" class="member-list">লোড হচ্ছে…</div><div id="finePaymentRows" class="member-list">লোড হচ্ছে…</div><div id="fineEditHost"></div>';
+  const assess=fine.querySelector("#fineAssessmentRows"),paid=fine.querySelector("#finePaymentRows"),editHost=fine.querySelector("#fineEditHost");
+  const [fr,pr]=await Promise.all([client.from("association_fines").select("id,member_id,fine_month,amount,reason").eq("member_id",memberId).order("fine_month",{ascending:false}),client.from("association_fine_payments").select("id,member_id,amount,paid_on,payment_method,reference,notes").eq("member_id",memberId).order("paid_on",{ascending:false})]);
+  if(fr.error)throw fr.error;if(pr.error)throw pr.error;
+  const fineRows=fr.data||[],paymentRows=pr.data||[];
+  assess.innerHTML='<div class="profile-section-title">ধার্য জরিমানার ইতিহাস</div>'+(fineRows.length?fineRows.map(x=>'<div class="member-item"><span style="flex:1"><b>'+esc(String(x.fine_month).slice(0,7))+'</b><small>'+esc(x.reason||"জরিমানা")+'</small></span><strong>'+fmt(x.amount)+'</strong>'+(isTreasurer?'<button type="button" class="btn soft" data-fine-edit="'+x.id+'">সংশোধন</button>':"")+'</div>').join(""):'<div class="module-empty">কোনো জরিমানা ধার্য নেই।</div>');
+  paid.innerHTML='<div class="profile-section-title">জরিমানা পরিশোধের ইতিহাস</div>'+(paymentRows.length?paymentRows.map(x=>'<div class="member-item"><span style="flex:1"><b>'+fmt(x.amount)+'</b><small>'+esc(x.paid_on)+' · '+esc(x.payment_method)+'</small><small>রেফারেন্স: '+esc(x.reference||"—")+'</small></span>'+(isTreasurer?'<button type="button" class="btn soft" data-fine-payment-edit="'+x.id+'">সংশোধন</button>':"")+'</div>').join(""):'<div class="module-empty">জরিমানার কোনো জমা নেই।</div>');
+  if(!isTreasurer)return;
+  assess.querySelectorAll("[data-fine-edit]").forEach(b=>b.addEventListener("click",()=>editFine(fineRows.find(x=>x.id===b.dataset.fineEdit))));
+  paid.querySelectorAll("[data-fine-payment-edit]").forEach(b=>b.addEventListener("click",()=>editFinePayment(paymentRows.find(x=>x.id===b.dataset.finePaymentEdit))));
+  function options(sel){return allMembers.map(m=>'<option value="'+m.id+'" '+(m.id===sel?'selected':'')+'>'+esc(m.member_id||m.legacy_id||"—")+' · '+esc(m.full_name)+'</option>').join("");}
+  function editFine(x){
+   editHost.innerHTML='<div class="profile-section"><div class="profile-section-title">জরিমানা সংশোধন</div><form id="fineEditForm"><label>সদস্য</label><select name="member_id">'+options(x.member_id)+'</select><label>মাস</label><input name="month" type="month" required value="'+esc(String(x.fine_month).slice(0,7))+'"><label>পরিমাণ</label><input name="amount" type="number" min="0.01" step="0.01" required value="'+esc(x.amount)+'"><label>কারণ</label><input name="reason" value="'+esc(x.reason||"")+'"><button class="btn primary" type="submit">সংশোধন সংরক্ষণ</button><div class="notice" id="fineEditStatus"></div></form></div>';
+   editHost.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,v=new FormData(form),b=form.querySelector('[type=submit]'),st=editHost.querySelector("#fineEditStatus");b.disabled=true;try{const mid=String(v.get("member_id"));const {error}=await client.rpc("update_association_fine",{p_id:x.id,p_member_id:mid,p_fine_month:String(v.get("month"))+"-01",p_amount:Number(v.get("amount")),p_reason:String(v.get("reason")||"")});if(error)throw error;st.textContent="জরিমানা সংশোধিত এবং বরাদ্দ পুনরায় হিসাব হয়েছে।";await load(mid);}catch(err){st.textContent=err.message;b.disabled=false;}});
+  }
+  function editFinePayment(x){
+   editHost.innerHTML='<div class="profile-section"><div class="profile-section-title">জরিমানার জমা সংশোধন</div><form id="finePayEditForm"><label>সদস্য</label><select name="member_id">'+options(x.member_id)+'</select><label>পরিমাণ</label><input name="amount" type="number" min="0.01" step="0.01" required value="'+esc(x.amount)+'"><label>তারিখ</label><input name="date" type="date" required value="'+esc(x.paid_on)+'"><label>মাধ্যম</label><select name="method"><option '+(x.payment_method==="নগদ"?"selected":"")+'>নগদ</option><option '+(x.payment_method==="বিকাশ"?"selected":"")+'>বিকাশ</option><option '+(x.payment_method==="ব্যাংক"?"selected":"")+'>ব্যাংক</option></select><label>রেফারেন্স</label><input name="reference" value="'+esc(x.reference||"")+'"><label>মন্তব্য</label><textarea name="notes">'+esc(x.notes||"")+'</textarea><button class="btn primary" type="submit">সংশোধন সংরক্ষণ</button><div class="notice" id="finePayEditStatus"></div></form></div>';
+   editHost.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,v=new FormData(form),b=form.querySelector('[type=submit]'),st=editHost.querySelector("#finePayEditStatus");b.disabled=true;try{const mid=String(v.get("member_id"));const {error}=await client.rpc("update_association_fine_payment",{p_id:x.id,p_member_id:mid,p_amount:Number(v.get("amount")),p_paid_on:String(v.get("date")),p_method:String(v.get("method")),p_reference:String(v.get("reference")||""),p_notes:String(v.get("notes")||"")});if(error)throw error;st.textContent="জরিমানার জমা সংশোধিত এবং FIFO বরাদ্দ পুনরায় হিসাব হয়েছে।";await load(mid);}catch(err){st.textContent=err.message;b.disabled=false;}});
+  }
  }
  if(canViewAll){
   const sel=target.querySelector("#duesMember");
   try{
    const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("member_id",{ascending:true});if(error)throw error;
-   sel.innerHTML='<option value="">সদস্য নির্বাচন করো</option>'+sortMembersBySerial(data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_id||m.legacy_id||"—")+' · '+esc(m.full_name)+'</option>').join("");
+   allMembers=sortMembersBySerial(data||[]);sel.innerHTML='<option value="">সদস্য নির্বাচন করো</option>'+allMembers.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_id||m.legacy_id||"—")+' · '+esc(m.full_name)+'</option>').join("");
    sel.addEventListener("change",()=>load(sel.value));
   }catch(e){rows.textContent="সদস্য তালিকা লোড হয়নি: "+e.message;}
  }else{await load(null);}
