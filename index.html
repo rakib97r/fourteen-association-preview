@@ -199,7 +199,7 @@ window.printPdfDocument=function(html){
  </form>
  <button type="button" id="showSignupButton" class="btn soft" style="width:100%;margin-top:9px">নতুন সদস্য? অ্যাকাউন্ট তৈরি করো</button>
  <div id="signupPanel" class="profile-section hidden" style="margin-top:14px">
-  <div class="profile-section-title">নতুন সদস্য অ্যাকাউন্ট</div><p class="sub">সমিতির সদস্য হিসেবে নিবন্ধিত ইমেইল ব্যবহার করো। ইমেইলে যাচাইয়ের লিংক পাঠানো হবে।</p>
+  <div class="profile-section-title">নতুন সদস্য অ্যাকাউন্ট</div><p class="sub">সমিতির সদস্য তালিকায় কোষাধ্যক্ষের দেওয়া নিবন্ধিত ইমেইল ব্যবহার করো। কোনো OTP বা ইমেইল যাচাই লাগবে না।</p>
   <form id="signupForm">
    <label for="signupName">তোমার নাম</label><input id="signupName" type="text" autocomplete="name" required>
    <label for="signupEmail">নিবন্ধিত ইমেইল</label><input id="signupEmail" type="email" autocomplete="email" required>
@@ -282,9 +282,6 @@ async function loadDashboardMember(profile){
  try{
   const {data:{user},error:authError}=await FourteenBackend.client.auth.getUser();
   if(authError)throw authError;
-  if(!user?.email_confirmed_at){
-   await FourteenBackend.signOut();showLogin();showError('অ্যাকাউন্টের ইমেইল এখনো যাচাই করা হয়নি। ইনবক্সে পাঠানো যাচাই লিংকে চাপ দিয়ে আবার লগইন করো।');return;
-  }
   const email=String(user?.email||profile.user?.email||'').trim();
   if(!email)return;
   const {data,error}=await FourteenBackend.client.from('members')
@@ -447,10 +444,14 @@ $('signupForm').addEventListener('submit',async e=>{
  btn.disabled=true;btn.textContent='অ্যাকাউন্ট তৈরি হচ্ছে…';
  try{
   if(!window.FourteenBackend?.ready)throw new Error('Supabase সংযোগ প্রস্তুত নয়।');
-  const {data,error}=await FourteenBackend.client.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:window.location.origin+window.location.pathname}});
+  const {data,error}=await FourteenBackend.client.functions.invoke('member-self-register',{body:{name,email,password}});
   if(error)throw error;
-  if(data.session){const me=await FourteenBackend.getMyProfile();if(!me?.profile)throw new Error('অ্যাকাউন্ট তৈরি হয়েছে, তবে প্রোফাইল প্রস্তুত হয়নি। আবার লগইন করো।');routeAuthenticatedProfile({...me.profile,user:me.user});}
-  else{$('signupPanel').classList.add('hidden');$('loginForm').classList.remove('hidden');$('showSignupButton').classList.remove('hidden');$('forgotPasswordButton').classList.remove('hidden');$('email').value=email;showError('অ্যাকাউন্ট তৈরির অনুরোধ গ্রহণ করা হয়েছে। ইমেইল ইনবক্স খুলে যাচাইয়ের লিংকে চাপ দাও। যাচাই শেষে এই ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করো।');}
+  if(!data?.success)throw new Error(data?.error||'অ্যাকাউন্ট তৈরি করা যায়নি।');
+  const {error:loginError}=await FourteenBackend.client.auth.signInWithPassword({email,password});
+  if(loginError)throw loginError;
+  const me=await FourteenBackend.getMyProfile();
+  if(!me?.profile)throw new Error('অ্যাকাউন্ট তৈরি হয়েছে, তবে সদস্য প্রোফাইল লোড হয়নি। আবার লগইন করো।');
+  routeAuthenticatedProfile({...me.profile,user:me.user});
  }catch(err2){err.textContent=err2.message||'অ্যাকাউন্ট তৈরি করা যায়নি।';err.classList.add('show');}
  finally{btn.disabled=false;btn.textContent='অ্যাকাউন্ট তৈরি করো';}
 });
