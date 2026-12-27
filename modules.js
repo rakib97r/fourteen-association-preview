@@ -886,6 +886,49 @@ async function renderOfficerAccessWorkspace(target,ctx){
  }catch(e){rows.textContent="তালিকা লোড হয়নি: "+e.message;status.textContent="দায়িত্বশীল অ্যাকাউন্টের তালিকা পাওয়া যায়নি।";}
 }
 
+async function renderTransactionHistoryWorkspace(target,ctx){
+ const client=window.FourteenBackend.client;
+ const role=String(ctx?.role||"member").toLowerCase(),canEdit=role==="treasurer";
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">TRANSACTION HISTORY</div><div class="title">লেনদেনের ইতিহাস</div></div><button class="btn soft" id="txHistoryBack" type="button">← ফিরে যাও</button></div><p class="sub">সকল সদস্যের জমার লেনদেনের তালিকা।'+(canEdit?' প্রতিটি জমা সংশোধন বা বাতিল করতে পারবে।':'')+'</p><div id="txHistoryRows" class="member-list">লেনদেন লোড হচ্ছে…</div><div id="txHistoryEditor"></div></section>';
+ target.querySelector("#txHistoryBack").addEventListener("click",()=>window.exitFeature?.());
+ const rowsHost=target.querySelector("#txHistoryRows"),editor=target.querySelector("#txHistoryEditor");
+ async function load(){
+  rowsHost.textContent="লেনদেন লোড হচ্ছে…";editor.innerHTML="";
+  try{
+   const [p,m]=await Promise.all([
+    client.from("association_payments").select("id,member_id,amount,paid_on,payment_method,reference,notes,advance_amount,reversed_at,reversal_note,created_at").order("paid_on",{ascending:false}).order("created_at",{ascending:false}).limit(1000),
+    client.from("members").select("id,full_name,member_id,legacy_id")
+   ]);
+   if(p.error)throw p.error;if(m.error)throw m.error;
+   const members=new Map((m.data||[]).map(x=>[x.id,x])),payments=p.data||[];
+   rowsHost.innerHTML=payments.length?payments.map(x=>{
+    const mem=members.get(x.member_id)||{},name=esc(mem.full_name||"নাম পাওয়া যায়নি"),number=esc(mem.member_id||mem.legacy_id||"—");
+    const status=x.reversed_at?'<small>বাতিল: '+esc(x.reversal_note||"কারণ উল্লেখ নেই")+'</small>':'';
+    const actions=canEdit?(x.reversed_at?'<strong>বাতিল</strong>':'<button type="button" class="btn soft" data-tx-edit="'+x.id+'">সংশোধন</button><button type="button" class="btn soft" data-tx-reverse="'+x.id+'">বাতিল</button>'):'';
+    return '<div class="member-item" style="align-items:center"><span style="flex:1;min-width:0"><b>'+name+' · সদস্য '+number+'</b><small>'+esc(x.paid_on)+' · '+esc(x.payment_method||"")+' · রেফারেন্স: '+esc(x.reference||"—")+'</small>'+(x.notes?'<small>'+esc(x.notes)+'</small>':'')+status+'</span><strong>'+money(x.amount)+'</strong>'+actions+'</div>';
+   }).join(""):'<div class="module-empty">এখনো কোনো সদস্য জমা এন্ট্রি নেই।</div>';
+   if(canEdit){
+    rowsHost.querySelectorAll("[data-tx-edit]").forEach(b=>b.addEventListener("click",()=>edit(payments.find(x=>x.id===b.dataset.txEdit),members)));
+    rowsHost.querySelectorAll("[data-tx-reverse]").forEach(b=>b.addEventListener("click",async()=>{
+     const pmt=payments.find(x=>x.id===b.dataset.txReverse);if(!pmt)return;
+     const reason=prompt("এই জমা বাতিলের কারণ লিখো (কমপক্ষে ৫ অক্ষর):");if(!reason||reason.trim().length<5)return;
+     b.disabled=true;try{const {error}=await client.rpc("reverse_association_payment",{p_id:pmt.id,p_reason:reason.trim()});if(error)throw error;await load();}catch(e){alert("লেনদেন বাতিল হয়নি: "+e.message);b.disabled=false;}
+    }));
+   }
+   function edit(pmt,memberMap){
+    editor.innerHTML='<div class="profile-section"><div class="profile-section-title">জমার লেনদেন সংশোধন</div><form id="txHistoryEditForm"><label>সদস্য</label><select name="member_id" required>'+[...(memberMap.values())].sort((a,b)=>String(a.member_id||a.legacy_id||"").localeCompare(String(b.member_id||b.legacy_id||""),undefined,{numeric:true})).map(x=>'<option value="'+x.id+'" '+(x.id===pmt.member_id?'selected':'')+'>'+esc(x.member_id||x.legacy_id||"—")+' · '+esc(x.full_name||"")+'</option>').join("")+'</select><label>পরিমাণ (টাকা)</label><input name="amount" type="number" min="0.01" step="0.01" required value="'+Number(pmt.amount)+'"><label>তারিখ</label><input name="paid_on" type="date" required value="'+esc(pmt.paid_on)+'"><label>মাধ্যম</label><select name="method"><option '+(pmt.payment_method==="নগদ"?"selected":"")+'>নগদ</option><option '+(pmt.payment_method==="বিকাশ"?"selected":"")+'>বিকাশ</option><option '+(pmt.payment_method==="ব্যাংক"?"selected":"")+'>ব্যাংক</option></select><label>রেফারেন্স</label><input name="reference" value="'+esc(pmt.reference||"")+'"><label>মন্তব্য</label><textarea name="notes" rows="2">'+esc(pmt.notes||"")+'</textarea><div class="import-actions"><button type="button" class="btn soft" id="txEditCancel">ফিরে যাও</button><button type="submit" class="btn primary">সংশোধন সংরক্ষণ</button></div><div class="notice" id="txEditStatus"></div></form></div>';
+    editor.querySelector("#txEditCancel").addEventListener("click",()=>editor.innerHTML="");
+    editor.querySelector("form").addEventListener("submit",async e=>{
+     e.preventDefault();const form=e.currentTarget,button=form.querySelector('[type="submit"]'),status=editor.querySelector("#txEditStatus"),v=new FormData(form);button.disabled=true;
+     try{const {error}=await client.rpc("update_association_payment",{p_payment_id:pmt.id,p_member_id:String(v.get("member_id")),p_amount:Number(v.get("amount")),p_payment_method:String(v.get("method")),p_paid_on:String(v.get("paid_on")),p_reference:String(v.get("reference")||"").trim(),p_notes:String(v.get("notes")||"").trim()});if(error)throw error;status.textContent="জমা সংশোধিত হয়েছে; FIFO সমন্বয় পুনরায় হিসাব করা হয়েছে।";await load();}
+     catch(err){status.textContent="সংশোধন হয়নি: "+err.message;button.disabled=false;}
+    });
+   }
+  }catch(e){rowsHost.textContent="লেনদেনের ইতিহাস লোড হয়নি: "+e.message;}
+ }
+ await load();
+}
+
 async function renderOfficerReadOnlyRecords(target,ctx,title){
  const client=window.FourteenBackend.client;
  target.innerHTML='<section class="card module-panel"><div class="module-head"><div class="title">'+esc(title)+'</div><button class="btn soft" id="officerBack">← ফিরে যাও</button></div><div id="officerRows" class="member-list">তথ্য লোড হচ্ছে…</div></section>';
@@ -926,6 +969,7 @@ async function renderOfficerReadOnlyRecords(target,ctx,title){
 
 function render(title,target,ctx){
  if(title==="আমার প্রোফাইল"){renderMyProfileWorkspace(target,ctx);return;}
+ if(title==="অডিট লগ"){renderTransactionHistoryWorkspace(target,ctx);return;}
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer",isOfficer=isReadonlyOfficerRole(role);
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="প্রোফাইল আবেদন"){renderProfileRequestsWorkspace(target,ctx);return;}
