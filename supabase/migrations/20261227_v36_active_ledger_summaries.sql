@@ -138,3 +138,122 @@ select member_deposits,other_income,expenses,investment_profit,investment_loss,
  deployed-returned-investment_loss invested_asset
 from base;
 grant select on public.association_fund_summary_v4 to authenticated;
+
+-- Keep investment cash/capital validations consistent with soft-cancelled rows.
+create or replace function public.record_association_investment_transaction(
+ p_investment_id uuid,p_type text,p_date date,p_amount numeric,p_method text default 'নগদ',
+ p_reference text default '',p_notes text default ''
+) returns uuid language plpgsql security definer set search_path=public as $$
+declare v_id uuid; v_current numeric(14,2); v_cash numeric(14,2); v_member numeric(14,2);
+ v_fund_income numeric(14,2); v_fund_expense numeric(14,2); v_invested numeric(14,2);
+ v_returned numeric(14,2); v_losses numeric(14,2);
+begin
+ if not exists(select 1 from public.user_profiles p where p.id=auth.uid() and lower(p.role)='treasurer') then raise exception 'অনুমতি নেই'; end if;
+ if p_date is null or p_amount is null or p_amount<=0 or p_type not in ('invest','principal_return','profit','loss')
+    or p_method not in ('বিকাশ','নগদ','ব্যাংক') then raise exception 'লেনদেনের তথ্য সঠিক নয়'; end if;
+ perform 1 from public.association_investments where id=p_investment_id for update;
+ if not found then raise exception 'বিনিয়োগ পাওয়া যায়নি'; end if;
+ select coalesce(sum(amount),0) into v_member from public.association_payments where reversed_at is null;
+ select coalesce(sum(case when direction='income' then amount else 0 end),0),
+        coalesce(sum(case when direction='expense' then amount else 0 end),0)
+ into v_fund_income,v_fund_expense from public.association_fund_transactions where reversed_at is null;
+ select coalesce(sum(case when transaction_type='invest' then amount when transaction_type in ('principal_return','loss') then -amount else 0 end),0),
+        coalesce(sum(case when transaction_type='principal_return' then amount else 0 end),0)
+ into v_invested,v_returned from public.association_investment_transactions where reversed_at is null;
+ select coalesce(sum(case when transaction_type='invest' then amount else 0 end),0) into v_invested
+ from public.association_investment_transactions where reversed_at is null;
+ -- Available cash includes cash profits and returned principal; losses reduce the investment asset, not cash.
+ select v_member+v_fund_income-v_fund_expense
+   -coalesce(sum(case when transaction_type='invest' then amount when transaction_type='principal_return' then -amount when transaction_type='profit' then -amount else 0 end),0)
+ into v_cash from public.association_investment_transactions where reversed_at is null;
+ select coalesce(sum(case when transaction_type='invest' then amount when transaction_type in ('principal_return','loss') then -amount else 0 end),0)
+ into v_current from public.association_investment_transactions where investment_id=p_investment_id and reversed_at is null;
+ if p_type='invest' and p_amount>v_cash then raise exception 'পর্যাপ্ত নগদ তহবিল নেই। বর্তমানে বিনিয়োগযোগ্য নগদ: %',round(v_cash,2); end if;
+ if p_type in ('principal_return','loss') and p_amount>v_current then raise exception 'ফেরত/ক্ষতির পরিমাণ অবশিষ্ট বিনিয়োগ মূলধনের বেশি হতে পারবে না'; end if;
+ insert into public.association_investment_transactions(investment_id,transaction_type,transaction_date,amount,payment_method,reference,notes,created_by)
+ values(p_investment_id,p_type,p_date,p_amount,p_method,coalesce(p_reference,''),coalesce(p_notes,''),auth.uid()) returning id into v_id;
+ return v_id;
+end $$;
+
+create or replace function public.save_association_investment(
+ p_id uuid,p_title text,p_institution text,p_invested_on date,p_maturity_on date,
+ p_principal numeric,p_expected_return numeric,p_status text,p_notes text,
+ p_investment_type text default 'অন্যান্য'
+) returns uuid language plpgsql security definer set search_path=public as $$
+declare v_id uuid; v_cash numeric(14,2); v_member numeric(14,2); v_income numeric(14,2); v_expense numeric(14,2);
+begin
+ if not exists(select 1 from public.user_profiles p where p.id=auth.uid() and lower(p.role)='treasurer') then raise exception 'অনুমতি নেই'; end if;
+ if nullif(trim(p_title),'') is null or p_invested_on is null or p_principal is null or p_principal<=0
+    or coalesce(p_expected_return,0)<0 or p_status not in ('active','matured','closed') then raise exception 'বিনিয়োগের তথ্য সঠিক নয়'; end if;
+ if p_id is null then
+  select coalesce(sum(amount),0) into v_member from public.association_payments where reversed_at is null;
+  select coalesce(sum(case when direction='income' then amount else 0 end),0),coalesce(sum(case when direction='expense' then amount else 0 end),0)
+  into v_income,v_expense from public.association_fund_transactions where reversed_at is null;
+  select v_member+v_income-v_expense-coalesce(sum(case when transaction_type='invest' then amount when transaction_type='principal_return' then -amount when transaction_type='profit' then -amount else 0 end),0)
+  into v_cash from public.association_investment_transactions where reversed_at is null;
+  if p_principal>v_cash then raise exception 'পর্যাপ্ত নগদ তহবিল নেই। বর্তমানে বিনিয়োগযোগ্য নগদ: %',round(v_cash,2); end if;
+  insert into public.association_investments(title,institution,investment_type,invested_on,maturity_on,principal,expected_return,status,notes,created_by)
+  values(trim(p_title),coalesce(p_institution,''),coalesce(nullif(trim(p_investment_type),''),'অন্যান্য'),p_invested_on,p_maturity_on,p_principal,coalesce(p_expected_return,0),p_status,coalesce(p_notes,''),auth.uid()) returning id into v_id;
+  insert into public.association_investment_transactions(investment_id,transaction_type,transaction_date,amount,payment_method,reference,notes,created_by)
+  values(v_id,'invest',p_invested_on,p_principal,'নগদ','initial_investment','প্রাথমিক বিনিয়োগ',auth.uid());
+ else
+  update public.association_investments set title=trim(p_title),institution=coalesce(p_institution,''),investment_type=coalesce(nullif(trim(p_investment_type),''),'অন্যান্য'),
+   maturity_on=p_maturity_on,expected_return=coalesce(p_expected_return,0),status=p_status,notes=coalesce(p_notes,''),updated_at=now()
+  where id=p_id returning id into v_id;
+  if v_id is null then raise exception 'বিনিয়োগ রেকর্ড পাওয়া যায়নি'; end if;
+  -- Principal and invested date are immutable after creation; use the transaction ledger for further movements.
+ end if;
+ return v_id;
+end $$;
+
+create or replace function public.update_association_investment_transaction(
+ p_id uuid,p_investment_id uuid,p_type text,p_date date,p_amount numeric,p_method text,
+ p_reference text default '',p_notes text default '',p_distributable_profit numeric default 0
+) returns uuid language plpgsql security definer set search_path=public as $$
+declare v_old public.association_investment_transactions%rowtype;
+ v_cash numeric(14,2);v_capital numeric(14,2);v_member numeric(14,2);v_income numeric(14,2);v_expense numeric(14,2);
+ v_old_ctrl jsonb;v_new_ctrl jsonb;v_profit_delta numeric(14,2);v_share_delta numeric(14,2);
+begin
+ if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ বিনিয়োগের লেনদেন সংশোধন করতে পারবেন'; end if;
+ if p_date is null or p_amount is null or p_amount<=0 or p_type not in ('invest','principal_return','profit','loss')
+  or p_method not in ('বিকাশ','নগদ','ব্যাংক') then raise exception 'লেনদেনের তথ্য সঠিক নয়'; end if;
+ if p_type='profit' then
+  if coalesce(p_distributable_profit,0)<0 or p_distributable_profit>p_amount then raise exception 'শেয়ারযোগ্য লাভ বাস্তব লাভের বেশি হতে পারবে না'; end if;
+ elsif coalesce(p_distributable_profit,0)<>0 then raise exception 'শুধু বাস্তব লাভের সঙ্গে শেয়ারযোগ্য অংশ থাকবে'; end if;
+ select * into v_old from public.association_investment_transactions where id=p_id for update;
+ if not found then raise exception 'বিনিয়োগের লেনদেন পাওয়া যায়নি'; end if;
+ if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then
+  if p_type<>'invest' or p_investment_id<>v_old.investment_id then
+   raise exception 'প্রাথমিক বিনিয়োগের রেকর্ডের ধরন বা বিনিয়োগ পরিবর্তন করা যাবে না; শুধু তারিখ ও পরিমাণ সংশোধন করা যাবে';
+  end if;
+ end if;
+ perform 1 from public.association_investments where id in (v_old.investment_id,p_investment_id) order by id for update;
+ if not exists(select 1 from public.association_investments where id=p_investment_id) then raise exception 'বিনিয়োগ পাওয়া যায়নি'; end if;
+ select coalesce(sum(amount),0) into v_member from public.association_payments where reversed_at is null;
+ select coalesce(sum(case when direction='income' then amount else 0 end),0),coalesce(sum(case when direction='expense' then amount else 0 end),0)
+ into v_income,v_expense from public.association_fund_transactions where reversed_at is null;
+ select v_member+v_income-v_expense-coalesce(sum(case when transaction_type='invest' then amount when transaction_type='principal_return' then -amount when transaction_type='profit' then -amount else 0 end),0)
+ into v_cash from public.association_investment_transactions where id<>p_id and reversed_at is null;
+ select coalesce(sum(case when transaction_type='invest' then amount when transaction_type in ('principal_return','loss') then -amount else 0 end),0)
+ into v_capital from public.association_investment_transactions where investment_id=p_investment_id and id<>p_id and reversed_at is null;
+ if p_type='invest' and p_amount>v_cash then raise exception 'পর্যাপ্ত নগদ তহবিল নেই'; end if;
+ if p_type in ('principal_return','loss') and p_amount>v_capital then raise exception 'ফেরত/ক্ষতির পরিমাণ অবশিষ্ট মূলধনের বেশি হতে পারবে না'; end if;
+ update public.association_investment_transactions set investment_id=p_investment_id,transaction_type=p_type,
+  transaction_date=p_date,amount=p_amount,payment_method=p_method,reference=coalesce(p_reference,''),
+  notes=coalesce(p_notes,''),distributable_profit_amount=case when p_type='profit' then coalesce(p_distributable_profit,0) else 0 end
+ where id=p_id;
+ if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then
+  update public.association_investments set principal=p_amount,invested_on=p_date,updated_at=now() where id=v_old.investment_id;
+ end if;
+ if v_old.transaction_type='profit' or p_type='profit' then
+  v_profit_delta=(case when p_type='profit' then p_amount else 0 end)-(case when v_old.transaction_type='profit' then v_old.amount else 0 end);
+  v_share_delta=(case when p_type='profit' then coalesce(p_distributable_profit,0) else 0 end)-(case when v_old.transaction_type='profit' then v_old.distributable_profit_amount else 0 end);
+  select to_jsonb(c) into v_old_ctrl from public.association_profit_controls c where c.control_key='current' for update;
+  update public.association_profit_controls c set total_earned_profit=greatest(0,c.total_earned_profit+v_profit_delta),
+   distributable_profit=greatest(0,c.distributable_profit+v_share_delta),updated_by=auth.uid(),updated_at=now()
+  where c.control_key='current' returning to_jsonb(c) into v_new_ctrl;
+  insert into public.association_profit_control_history(old_values,new_values,reason,actor_id)
+  values(v_old_ctrl,v_new_ctrl,'বিনিয়োগ লাভের লেনদেন সংশোধন: '||p_id,auth.uid());
+ end if;
+ return p_id;
+end $$;
