@@ -4,7 +4,7 @@ returns jsonb language plpgsql stable security definer set search_path=public as
 declare v_latest date; v_start date; v_end date; v_result jsonb;
 begin
   if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ হিসাব পুনঃসেটের প্রিভিউ দেখতে পারবেন'; end if;
-  if p_months not in (1,3,6) then raise exception 'শুধু ১, ৩ অথবা ৬ মাস নির্বাচন করা যাবে'; end if;
+  if p_months is null or p_months not in (1,3,6) then raise exception 'শুধু ১, ৩ অথবা ৬ মাস নির্বাচন করা যাবে'; end if;
   select max(month_start) into v_latest from (
     select date_trunc('month',paid_on)::date month_start from public.association_payments
     union all select date_trunc('month',paid_on)::date from public.association_fine_payments
