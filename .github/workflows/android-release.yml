@@ -98,6 +98,24 @@ jobs:
           }
           GRADLE
 
+      - name: Validate uploaded keystore and signing passwords
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set +x
+          if ! keytool -list -keystore android/app/release-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::GitHub keystore file, store password, or alias does not match the generated signing details."
+            exit 1
+          fi
+          if ! keytool -certreq -alias "$ANDROID_KEY_ALIAS" -keystore android/app/release-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -file /tmp/fourteen-signing-check.csr >/dev/null 2>&1; then
+            echo "::error::GitHub key password does not match the private key in the keystore."
+            exit 1
+          fi
+          rm -f /tmp/fourteen-signing-check.csr
+          echo "Keystore, alias, store password, and private-key password validated."
+
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
