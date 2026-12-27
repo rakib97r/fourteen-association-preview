@@ -95,8 +95,8 @@ begin
  select * into v_old from public.association_investment_transactions where id=p_id and reversed_at is null for update;
  if not found then raise exception 'সক্রিয় বিনিয়োগ লেনদেন পাওয়া যায়নি'; end if;
  if v_old.reference in ('initial_investment','v4_legacy_initial_principal') then raise exception 'প্রাথমিক মূলধন লেনদেন সরাসরি বাতিল করা যাবে না; বিনিয়োগের মূল রেকর্ড সংশোধন করতে হবে'; end if;
- if v_old.transaction_type in ('principal_return','profit') then
-  raise exception 'মূলধন ফেরত বা লাভের পরবর্তী ব্যবহার যাচাই ছাড়া এই লেনদেন বাতিল করা যাবে না';
+ if v_old.transaction_type <> 'loss' then
+  raise exception 'এই ধরনের বিনিয়োগ লেনদেন সরাসরি বাতিল করা নিরাপদ নয়; সংশোধন অপশন ব্যবহার করো। আপাতত শুধু ক্ষতির এন্ট্রি বাতিল করা যাবে।';
  end if;
  update public.association_investment_transactions set reversed_at=now(),reversal_note=trim(p_reason) where id=p_id;
  return p_id;
