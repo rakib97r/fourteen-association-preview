@@ -147,11 +147,19 @@ window.printPdfDocument=function(html){
  const frame=document.createElement('iframe');
  frame.setAttribute('aria-hidden','true');
  frame.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none';
- frame.srcdoc=html;
+ const cleanHtml=String(html).replace(/<script[^>]*>[\\s\\S]*?window\\.print\\(\\)[\\s\\S]*?<\\/script>/gi,'');
+ frame.srcdoc=cleanHtml;
  document.body.appendChild(frame);
  const cleanup=()=>setTimeout(()=>frame.remove(),1200);
- frame.addEventListener('load',()=>{try{frame.contentWindow.addEventListener('afterprint',cleanup,{once:true});}catch(e){}});
- setTimeout(()=>{if(frame.isConnected){try{frame.contentWindow.focus();frame.contentWindow.print();}catch(e){cleanup();alert('PDF সংরক্ষণের অপশন খোলা যায়নি।');}}},1200);
+ frame.addEventListener('load',async()=>{
+  try{
+   const w=frame.contentWindow,d=frame.contentDocument;
+   await (d.fonts?.ready||Promise.resolve());
+   await Promise.all(Array.from(d.images||[]).map(img=>img.decode().catch(()=>{})));
+   w.addEventListener('afterprint',cleanup,{once:true});
+   setTimeout(()=>{try{w.focus();w.print();}catch(e){cleanup();alert('PDF সংরক্ষণের অপশন খোলা যায়নি।');}},250);
+  }catch(e){cleanup();alert('PDF প্রস্তুত করা যায়নি: '+(e.message||e));}
+ });
 };
 </script>
 </head>
