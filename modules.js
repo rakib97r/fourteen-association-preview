@@ -915,10 +915,30 @@ function render(title,target,ctx){
  }
  async function loadAudit(){
   try{
-   const {data,error}=await window.FourteenBackend.client.from("association_audit_events").select("id,table_name,record_id,action,actor_id,occurred_at,old_data,new_data").order("occurred_at",{ascending:false}).limit(100);
+   const {data,error}=await window.FourteenBackend.client.from("association_audit_events").select("id,table_name,record_id,action,actor_id,occurred_at,old_data,new_data").order("occurred_at",{ascending:false}).limit(500);
    if(error)throw error;
-   area.innerHTML='<div class="section">সাম্প্রতিক পরিবর্তন</div>'+(data||[]).map(x=>{const old=x.old_data||{},next=x.new_data||{};let detail="রেকর্ড: "+esc(x.record_id||"");if(x.table_name==="association_payments")detail='সদস্য: '+esc(next.member_name||old.member_id||"—")+' · জমা: '+money(old.amount)+' → '+money(next.amount)+' · তারিখ: '+esc(old.paid_on||"—")+' → '+esc(next.paid_on||"—");else if(x.table_name==="association_fund_transactions")detail='বিবরণ: '+esc(old.description||next.description||"—")+' · পরিমাণ: '+money(old.amount)+' → '+money(next.amount)+' · তারিখ: '+esc(old.transaction_date||"—")+' → '+esc(next.transaction_date||"—");else if(x.table_name==="association_investment_transactions")detail='বিনিয়োগ লেনদেন: '+esc(old.transaction_type||"—")+' → '+esc(next.transaction_type||"—")+' · পরিমাণ: '+money(old.amount)+' → '+money(next.amount);else if(x.table_name==="association_fine_payments")detail='জরিমানার জমা: '+money(old.amount)+' → '+money(next.amount)+' · তারিখ: '+esc(old.paid_on||"—")+' → '+esc(next.paid_on||"—");else if(x.table_name==="association_fines")detail='ধার্য জরিমানা: '+money(old.amount)+' → '+money(next.amount)+' · মাস: '+esc(String(old.fine_month||"—").slice(0,7))+' → '+esc(String(next.fine_month||"—").slice(0,7));else if(x.table_name==="association_investments")detail='বিনিয়োগ: '+esc(old.title||next.title||"—")+' · অবস্থা: '+esc(old.status||"—")+' → '+esc(next.status||"—");return '<div class="member-item"><span><b>'+esc(x.action)+' · '+esc(x.table_name)+'</b><small>'+esc(new Date(x.occurred_at).toLocaleString("bn-BD"))+'</small><small>'+detail+'</small></span></div>';}).join("")||'<div class="module-empty">এখনো অডিট রেকর্ড নেই।</div>';
-  }catch(e){area.innerHTML='<div class="notice">অডিট লগ দেখা যাচ্ছে না। Migration ও Treasurer অনুমতি যাচাই প্রয়োজন।<br>'+esc(e.message)+'</div>';}
+   const rows=data||[];
+   const memberIds=[...new Set(rows.flatMap(x=>[x.new_data?.member_id,x.old_data?.member_id]).filter(Boolean))];
+   let memberMap=new Map();
+   if(memberIds.length){const m=await window.FourteenBackend.client.from("members").select("id,full_name,member_id,legacy_id").in("id",memberIds);if(m.error)throw m.error;memberMap=new Map((m.data||[]).map(x=>[x.id,x]));}
+   const tableNames={association_payments:"সদস্যের জমা",association_fund_transactions:"তহবিল লেনদেন",association_investment_transactions:"বিনিয়োগ লেনদেন",association_fine_payments:"জরিমানা পরিশোধ",association_fines:"জরিমানা ধার্য",association_investments:"বিনিয়োগ রেকর্ড",association_records:"সাধারণ রেকর্ড"};
+   const actionNames={INSERT:"নতুন এন্ট্রি",UPDATE:"সংশোধন",DELETE:"মুছে ফেলা"};
+   const detailFor=x=>{
+    const a=x.old_data||{},b=x.new_data||{},v=Object.keys(b).length?b:a,mid=v.member_id||a.member_id,m=memberMap.get(mid);
+    const parts=[];
+    if(m)parts.push("সদস্য: "+m.full_name+" · #"+(m.member_id||m.legacy_id||"—"));
+    const amountA=a.amount,amountB=b.amount;
+    if(amountA!==undefined||amountB!==undefined)parts.push("পরিমাণ: "+(amountA===undefined?"—":money(amountA))+" → "+(amountB===undefined?"—":money(amountB)));
+    const dateA=a.paid_on||a.transaction_date||a.fine_month,dateB=b.paid_on||b.transaction_date||b.fine_month;
+    if(dateA||dateB)parts.push("তারিখ/মাস: "+(dateA||"—")+" → "+(dateB||"—"));
+    const desc=b.description||a.description||b.reason||a.reason||b.title||a.title;
+    if(desc)parts.push("বিবরণ: "+desc);
+    if(x.actor_id)parts.push("এন্ট্রিদাতা ID: "+x.actor_id);
+    return parts.join(" · ")||("রেকর্ড ID: "+x.record_id);
+   };
+   const counts=rows.reduce((a,x)=>(a[x.action]=(a[x.action]||0)+1,a),{});
+   area.innerHTML='<div class="detail-grid">'+[["দেখানো কার্যক্রম",rows.length],["নতুন এন্ট্রি",counts.INSERT||0],["সংশোধন",counts.UPDATE||0],["মুছে ফেলা",counts.DELETE||0]].map(([k,v])=>'<div class="detail-cell"><small>'+k+'</small><b>'+Number(v).toLocaleString("bn-BD")+'</b></div>').join("")+'</div><div class="section">সাম্প্রতিক পরিবর্তন (সর্বশেষ ৫০০টি)</div>'+(rows.map(x=>'<div class="member-item"><span><b>'+esc(actionNames[x.action]||x.action)+' · '+esc(tableNames[x.table_name]||x.table_name)+'</b><small>'+esc(new Date(x.occurred_at).toLocaleString("bn-BD"))+'</small><small>'+esc(detailFor(x))+'</small></span></div>').join("")||'<div class="module-empty">এখনো অডিট রেকর্ড নেই। নতুন এন্ট্রি বা সংশোধনের পর এখানে দেখা যাবে।</div>');
+  }catch(e){area.innerHTML='<div class="notice">অডিট লগ দেখা যাচ্ছে না: '+esc(e.message)+'<br>Supabase migration, অডিট টেবিলের অনুমতি ও Treasurer/দায়িত্বশীল অ্যাকাউন্ট যাচাই প্রয়োজন।</div>';}
  }
  loadSection();
 }
