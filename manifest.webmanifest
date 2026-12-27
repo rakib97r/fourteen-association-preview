@@ -3,8 +3,8 @@
   "short_name": "Fourteen New",
   "start_url": "./?app=fourteen-association-preview-v1",
   "display": "standalone",
-  "background_color": "#f6faf7",
-  "theme_color": "#08783b",
+  "background_color": "#ffffff",
+  "theme_color": "#24499b",
   "description": "Fourteen Association নতুন স্বতন্ত্র হিসাব ব্যবস্থাপনা অ্যাপ",
   "icons": [
     {
