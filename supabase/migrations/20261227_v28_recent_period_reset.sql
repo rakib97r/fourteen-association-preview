@@ -57,10 +57,10 @@ begin
     raise exception 'নির্বাচিত সময়ে বিনিয়োগের %টি লেনদেন আছে। বিনিয়োগের হিসাব আলাদাভাবে যাচাই না করে এই পুনঃসেট করা যাবে না।',(v_preview->>'investment_count');
   end if;
   v_start := (v_preview->>'start_month')::date; v_end := (v_preview->>'end_month_exclusive')::date;
-  delete from public.association_payment_allocations;
+  delete from public.association_payment_allocations where true; -- intentionally rebuild all FIFO allocations
   delete from public.association_payments where paid_on>=v_start and paid_on<v_end;
   get diagnostics v_deleted_payments = row_count;
-  delete from public.association_fine_allocations;
+  delete from public.association_fine_allocations where true; -- intentionally rebuild all fine allocations
   delete from public.association_fine_payments where paid_on>=v_start and paid_on<v_end;
   get diagnostics v_deleted_fine_payments = row_count;
   delete from public.association_fines where fine_month>=v_start and fine_month<v_end;
