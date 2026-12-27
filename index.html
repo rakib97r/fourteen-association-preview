@@ -1054,6 +1054,8 @@ function renderNavigationState(state){
  goHome();
 }
 function exitFeature(){goHome();}
+// Expose a reliable global exit handler for feature modules.
+window.exitFeature=exitFeature;
 window.__fourteenHandleBack=function(){
  const detail=$('memberDetail');
  if(detail&&!detail.classList.contains('hidden')){detail.classList.add('hidden');return true;}
