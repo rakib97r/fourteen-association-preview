@@ -218,7 +218,7 @@ window.printPdfDocument=function(html){
  <div class="hero"><div class="identity-row"><div class="home-avatar-wrap"><label class="home-avatar" id="homeAvatar" for="homePhotoInput" role="button" tabindex="0" title="ছবি যুক্ত বা পরিবর্তন করতে ক্লিক করো"><img src="./logo.svg" alt="FOURTEEN ASSOCIATION লোগো"></label><input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="homePhotoStatus" class="home-photo-status" aria-live="polite"></small></div><div class="identity-meta"><h2 id="welcomeName">Member Name</h2><p id="welcomePosition">সদস্য</p><div class="identity-details"><span id="homeMemberNo">সদস্য নম্বর: —</span><span id="homeShare">শেয়ার: —</span><span id="homeArrears">বকেয়া মাস: হিসাব সংযুক্ত হয়নি</span><span id="homePhone"></span></div></div></div></div>
  <div class="home-quick-head"><span>⚡ দ্রুত কার্যক্রম</span><button type="button" id="showAllFeatures" class="home-see-all">সবগুলো দেখুন →</button></div>
  <div class="home-quick-grid" id="dashboardMenu"></div>
- <section class="home-recent"><div class="home-recent-head">◷ সাম্প্রতিক কার্যক্রমের ইতিহাস <small>আরও দেখুন →</small></div><div id="recentActivityList" class="home-recent-body"><div class="home-empty">সাম্প্রতিক কার্যক্রমের যাচাইকৃত তথ্য এখানে দেখানো হবে।</div></div></section>
+ <section class="home-recent"><div class="home-recent-head"><span>◷ সাম্প্রতিক লেনদেন ও কার্যক্রম</span><button type="button" id="recentActivityMore" class="home-see-all">সম্পূর্ণ ইতিহাস →</button></div><div id="recentActivityStats" class="home-recent-stats"></div><div id="recentActivityList" class="home-recent-body"><div class="home-empty">সাম্প্রতিক কার্যক্রম লোড হচ্ছে…</div></div></section>
  <nav class="home-bottom-nav" aria-label="প্রধান নেভিগেশন">
   <button type="button" class="active" data-home-tab="home"><span>⌂</span>হোম</button>
   <button type="button" data-home-tab="report"><span>▥</span>রিপোর্ট</button>
@@ -322,6 +322,46 @@ async function loadDashboardMember(profile){
  }catch(err){console.warn('Home member profile could not be loaded:',err.message);}
 }
 function routeAuthenticatedProfile(profile){if(profile.user?.app_metadata?.must_change_password&&profile.user?.user_metadata?.password_changed_by_user!==true){showPasswordChangeScreen(true);return;}showDashboard(profile);}
+async function loadHomeRecentActivity(){
+ const host=$('recentActivityList'),stats=$('recentActivityStats');
+ if(!host||!stats)return;
+ const role=String(window.currentFourteenRole||'member').toLowerCase();
+ if(!['treasurer','president','general_secretary','advisor'].includes(role)){
+  stats.innerHTML='';
+  host.innerHTML='<div class="home-empty">সংগঠনের সামগ্রিক কার্যক্রমের বিস্তারিত ইতিহাস দায়িত্বশীল ও কোষাধ্যক্ষ অ্যাকাউন্টে দেখা যায়। নিজের জমার বিস্তারিত হিসাব বিবরণীতে দেখো।</div>';
+  return;
+ }
+ host.innerHTML='<div class="home-empty">ইতিহাস লোড হচ্ছে…</div>';
+ try{
+  const client=window.FourteenBackend.client;
+  const since=new Date(Date.now()-30*86400000).toISOString();
+  const [events,ins,updates,deletes]=await Promise.all([
+   client.from('association_audit_events').select('id,table_name,record_id,action,actor_id,occurred_at,old_data,new_data').order('occurred_at',{ascending:false}).limit(20),
+   client.from('association_audit_events').select('id',{count:'exact',head:true}).eq('action','INSERT').gte('occurred_at',since),
+   client.from('association_audit_events').select('id',{count:'exact',head:true}).eq('action','UPDATE').gte('occurred_at',since),
+   client.from('association_audit_events').select('id',{count:'exact',head:true}).eq('action','DELETE').gte('occurred_at',since)
+  ]);
+  for(const r of [events,ins,updates,deletes])if(r.error)throw r.error;
+  const rows=events.data||[];
+  const memberIds=[...new Set(rows.flatMap(x=>[x.new_data?.member_id,x.old_data?.member_id]).filter(Boolean))];
+  let memberMap=new Map();
+  if(memberIds.length){const m=await client.from('members').select('id,full_name,member_id,legacy_id').in('id',memberIds);if(m.error)throw m.error;memberMap=new Map((m.data||[]).map(x=>[x.id,x]));}
+  stats.innerHTML=[['নতুন এন্ট্রি',ins.count||0],['সংশোধন',updates.count||0],['মুছে ফেলা',deletes.count||0]].map(([k,v])=>'<div class="home-recent-stat"><b>'+Number(v).toLocaleString('bn-BD')+'</b><small>'+k+'</small></div>').join('');
+  const tableNames={association_payments:'সদস্যের জমা',association_fund_transactions:'তহবিল লেনদেন',association_investment_transactions:'বিনিয়োগ লেনদেন',association_fine_payments:'জরিমানা পরিশোধ',association_fines:'জরিমানা ধার্য',association_investments:'বিনিয়োগ রেকর্ড',association_records:'সাধারণ রেকর্ড'};
+  const actionNames={INSERT:'নতুন এন্ট্রি',UPDATE:'সংশোধন',DELETE:'মুছে ফেলা'};
+  host.innerHTML=rows.map(x=>{
+   const a=x.old_data||{},b=x.new_data||{},v=Object.keys(b).length?b:a,mid=v.member_id||a.member_id,member=memberMap.get(mid);
+   const target=member?(member.full_name+' · সদস্য '+(member.member_id||member.legacy_id||'—')):(mid?'সদস্য রেকর্ড':'');
+   const amount=(v.amount!==undefined&&v.amount!==null)?' · '+Number(v.amount).toLocaleString('bn-BD')+' টাকা':'';
+   const detail=[target,v.description||v.reason||v.title||'',amount].filter(Boolean).join(' ');
+   return '<div class="home-activity-row"><span class="home-activity-icon">'+(x.action==='INSERT'?'＋':x.action==='UPDATE'?'✎':'−')+'</span><span class="home-activity-copy"><b>'+((actionNames[x.action]||x.action)+' · '+(tableNames[x.table_name]||x.table_name))+'</b><small>'+escHomeActivity(detail||('রেকর্ড: '+x.record_id))+'</small><small>'+new Date(x.occurred_at).toLocaleString('bn-BD')+'</small></span></div>';
+  }).join('')||'<div class="home-empty">এখনো কোনো অডিট কার্যক্রম পাওয়া যায়নি। নতুন এন্ট্রি বা সংশোধনের পর এখানে দেখা যাবে।</div>';
+ }catch(e){
+  stats.innerHTML='';
+  host.innerHTML='<div class="home-empty">ইতিহাস লোড করা যায়নি: '+escHomeActivity(e.message||'ডেটাবেস ত্রুটি')+'। Supabase-এর অডিট টেবিলের অনুমতি যাচাই প্রয়োজন।</div>';
+ }
+}
+function escHomeActivity(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function showDashboard(profile){
  $('featurePage').classList.add('hidden');$('passwordChangeView').classList.add('hidden');document.body.classList.add('dashboard-active');$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');
  const name=profile.full_name||profile.user?.email||'ব্যবহারকারী';
@@ -330,6 +370,7 @@ function showDashboard(profile){
  const role=(profile.role||'member').toLowerCase();
  const officer=['president','general_secretary','advisor'].includes(role);
  window.currentFourteenRole=role;
+ loadHomeRecentActivity();
  if(role!=='member'){$('homeAvatar').style.pointerEvents='none';$('homePhotoInput').disabled=true;}
  setWelcomeIdentity(name,profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সাধারণ সদস্য'));
  $('homeAvatar').innerHTML='<img src="./logo.svg" alt="FOURTEEN ASSOCIATION লোগো">';
@@ -342,6 +383,7 @@ function showDashboard(profile){
  $('dashboardMenu').innerHTML=homeItems.map(([icon,title,color])=>'<button type="button" class="home-quick-card" data-feature="'+title+'"><span class="quick-ico" style="background:'+color+'">'+icon+'</span><b>'+title+'</b></button>').join('');
  // Dashboard feature clicks are handled once by the delegated listener below.
  $('showAllFeatures').addEventListener('click',showAllFeatures);
+ $('recentActivityMore')?.addEventListener('click',()=>enterFeature('অডিট লগ'));
  document.querySelectorAll('[data-home-tab]').forEach(tab=>tab.addEventListener('click',()=>{
   const key=tab.dataset.homeTab;
   document.querySelectorAll('[data-home-tab]').forEach(x=>x.classList.toggle('active',x===tab));
