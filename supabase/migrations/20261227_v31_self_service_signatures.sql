@@ -5,7 +5,10 @@ create policy member_files_insert_own_verified_email
 on storage.objects for insert to authenticated
 with check (
  bucket_id='member-files'
- and (storage.foldername(name))[2] in ('photo','signature')
+ and (
+   ((storage.foldername(name))[2]='photo' and not public.is_association_readonly_officer())
+   or (storage.foldername(name))[2]='signature'
+ )
  and exists (
    select 1 from public.members m
    where m.id::text=(storage.foldername(name))[1]
