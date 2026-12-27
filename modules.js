@@ -7,11 +7,11 @@ const C={
 "প্রোফাইল আবেদন":{desc:"সদস্যদের তথ্য সংশোধনের আবেদন যাচাই ও ব্যবস্থাপনা।",sections:[["আবেদন তালিকা","profile_requests",[["title","আবেদনের বিষয়","text"],["record_date","আবেদনের তারিখ","date"],["details","বিস্তারিত","textarea"],["status_note","মন্তব্য","textarea"]],true]]},
 "জমা এন্ট্রি":{desc:"সদস্যের জমা গ্রহণ, পুরোনো বকেয়া সমন্বয় এবং অগ্রিম হিসাব।",finance:true,sections:[]},
 "মাসিক চাঁদা":{desc:"মাসিক চাঁদা সংক্রান্ত প্রশাসনিক রেকর্ড।",finance:true,sections:[["চাঁদা রেকর্ড","dues_notes",[["title","মাস/বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["notes","বিবরণ","textarea"]]]]},
-"বকেয়া ব্যবস্থাপনা":{desc:"যেসব সদস্যের মাসিক চাঁদা বকেয়া আছে, তাদের স্বয়ংক্রিয় তালিকা।",finance:true,sections:[]},
-"তহবিল হিসাব":{desc:"তহবিল পরিচালনার সহায়ক রেকর্ড।",finance:true,sections:[["তহবিল রেকর্ড","fund_notes",[["title","লেনদেনের বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","ধরন (জমা/উত্তোলন)","text"],["category","খাত","text"],["notes","মন্তব্য","textarea"]]]]},
+"বকেয়া ও অগ্রিম ব্যবস্থাপনা":{desc:"যেসব সদস্যের মাসিক চাঁদা বকেয়া আছে, তাদের স্বয়ংক্রিয় তালিকা।",finance:true,sections:[]},
+"আর্থিক লেনদেন":{desc:"তহবিল পরিচালনার সহায়ক রেকর্ড।",finance:true,sections:[["তহবিল রেকর্ড","fund_notes",[["title","লেনদেনের বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","ধরন (জমা/উত্তোলন)","text"],["category","খাত","text"],["notes","মন্তব্য","textarea"]]]]},
 "বিনিয়োগ ব্যবস্থাপনা":{desc:"বিনিয়োগের তথ্য ও অগ্রগতি রেকর্ড।",finance:true,sections:[["বিনিয়োগ তালিকা","investment_records",[["title","বিনিয়োগের নাম","text"],["record_date","বিনিয়োগের তারিখ","date"],["amount","বিনিয়োগের পরিমাণ","number"],["maturity","মেয়াদ/শেষ তারিখ","date"],["expected_return","প্রত্যাশিত রিটার্ন","number"],["status_note","অবস্থা/মন্তব্য","textarea"]]]]},
-"আয় ব্যয়":{desc:"আয় ও ব্যয়ের সহায়ক এন্ট্রি রেকর্ড।",finance:true,sections:[["আয়-ব্যয় রেকর্ড","income_expense_notes",[["title","বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","আয় নাকি ব্যয়","text"],["category","খাত","text"],["reference","রেফারেন্স","text"]]]]},
-"লাভ ক্ষতি":{desc:"লাভ-ক্ষতি পর্যালোচনা ও সমন্বয়ের নোট।",finance:true,sections:[["পর্যালোচনা","profit_loss_notes",[["title","বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["kind","লাভ/ক্ষতি","text"],["details","বিস্তারিত","textarea"]]]]},
+"আর্থিক লেনদেন":{desc:"আয় ও ব্যয়ের সহায়ক এন্ট্রি রেকর্ড।",finance:true,sections:[["আয়-ব্যয় রেকর্ড","income_expense_notes",[["title","বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["direction","আয় নাকি ব্যয়","text"],["category","খাত","text"],["reference","রেফারেন্স","text"]]]]},
+"আর্থিক লেনদেন":{desc:"লাভ-ক্ষতি পর্যালোচনা ও সমন্বয়ের নোট।",finance:true,sections:[["পর্যালোচনা","profit_loss_notes",[["title","বিবরণ","text"],["record_date","তারিখ","date"],["amount","পরিমাণ (টাকা)","number"],["kind","লাভ/ক্ষতি","text"],["details","বিস্তারিত","textarea"]]]]},
 "রিপোর্ট বিবরণী":{desc:"রিপোর্ট প্রস্তুতির নোট ও সংরক্ষিত বিবরণী।",sections:[["রিপোর্ট তালিকা","report_records",[["title","রিপোর্টের নাম","text"],["record_date","রিপোর্টের তারিখ","date"],["period","সময়কাল","text"],["details","বিবরণ","textarea"]]]]},
 "অডিট লগ":{desc:"অ্যাপের নতুন মডিউল রেকর্ডে হওয়া পরিবর্তনের অডিট ইতিহাস।",audit:true,sections:[["পরিবর্তনের ইতিহাস","audit_events",[]]]},
 "অ্যাসোসিয়েশন সেটিংস":{desc:"অ্যাসোসিয়েশনের সাধারণ নিয়ম ও পরিচালনাগত সেটিংস।",sections:[["সাধারণ নিয়ম","association_settings",[["title","সেটিংসের নাম","text"],["value","সেটিংসের মান","text"],["details","বিবরণ","textarea"]]],["নোটিশ প্রকাশ","member_notifications",[["title","নোটিশের শিরোনাম","text"],["record_date","প্রকাশের তারিখ","date"],["details","নোটিশের বিস্তারিত","textarea"]]]]},
@@ -835,7 +835,7 @@ async function renderOfficerReadOnlyRecords(target,ctx,title){
    if(p.error)throw p.error;if(m.error)throw m.error;const byId=new Map((m.data||[]).map(x=>[x.id,x]));
    host.innerHTML=(p.data||[]).map(x=>{const a=byId.get(x.member_id)||{};return '<div class="member-item"><span><b>'+esc(a.full_name||"সদস্য")+' · '+esc(a.member_id||a.legacy_id||"")+'</b><small>'+esc(x.paid_on)+' · '+esc(x.payment_method)+' · '+esc(x.reference||"")+'</small></span><strong>'+money(x.amount)+'</strong></div>';}).join("")||"কোনো জমা নেই।";return;
   }
-  if(title==="তহবিল হিসাব"||title==="আয় ব্যয়"){
+  if(title==="আর্থিক লেনদেন"||title==="আর্থিক লেনদেন"){
    const r=await client.from("association_fund_transactions").select("transaction_date,direction,category,description,amount").is("reversed_at",null).order("transaction_date",{ascending:false}).limit(200);if(r.error)throw r.error;
    host.innerHTML=(r.data||[]).map(x=>'<div class="member-item"><span><b>'+esc(x.description)+'</b><small>'+esc(x.transaction_date)+' · '+esc(x.category)+'</small></span><strong>'+(x.direction==="income"?"+":"−")+money(x.amount)+'</strong></div>').join("")||"কোনো লেনদেন নেই।";return;
   }
@@ -869,7 +869,7 @@ function render(title,target,ctx){
  if(title==="প্রোফাইল আবেদন"){renderProfileRequestsWorkspace(target,ctx);return;}
  if(title==="দায়িত্বশীল অ্যাকাউন্ট"){renderOfficerAccessWorkspace(target,ctx);return;}
  if(title==="সংগঠনের সারসংক্ষেপ"){renderAssociationSummaryWorkspace(target);return;}
- if(isOfficer&&["জমা এন্ট্রি","তহবিল হিসাব","আয় ব্যয়","বিনিয়োগ ব্যবস্থাপনা","লভ্যাংশ ম্যানেজমেন্ট","অডিট লগ","ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","সদস্য প্রতিস্থাপন"].includes(title)){renderOfficerReadOnlyRecords(target,ctx,title);return;}
+ if(isOfficer&&["জমা এন্ট্রি","আর্থিক লেনদেন","আর্থিক লেনদেন","বিনিয়োগ ব্যবস্থাপনা","লভ্যাংশ ম্যানেজমেন্ট","অডিট লগ","ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","সদস্য প্রতিস্থাপন"].includes(title)){renderOfficerReadOnlyRecords(target,ctx,title);return;}
  if(title==="সংগঠনের সারসংক্ষেপ"){renderAssociationSummaryWorkspace(target,ctx);return;}
  if(title==="সদস্য প্রতিস্থাপন"&&isOfficer){target.textContent="সদস্য প্রতিস্থাপনের ইতিহাস Read-only";return;}
  if(title==="সদস্য প্রতিস্থাপন"){renderMemberReplacementWorkspace(target,ctx);return;}
@@ -880,12 +880,12 @@ function render(title,target,ctx){
  if(title==="জমা এন্ট্রি"){renderDepositWorkspace(target,ctx);return;}
  if(title==="হিসাব পুনঃসেট"){renderPeriodResetWorkspace(target,ctx);return;}
  if(["মাসিক চাঁদা","হিসাব বিবরণী"].includes(title)){renderDuesWorkspace(target,ctx);return;}
- if(["তহবিল হিসাব","আয় ব্যয়"].includes(title)){renderFundWorkspace(target,ctx);return;}
- if(title==="বকেয়া ব্যবস্থাপনা"){renderArrearsWorkspace(target,ctx);return;}
+ if(["আর্থিক লেনদেন","আর্থিক লেনদেন"].includes(title)){renderFundWorkspace(target,ctx);return;}
+ if(title==="বকেয়া ও অগ্রিম ব্যবস্থাপনা"){renderArrearsWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ব্যবস্থাপনা"){renderInvestmentWorkspace(target,ctx);return;}
  if(title==="মাসিক জমা রিপোর্ট"){renderMonthlyDepositReport(target,ctx);return;}
  if(title==="বাৎসরিক রিপোর্ট"){renderAnnualReportWorkspace(target,ctx);return;}
- if(["রিপোর্ট বিবরণী","লাভ ক্ষতি"].includes(title)){renderFinancialReport(target,ctx);return;}
+ if(["রিপোর্ট বিবরণী","আর্থিক লেনদেন"].includes(title)){renderFinancialReport(target,ctx);return;}
  if(isOfficer){renderOfficerReadOnlyRecords(target,ctx,title);return;}
  let sectionIndex=0;
  target.innerHTML="";
