@@ -54,6 +54,16 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Generate Android launcher icons from association logo
+        run: |
+          python -m pip install --quiet cairosvg
+          mkdir -p assets
+          python - <<'PY'
+          import cairosvg
+          cairosvg.svg2png(url="logo.svg", write_to="assets/icon-only.png", output_width=1024, output_height=1024)
+          PY
+          npx capacitor-assets generate --android --iconBackgroundColor "#ffffff"
+
       - name: Set Android version for this release
         env:
           BUILD_NUMBER: ${{ github.run_number }}
