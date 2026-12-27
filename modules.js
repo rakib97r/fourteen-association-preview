@@ -866,6 +866,7 @@ function render(title,target,ctx){
  if(title==="আমার প্রোফাইল"){if(isReadonlyOfficerRole(ctx?.role)){target.textContent="দায়িত্বশীল অ্যাকাউন্ট";}else{renderMyProfileWorkspace(target,ctx);}return;}
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer",isOfficer=isReadonlyOfficerRole(role);
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
+ if(title==="প্রোফাইল আবেদন"){renderProfileRequestsWorkspace(target,ctx);return;}
  if(title==="দায়িত্বশীল অ্যাকাউন্ট"){renderOfficerAccessWorkspace(target,ctx);return;}
  if(title==="সংগঠনের সারসংক্ষেপ"){renderAssociationSummaryWorkspace(target);return;}
  if(isOfficer&&["জমা এন্ট্রি","তহবিল হিসাব","আয় ব্যয়","বিনিয়োগ ব্যবস্থাপনা","লভ্যাংশ ম্যানেজমেন্ট","অডিট লগ","ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","সদস্য প্রতিস্থাপন"].includes(title)){renderOfficerReadOnlyRecords(target,ctx,title);return;}
