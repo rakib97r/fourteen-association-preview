@@ -54,7 +54,7 @@ async function renderDepositWorkspace(target,ctx){
  async function loadAccount(id){
   selected=null;info.textContent="হিসাব লোড হচ্ছে…";history.innerHTML="";
   if(!id){info.textContent="সদস্য নির্বাচন করলে শেয়ার ও হিসাব দেখা যাবে।";return;}
-  try{const {data,error}=await client.rpc("get_association_member_account",{p_member_id:id});if(error)throw error;selected=data;showAccount(data);}
+  try{const {data,error}=await client.rpc("get_association_member_account",{p_member_id:id});if(error)throw error;const {data:paymentRows,error:paymentError}=await client.from("association_payments").select("id,amount,paid_on,payment_method,reference,notes,advance_amount").eq("member_id",id).order("paid_on",{ascending:false});if(paymentError)throw paymentError;data.payments=(paymentRows||[]).map(p=>({...p,method:p.payment_method,advance:p.advance_amount}));selected=data;showAccount(data);}
   catch(e){info.textContent="হিসাব লোড হয়নি: "+e.message;}
  }
  try{
@@ -119,7 +119,7 @@ async function renderArrearsWorkspace(target,ctx){
  target.querySelector("#arrearsBack").addEventListener("click",()=>window.exitFeature?.());
  const totals=target.querySelector("#arrearsTotals"),rows=target.querySelector("#arrearsRows"),status=target.querySelector("#arrearsStatus");
  try{
-  const {data:members,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("full_name",{ascending:true});
+  const {data:members,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("member_id",{ascending:true});
   if(error)throw error;
   const statements=await Promise.all((members||[]).map(async member=>{
    const {data,error}=await client.rpc("get_association_member_statement",{p_member_id:member.id});
@@ -367,7 +367,7 @@ async function renderMemberReplacementWorkspace(target,ctx){
  target.querySelector("#replacementBack").addEventListener("click",()=>window.exitFeature?.());
  const form=target.querySelector("#replacementForm"),select=target.querySelector("#replacementOldMember"),preview=target.querySelector("#replacementPreview"),status=target.querySelector("#replacementStatus"),amount=form.elements.settlement_amount;
  try{
-  const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_active,status").eq("legacy_active",true).eq("status","active").order("full_name");
+  const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_active,status").eq("legacy_active",true).eq("status","active").order("member_id",{ascending:true});
   if(error)throw error;
   select.innerHTML='<option value="">পুরোনো সদস্য নির্বাচন করো</option>'+sortMembersBySerial(data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_id||m.legacy_id||"আইডি নেই")+' · '+esc(m.full_name)+'</option>').join("");
  }catch(e){select.innerHTML='<option value="">সদস্য তালিকা পাওয়া যায়নি</option>';status.textContent="সদস্য তালিকা লোড হয়নি: "+e.message;}
