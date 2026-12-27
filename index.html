@@ -456,7 +456,7 @@ function showMemberDetail(m){
   ['address','সম্পূর্ণ ঠিকানা',m.address||'','text'],
   ['join_date','সদস্য হওয়ার তারিখ',m.join_date||'','date']
  ];
- const input=(key,label,value,type='text')=>'<div class="profile-field"><label for="edit_'+key+'">'+label+'</label>'+(type==='select'?'<select id="edit_'+key+'"><option value="">নির্বাচন করো</option>'+['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(g=>'<option value="'+g+'" '+(value===g?'selected':'')+'>'+g+'</option>').join('')+'</select>':'<input id="edit_'+key+'" lang="bn" dir="auto" spellcheck="true" type="'+type+'" value="'+esc(value)+'" placeholder="'+label+'"></div>');
+ const input=(key,label,value,type='text')=>'<div class="profile-field"><label for="edit_'+key+'">'+label+'</label>'+(type==='select'?'<select id="edit_'+key+'"><option value="">নির্বাচন করো</option>'+['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(g=>'<option value="'+g+'" '+(value===g?'selected':'')+'>'+g+'</option>').join('')+'</select>':'<input id="edit_'+key+'" lang="bn" dir="auto" spellcheck="true" type="'+type+'" value="'+esc(value)+'" placeholder="'+label+'">')+'</div>';
  const fileInput=(key,label,accept,path)=>'<div class="profile-field"><label for="file_'+key+'">'+label+'</label><input id="file_'+key+'" type="file" accept="'+accept+'"><small class="profile-file-state" id="state_'+key+'">'+(path?'আগের ফাইল সংরক্ষিত':'এখনো ফাইল দেওয়া হয়নি')+'</small></div>';
  const viewItem=(label,value)=>'<div class="profile-view-item"><small>'+label+'</small><b>'+esc(value||'—')+'</b></div>';
  const viewSection=(title,items)=>'<div class="profile-view-section"><div class="profile-section-title">'+title+'</div><div class="profile-view-grid">'+items.map(([label,value])=>viewItem(label,value)).join('')+'</div></div>';
