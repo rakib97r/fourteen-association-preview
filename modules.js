@@ -551,7 +551,8 @@ async function renderMyProfileWorkspace(target,ctx){
   ["nid_number","জাতীয় পরিচয়পত্র (NID) নম্বর",p.nid_number||"","text",false],
   ["phone","মোবাইল নম্বর",member.phone||"","tel",false],
   ["address","সম্পূর্ণ ঠিকানা",member.address||"","text",false],
-  ["notes","অতিরিক্ত মন্তব্য",p.notes||"","text",false]
+  ["notes","অতিরিক্ত মন্তব্য",p.notes||"","text",false],
+  ["email","নতুন ইমেইল ঠিকানা",user.email||"","email",false]
  ];
  const nomineeFields=[
   ["name","নমিনির নাম",n.name||"","text"],
@@ -587,7 +588,7 @@ async function renderMyProfileWorkspace(target,ctx){
   }catch(err){photoStatus.textContent="ছবি সংরক্ষণ হয়নি: "+err.message;}
   finally{input.disabled=false;input.value="";}
  });
- host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm" lang="bn"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label>'+(t==="select"?'<select id="mp_'+k+'" name="'+k+'"><option value="">নির্বাচন করো</option>'+["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(g=>'<option value="'+g+'" '+(v===g?"selected":"")+' >'+g+'</option>').join("")+'</select>':'<input id="mp_'+k+'" name="'+k+'" lang="bn" dir="auto" spellcheck="true" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+' >')+'</div>').join("")+'<div class="profile-field"><label>নিবন্ধিত ইমেইল</label><input value="'+escAttr(user.email)+'" disabled></div></div><div class="profile-section-title" style="margin-top:16px">নমিনি–১ এর তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(t==="number"?'min="0" max="100" step="0.01"':'')+'></div>').join("")+'</div><div class="profile-section-title" style="margin-top:16px">নমিনি–২ এর তথ্য</div><div class="profile-grid">'+nominee2Fields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee2_'+k+'">'+l+'</label><input id="mp_nominee2_'+k+'" name="nominee2_'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(t==="number"?'min="0" max="100" step="0.01"':'')+'></div>').join("")+'</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
+ host.innerHTML='<div class="profile-section-title">ব্যক্তিগত ও যোগাযোগের তথ্য</div><form id="myProfileEditForm" lang="bn"><div class="profile-grid">'+fields.map(([k,l,v,t,req])=>'<div class="profile-field"><label for="mp_'+k+'">'+l+'</label>'+(t==="select"?'<select id="mp_'+k+'" name="'+k+'"><option value="">নির্বাচন করো</option>'+["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(g=>'<option value="'+g+'" '+(v===g?"selected":"")+' >'+g+'</option>').join("")+'</select>':'<input id="mp_'+k+'" name="'+k+'" lang="bn" dir="auto" spellcheck="true" type="'+t+'" value="'+escAttr(v)+'" '+(req?'required':'')+' >')+'</div>').join("")+'</div><div class="profile-section-title" style="margin-top:16px">নমিনি–১ এর তথ্য</div><div class="profile-grid">'+nomineeFields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee_'+k+'">'+l+'</label><input id="mp_nominee_'+k+'" name="nominee_'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(t==="number"?'min="0" max="100" step="0.01"':'')+'></div>').join("")+'</div><div class="profile-section-title" style="margin-top:16px">নমিনি–২ এর তথ্য</div><div class="profile-grid">'+nominee2Fields.map(([k,l,v,t])=>'<div class="profile-field"><label for="mp_nominee2_'+k+'">'+l+'</label><input id="mp_nominee2_'+k+'" name="nominee2_'+k+'" type="'+t+'" value="'+escAttr(v)+'" '+(t==="number"?'min="0" max="100" step="0.01"':'')+'></div>').join("")+'</div><div class="import-actions"><button type="submit" class="btn primary" id="myProfileSubmit">সংশোধনের আবেদন জমা দাও</button></div><div class="notice" id="myProfileStatus" aria-live="polite"></div></form>';
  const formNotice=document.createElement("div");formNotice.className="electronic-form-notice";formNotice.innerHTML="<strong>ইলেকট্রনিক ফরম সংক্রান্ত নোটিস:</strong> এই ফরমে দেওয়া তথ্য সংশোধনের আবেদন হিসেবে জমা হবে। কোষাধ্যক্ষ যাচাই করে অনুমোদন করলে তবেই মূল সদস্যতথ্য হালনাগাদ হবে।";
  target.querySelector("#myProfileWorkspace").append(formNotice);
  async function loadHistory(){
@@ -622,7 +623,7 @@ async function renderMyProfileWorkspace(target,ctx){
    nominee:p.nominee&&typeof p.nominee==="object"?p.nominee:{},
    nominee2:p.nominee2&&typeof p.nominee2==="object"?p.nominee2:p.nominee_2&&typeof p.nominee_2==="object"?p.nominee_2:{}
   };
-  const labels={full_name:"পূর্ণ নাম",father_name:"পিতার নাম",mother_name:"মাতার নাম",date_of_birth:"জন্মতারিখ",blood_group:"রক্তের গ্রুপ",occupation:"পেশা",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",notes:"মন্তব্য"};
+  const labels={full_name:"পূর্ণ নাম",father_name:"পিতার নাম",mother_name:"মাতার নাম",email:"লগইন ইমেইল",date_of_birth:"জন্মতারিখ",blood_group:"রক্তের গ্রুপ",occupation:"পেশা",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",notes:"মন্তব্য"};
   const requests=[];
   for(const key of Object.keys(labels)){
    const before=String(old[key]??"").trim(),after=String(next[key]??"").trim();
@@ -654,7 +655,7 @@ async function renderProfileRequestsWorkspace(target,ctx){
  target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">PROFILE REQUESTS</div><div class="title">প্রোফাইল সংশোধনের আবেদন</div></div><button type="button" class="btn soft" id="profileRequestsBack">← ফিরে যাও</button></div><div id="profileRequestList" class="member-list">আবেদন লোড হচ্ছে…</div></section>';
  target.querySelector("#profileRequestsBack").addEventListener("click",()=>window.exitFeature?.());
  const list=target.querySelector("#profileRequestList");
- const labels={full_name:"পূর্ণ নাম",father_name:"পিতার নাম",mother_name:"মাতার নাম",date_of_birth:"জন্মতারিখ",blood_group:"রক্তের গ্রুপ",occupation:"পেশা",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",position:"পদবি",notes:"মন্তব্য"};
+ const labels={full_name:"পূর্ণ নাম",father_name:"পিতার নাম",mother_name:"মাতার নাম",email:"লগইন ইমেইল",date_of_birth:"জন্মতারিখ",blood_group:"রক্তের গ্রুপ",occupation:"পেশা",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",position:"পদবি",notes:"মন্তব্য"};
  async function load(){
   list.textContent="আবেদন লোড হচ্ছে…";
   try{
@@ -669,7 +670,7 @@ async function renderProfileRequestsWorkspace(target,ctx){
    list.innerHTML=rows.map(r=>{
     const m=members.get(r.member_id)||{},d=r.data||{};let oldRaw=m.legacy_payload||{};
     let old={};try{if(typeof oldRaw==="string")oldRaw=JSON.parse(oldRaw);old=oldRaw.profile||oldRaw;}catch{old={};}
-    const oldValues={full_name:m.full_name,father_name:m.father_name,mother_name:m.mother_name,date_of_birth:old.date_of_birth,blood_group:old.blood_group||old.bloodGroup,occupation:old.occupation,nid_number:old.nid_number,phone:m.phone,address:m.address,position:old.position,notes:old.notes};
+    const oldValues={full_name:m.full_name,father_name:m.father_name,mother_name:m.mother_name,email:(old.profile||old).email,date_of_birth:old.date_of_birth,blood_group:old.blood_group||old.bloodGroup,occupation:old.occupation,nid_number:old.nid_number,phone:m.phone,address:m.address,position:old.position,notes:old.notes};
     const isFieldRequest=!!d.field_key;
     const changes=Object.keys(labels).filter(k=>String(oldValues[k]??"")!==String(d[k]??""));
     const diff=isFieldRequest?'<div class="member-item" style="align-items:flex-start"><span style="flex:1"><b>'+esc(d.field_label||d.field_key)+'</b><small>আগে: '+esc(d.old_value??"—")+'</small><small>প্রস্তাবিত: '+esc(d.new_value??"—")+'</small></span></div>':changes.map(k=>'<div class="member-item" style="align-items:flex-start"><span style="flex:1"><b>'+labels[k]+'</b><small>আগে: '+esc(oldValues[k]||"—")+'</small><small>প্রস্তাবিত: '+esc(d[k]||"—")+'</small></span></div>').join("");
