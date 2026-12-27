@@ -447,6 +447,7 @@ function showMemberDetail(m){
   ['father_name','পিতার নাম',m.father_name||'','text'],
   ['mother_name','মাতার নাম',m.mother_name||'','text'],
   ['date_of_birth','জন্মতারিখ',val('date_of_birth'),'date'],
+  ['blood_group','রক্তের গ্রুপ',val('blood_group',val('bloodGroup')),'select'],
   ['occupation','পেশা',val('occupation'),'text'],
   ['position','অ্যাসোসিয়েশনে পদবি',val('position','সাধারণ সদস্য'),'text'],
   ['nid_number','জাতীয় পরিচয়পত্র (NID) নম্বর',val('nid_number'),'text'],
@@ -455,14 +456,14 @@ function showMemberDetail(m){
   ['address','সম্পূর্ণ ঠিকানা',m.address||'','text'],
   ['join_date','সদস্য হওয়ার তারিখ',m.join_date||'','date']
  ];
- const input=(key,label,value,type='text')=>'<div class="profile-field"><label for="edit_'+key+'">'+label+'</label><input id="edit_'+key+'" lang="bn" dir="auto" spellcheck="true" type="'+type+'" value="'+esc(value)+'" placeholder="'+label+'"></div>';
+ const input=(key,label,value,type='text')=>'<div class="profile-field"><label for="edit_'+key+'">'+label+'</label>'+(type==='select'?'<select id="edit_'+key+'"><option value="">নির্বাচন করো</option>'+['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(g=>'<option value="'+g+'" '+(value===g?'selected':'')+'>'+g+'</option>').join('')+'</select>':'<input id="edit_'+key+'" lang="bn" dir="auto" spellcheck="true" type="'+type+'" value="'+esc(value)+'" placeholder="'+label+'"></div>');
  const fileInput=(key,label,accept,path)=>'<div class="profile-field"><label for="file_'+key+'">'+label+'</label><input id="file_'+key+'" type="file" accept="'+accept+'"><small class="profile-file-state" id="state_'+key+'">'+(path?'আগের ফাইল সংরক্ষিত':'এখনো ফাইল দেওয়া হয়নি')+'</small></div>';
  const viewItem=(label,value)=>'<div class="profile-view-item"><small>'+label+'</small><b>'+esc(value||'—')+'</b></div>';
  const viewSection=(title,items)=>'<div class="profile-view-section"><div class="profile-section-title">'+title+'</div><div class="profile-view-grid">'+items.map(([label,value])=>viewItem(label,value)).join('')+'</div></div>';
  const photoPath=val('photo_path');
  const profileView=
   '<div class="member-profile-hero"><div class="member-avatar" id="memberAvatar"></div><div><h2>'+esc(m.full_name||'নাম নেই')+'</h2><p class="member-position-label">'+esc(val('position','সাধারণ সদস্য'))+'</p><p>সদস্য নম্বর: '+esc(m.member_id||m.legacy_id||'—')+'</p><p>অবস্থা: '+esc(m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়'))+'</p><p>শেয়ার মূল্য: '+moneyBDT(m.legacy_current_share_amount)+'</p></div></div>'+
-  viewSection('১. ব্যক্তিগত তথ্য',[['পিতার নাম',m.father_name],['মাতার নাম',m.mother_name],['জন্মতারিখ',val('date_of_birth')],['পেশা',val('occupation')]])+
+  viewSection('১. ব্যক্তিগত তথ্য',[['পিতার নাম',m.father_name],['মাতার নাম',m.mother_name],['জন্মতারিখ',val('date_of_birth')],['রক্তের গ্রুপ',val('blood_group',val('bloodGroup'))],['পেশা',val('occupation')]])+
   viewSection('২. পরিচয় ও যোগাযোগ',[['NID নম্বর',val('nid_number')],['মোবাইল নম্বর',m.phone],['ইমেইল',val('email')],['ঠিকানা',m.address]])+
   viewSection('৩. সদস্যপদ',[['অ্যাসোসিয়েশনে পদবি',val('position','সাধারণ সদস্য')],['সদস্য হওয়ার তারিখ',m.join_date],['সদস্য নম্বর',m.member_id||m.legacy_id],['সদস্যের অবস্থা',m.status||(m.legacy_active===false?'নিষ্ক্রিয়':'সক্রিয়')],['শেয়ার মূল্য',moneyBDT(m.legacy_current_share_amount)]])+
   '<div class="profile-view-section"><div class="profile-section-title">৪. ছবি ও প্রয়োজনীয় নথি</div><div class="profile-view-files" id="profileViewFiles"><span class="profile-hint">সংযুক্ত ফাইল লোড হচ্ছে…</span></div></div>'+
