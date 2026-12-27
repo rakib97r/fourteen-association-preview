@@ -265,7 +265,7 @@ window.printPdfDocument=function(html){
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-client.js"></script>
-<script src="modules.js?v=95"></script>
+<script src="modules.js?v=96"></script>
 <script>
 const $=id=>document.getElementById(id);
 // Keep feature screen outside the dashboard DOM so it overlays as a separate page.
@@ -1239,11 +1239,15 @@ $('runImport').addEventListener('click',async()=>{
 });
 
 $('logoutButton').addEventListener('click',async()=>{try{await FourteenBackend.signOut();showLogin()}catch(e){alert('লগআউট করা যায়নি: '+e.message)}});
-loadCurrent();
+const startApp=()=>loadCurrent();
 if(window.Capacitor?.isNativePlatform?.()){
  const backButtonBundle=document.createElement('script');
  backButtonBundle.src='./app-back-button.bundle.js';
+ backButtonBundle.onload=startApp;
+ backButtonBundle.onerror=()=>{console.warn('Native print/back-button bridge failed to load; browser fallback remains available.');startApp();};
  document.head.appendChild(backButtonBundle);
+}else{
+ startApp();
 }
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('App shell registration failed:',err)));}
 </script>
