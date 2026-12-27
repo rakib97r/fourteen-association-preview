@@ -74,14 +74,34 @@ begin
       v_text := case when v_new='null'::jsonb then '' else v_new #>> '{}' end;
 
       if v_key='email' then
-        if lower(trim(v_text)) !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+
+        if lower(trim(v_text)) !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then
+          raise exception using message = 'সঠিক ইমেইল ঠিকানা লিখতে হবে';
+        end if;
+        v_text := lower(trim(v_text));
+        select lower(coalesce(m.legacy_payload #>> '{profile,email}','')) into v_old_email
+          from public.members m where m.id=v_request.member_id;
+        if v_old_email is null or v_old_email='' then raise exception using message = 'সদস্যের বর্তমান ইমেইল পাওয়া যায়নি'; end if;
+        if v_text=v_old_email then raise exception using message = 'নতুন ইমেইল বর্তমান ইমেইলের মতোই'; end if;
+        if exists(select 1 from public.members m where m.id<>v_request.member_id and lower(coalesce(m.legacy_payload #>> '{profile,email}',''))=v_text) then
+          raise exception using message = 'এই ইমেইল অন্য সদস্যের সঙ্গে যুক্ত';
+        end if;
+        select u.id into v_auth_user_id from auth.users u where lower(u.email)=v_old_email limit 1;
+        if v_auth_user_id is null then raise exception using message = 'পুরোনো ইমেইলের লগইন অ্যাকাউন্ট পাওয়া যায়নি'; end if;
+        if exists(select 1 from auth.users u where u.id<>v_auth_user_id and lower(u.email)=v_text) then
+          raise exception using message = 'এই ইমেইল ইতোমধ্যে অন্য লগইন অ্যাকাউন্টে ব্যবহৃত';
+        end if;
+        update auth.users set email=v_text,email_change='',email_change_token_current='',email_change_confirm_status=0,updated_at=now() where id=v_auth_user_id;
+        if not found then raise exception using message = 'লগইন ইমেইল হালনাগাদ করা যায়নি'; end if;
+        update auth.identities set identity_data=jsonb_set(coalesce(identity_data,'{}'::jsonb),'{email}',to_jsonb(v_text),true),updated_at=now() where user_id=v_auth_user_id and provider='email';
+        if not found then raise exception using message = 'ইমেইল লগইন পরিচয় হালনাগাদ করা যায়নি'; end if;
+        update public.members m set legacy_payload=jsonb_set(coalesce(m.legacy_payload,'{}'::jsonb),'{profile}',coalesce(m.legacy_payload->'profile','{}'::jsonb)||jsonb_build_object('email',v_text),true) where m.id=v_request.member_id;
+      elsif v_key='blood_group' then
         v_text := upper(trim(v_text));
         if v_text<>'' and v_text not in ('A+','A-','B+','B-','AB+','AB-','O+','O-') then
           raise exception using message = 'সঠিক রক্তের গ্রুপ নির্বাচন করতে হবে';
         end if;
         v_new := to_jsonb(v_text);
       end if;
-
       if v_key='email' then
         null;
       elsif v_key in ('full_name','father_name','mother_name','phone','address') then
