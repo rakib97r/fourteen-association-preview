@@ -89,9 +89,18 @@ grant execute on function public.update_association_payment(uuid,uuid,numeric,te
 create or replace function public.get_association_member_financial_summary(p_member_id uuid)
 returns jsonb language plpgsql security definer set search_path=public
 as $$
-declare v_result jsonb;
+declare v_result jsonb; v_cutoff date; v_share numeric(14,2);
 begin
  if not public.is_association_treasurer() then raise exception 'শুধু কোষাধ্যক্ষ সদস্যের পূর্ণ আর্থিক সারাংশ দেখতে পারবেন'; end if;
+ select coalesce(m.legacy_current_share_amount,0) into v_share from public.members m where m.id=p_member_id;
+ if not found then raise exception 'সদস্য পাওয়া যায়নি'; end if;
+ v_cutoff:=case when current_date>=least(date_trunc('month',current_date)::date+29,(date_trunc('month',current_date)::date+interval '1 month - 1 day')::date)
+  then date_trunc('month',current_date)::date else (date_trunc('month',current_date)::date-interval '1 month')::date end;
+ if v_cutoff>=date '2026-05-01' then
+  insert into public.association_monthly_dues(member_id,due_month,due_amount)
+  select p_member_id,g.month_start,v_share from generate_series(date '2026-05-01',v_cutoff,interval '1 month') g(month_start)
+  on conflict(member_id,due_month) do update set due_amount=excluded.due_amount;
+ end if;
  select jsonb_build_object(
   'member_id',m.id,'full_name',m.full_name,
   'total_deposits',coalesce((select sum(p.amount) from public.association_payments p where p.member_id=m.id),0),
