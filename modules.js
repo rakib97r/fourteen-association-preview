@@ -711,12 +711,12 @@ async function renderAssociationSummaryWorkspace(target){
 }
 async function renderOfficerAccessWorkspace(target,ctx){
  if(String(ctx?.role||"").toLowerCase()!=="treasurer"){target.textContent="শুধু কোষাধ্যক্ষ এই অংশ পরিচালনা করতে পারবেন।";return;}
- const client=window.FourteenBackend.client,names={member:"সাধারণ সদস্য",president:"সভাপতি",general_secretary:"সাধারণ সম্পাদক",advisor:"উপদেষ্টা"};
+ const client=window.FourteenBackend.client,names={treasurer:"কোষাধ্যক্ষ",member:"সাধারণ সদস্য",president:"সভাপতি",general_secretary:"সাধারণ সম্পাদক",advisor:"উপদেষ্টা"};
  target.innerHTML='<section class="card module-panel"><div class="title">দায়িত্বশীল অ্যাকাউন্ট ব্যবস্থাপনা</div><div id="roleRows" class="member-list">লোড হচ্ছে…</div><div id="roleStatus" class="notice"></div></section>';
  const rows=target.querySelector("#roleRows"),status=target.querySelector("#roleStatus");
  const {data,error}=await client.rpc("get_association_user_directory");
  if(error){rows.textContent=error.message;return;}
- rows.innerHTML=(data||[]).map(u=>'<div class="member-item"><span><b>'+esc(u.full_name||"নাম নেই")+'</b><small>'+esc(u.email||"")+'</small></span><select data-user="'+esc(u.user_id)+'">'+["member","president","general_secretary","advisor"].map(r=>'<option value="'+r+'" '+(u.role===r?"selected":"")+'>'+names[r]+'</option>').join("")+'</select></div>').join("");
+ rows.innerHTML=(data||[]).map(u=>'<div class="member-item"><span><b>'+esc(u.full_name||"নাম নেই")+'</b><small>'+esc(u.email||"")+'</small></span><select data-user="'+esc(u.user_id)+'">'+(u.role==="treasurer"?["treasurer","member","president","general_secretary","advisor"]:["member","president","general_secretary","advisor"]).map(r=>'<option value="'+r+'" '+(u.role===r?"selected":"")+'>'+names[r]+'</option>').join("")+'</select></div>').join("");
  rows.querySelectorAll("[data-user]").forEach(sel=>sel.addEventListener("change",async()=>{sel.disabled=true;const {error}=await client.rpc("set_association_user_role",{p_user_id:sel.dataset.user,p_role:sel.value});status.textContent=error?"পরিবর্তন হয়নি: "+error.message:"পদবি হালনাগাদ হয়েছে।";sel.disabled=false;}));
 }
 
@@ -751,6 +751,8 @@ async function renderOfficerReadOnlyRecords(target,ctx,title){
    const [r,ms]=await Promise.all([client.from("association_member_replacements").select("outgoing_member_id,incoming_member_id,settlement_amount,settlement_date,settlement_method,reason,created_at").order("created_at",{ascending:false}),client.from("members").select("id,full_name,member_id,legacy_id")]);if(r.error)throw r.error;if(ms.error)throw ms.error;const byId=new Map((ms.data||[]).map(x=>[x.id,x]));
    host.innerHTML=(r.data||[]).map(x=>{const a=byId.get(x.outgoing_member_id)||{},b=byId.get(x.incoming_member_id)||{};return '<div class="member-item"><span><b>'+esc(a.full_name||"পুরোনো সদস্য")+' → '+esc(b.full_name||"নতুন সদস্য")+'</b><small>'+esc(x.settlement_date)+' · '+esc(x.settlement_method)+' · '+esc(x.reason||"")+'</small></span><strong>'+money(x.settlement_amount)+'</strong></div>';}).join("")||"কোনো প্রতিস্থাপন রেকর্ড নেই।";return;
   }
+  const cfg=C[title]||{sections:[]},keys=(cfg.sections||[]).map(x=>x[1]).filter(Boolean);
+  if(keys.length){const r=await client.from("association_records").select("title,record_date,amount,status,data,created_at").in("module_key",keys).order("created_at",{ascending:false}).limit(200);if(r.error)throw r.error;host.innerHTML=(r.data||[]).map(x=>'<div class="member-item"><span><b>'+esc(x.title||title)+'</b><small>'+esc(x.record_date||"")+' · '+esc(x.status||"")+'</small><small>'+esc(JSON.stringify(x.data||{}))+'</small></span><strong>'+(x.amount==null?"":money(x.amount))+'</strong></div>').join("")||"এখনো কোনো রেকর্ড নেই।";return;}
   host.textContent="এই অংশে তথ্য দেখানোর জন্য কোনো রেকর্ড নেই।";
  }catch(e){host.textContent="তথ্য লোড হয়নি: "+e.message;}
 }
