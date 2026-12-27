@@ -73,8 +73,8 @@ async function renderDepositWorkspace(target,ctx){
 
 async function renderDuesWorkspace(target,ctx){
  const client=window.FourteenBackend.client;
- const isTreasurer=String(ctx?.role||"member").toLowerCase()==="treasurer";
- target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MONTHLY DUES STATEMENT</div><div class="title">মাসিক চাঁদা ও হিসাব বিবরণী</div></div><button type="button" class="btn soft" id="duesBack">← ফিরে যাও</button></div>'+(isTreasurer?'<label>সদস্য নির্বাচন</label><select id="duesMember"><option value="">সদস্য তালিকা লোড হচ্ছে…</option></select>':'')+'<div id="duesSummary" class="detail-grid"></div><div class="profile-section"><div class="profile-section-title">মাসভিত্তিক চাঁদার হিসাব</div><div id="duesRows" class="member-list">হিসাব লোড হচ্ছে…</div></div><div class="profile-section"><div class="profile-section-title">জমার ইতিহাস</div><div id="duesPayments" class="member-list"></div></div><div class="profile-section"><div class="profile-section-title">জরিমানার সারাংশ (পৃথক খাতা)</div><div id="duesFine" class="notice"></div></div></section>';
+ const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer",canViewAll=isTreasurer||isReadonlyOfficerRole(role);
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MONTHLY DUES STATEMENT</div><div class="title">মাসিক চাঁদা ও হিসাব বিবরণী</div></div><button type="button" class="btn soft" id="duesBack">← ফিরে যাও</button></div>'+(canViewAll?'<label>সদস্য নির্বাচন</label><select id="duesMember"><option value="">সদস্য তালিকা লোড হচ্ছে…</option></select>':'')+'<div id="duesSummary" class="detail-grid"></div><div class="profile-section"><div class="profile-section-title">মাসভিত্তিক চাঁদার হিসাব</div><div id="duesRows" class="member-list">হিসাব লোড হচ্ছে…</div></div><div class="profile-section"><div class="profile-section-title">জমার ইতিহাস</div><div id="duesPayments" class="member-list"></div></div><div class="profile-section"><div class="profile-section-title">জরিমানার সারাংশ (পৃথক খাতা)</div><div id="duesFine" class="notice"></div></div></section>';
  target.querySelector("#duesBack").addEventListener("click",()=>window.exitFeature?.());
  const summary=target.querySelector("#duesSummary"),rows=target.querySelector("#duesRows"),payments=target.querySelector("#duesPayments"),fine=target.querySelector("#duesFine");
  const fmt=n=>money(n);
@@ -91,7 +91,7 @@ async function renderDuesWorkspace(target,ctx){
    fine.textContent='ধার্য জরিমানা: '+fmt(a.fine_total)+' · পরিশোধ: '+fmt(a.fine_paid)+' · বকেয়া: '+fmt(Math.max(Number(a.fine_total||0)-Number(a.fine_paid||0),0));
   }catch(e){rows.textContent="হিসাব লোড হয়নি: "+e.message;}
  }
- if(isTreasurer){
+ if(canViewAll){
   const sel=target.querySelector("#duesMember");
   try{
    const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("full_name");if(error)throw error;
@@ -102,7 +102,7 @@ async function renderDuesWorkspace(target,ctx){
 }
 
 async function renderArrearsWorkspace(target,ctx){
- if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই হিসাব শুধু Treasurer দেখতে পারবেন।</div>';return;}
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"&&!isReadonlyOfficerRole(ctx?.role)){target.innerHTML='<div class="notice">এই হিসাবের অনুমতি নেই।</div>';return;}
  const client=window.FourteenBackend.client;
  target.innerHTML='<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">OUTSTANDING MEMBER DUES</div><div class="title">বকেয়া সদস্যদের তালিকা</div></div><button type="button" class="btn soft" id="arrearsBack">← ফিরে যাও</button></div><div id="arrearsTotals" class="detail-grid"></div><div id="arrearsRows" class="member-list">বকেয়ার হিসাব লোড হচ্ছে…</div><div id="arrearsStatus" class="notice" aria-live="polite"></div></section>';
  target.querySelector("#arrearsBack").addEventListener("click",()=>window.exitFeature?.());
@@ -182,7 +182,7 @@ async function renderInvestmentWorkspace(target,ctx){
 
 
 async function renderMonthlyDepositReport(target,ctx){
- if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">মাসিক জমা রিপোর্ট শুধু কোষাধ্যক্ষ তৈরি করতে পারবেন।</div>';return;}
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"&&!isReadonlyOfficerRole(ctx?.role)){target.innerHTML='<div class="notice">মাসিক জমা রিপোর্ট দেখার অনুমতি নেই।</div>';return;}
  const client=window.FourteenBackend.client,today=new Date(),nowYear=today.getFullYear(),nowMonth=today.getMonth()+1,years=Array.from({length:Math.max(1,nowYear-2025+1)},(_,i)=>nowYear-i),months=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
  target.innerHTML=`<section class="card module-panel"><div class="module-head"><div><div class="eyebrow">MONTHLY DEPOSIT REPORT</div><div class="title">মাসিক জমা রিপোর্ট</div></div><button type="button" class="btn soft" id="monthlyDepositBack">← ফিরে যাও</button></div><p class="sub">শুধু প্রকৃত জমার লেজার থেকে মাসভিত্তিক রিপোর্ট।</p><div class="profile-section"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0"><div style="background:var(--pale);padding:12px;border-radius:10px"><label for="monthlyDepositMonth" style="display:block;font-weight:700;margin-bottom:8px">রিপোর্টের মাস নির্বাচন</label><select id="monthlyDepositMonth" style="display:block;width:100%;min-height:46px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:16px">${months.map((name,i)=>'<option value="'+(i+1)+'" '+((i+1)===nowMonth?'selected':'')+'>'+name+'</option>').join("")}</select></div><div style="background:var(--pale);padding:12px;border-radius:10px"><label for="monthlyDepositYear" style="display:block;font-weight:700;margin-bottom:8px">রিপোর্টের বছর নির্বাচন</label><select id="monthlyDepositYear" style="display:block;width:100%;min-height:46px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:16px">${years.map(y=>'<option value="'+y+'" '+(y===nowYear?'selected':'')+'>'+y.toLocaleString("bn-BD")+'</option>').join("")}</select></div></div><button type="button" class="btn primary" id="monthlyDepositGenerate">মাসিক জমা রিপোর্ট PDF তৈরি</button><div class="notice" id="monthlyDepositStatus" aria-live="polite">প্রতি মাসের মোট জমা, সদস্যের নাম, জমার পরিমাণ ও মাধ্যম থাকবে।</div></div></section>`;
  const monthEl=target.querySelector("#monthlyDepositMonth"),yearEl=target.querySelector("#monthlyDepositYear"),status=target.querySelector("#monthlyDepositStatus"),btn=target.querySelector("#monthlyDepositGenerate");
@@ -216,8 +216,8 @@ async function renderMonthlyDepositReport(target,ctx){
 }
 
 async function renderAnnualReportWorkspace(target,ctx){
- if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){
-  target.innerHTML='<div class="notice">বাৎসরিক রিপোর্ট শুধু কোষাধ্যক্ষ তৈরি করতে পারবেন।</div>';return;
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"&&!isReadonlyOfficerRole(ctx?.role)){
+  target.innerHTML='<div class="notice">বাৎসরিক রিপোর্ট দেখার অনুমতি নেই।</div>';return;
  }
  const client=window.FourteenBackend.client;
  const nowYear=new Date().getFullYear();
@@ -328,7 +328,7 @@ async function renderAnnualReportWorkspace(target,ctx){
 
 
 async function renderFinancialReport(target,ctx){
- if(String(ctx?.role||"member").toLowerCase()!=="treasurer"){target.innerHTML='<div class="notice">এই রিপোর্ট শুধু Treasurer দেখতে পারবেন।</div>';return;}
+ if(String(ctx?.role||"member").toLowerCase()!=="treasurer"&&!isReadonlyOfficerRole(ctx?.role)){target.innerHTML='<div class="notice">এই রিপোর্টের অনুমতি নেই।</div>';return;}
  const client=window.FourteenBackend.client;
  target.innerHTML='<section class="card module-panel"><div class="eyebrow">FINANCIAL OVERVIEW</div><div class="title">আর্থিক রিপোর্ট</div><div id="reportStats" class="detail-grid">রিপোর্ট তৈরি হচ্ছে…</div><div class="profile-section"><div class="profile-section-title">সাম্প্রতিক তহবিল লেনদেন</div><div id="reportRows" class="member-list"></div></div><button class="btn soft" id="reportBack">← ফিরে যাও</button></section>';
  target.querySelector("#reportBack").addEventListener("click",()=>window.exitFeature?.());
@@ -720,11 +720,44 @@ async function renderOfficerAccessWorkspace(target,ctx){
  rows.querySelectorAll("[data-user]").forEach(sel=>sel.addEventListener("change",async()=>{sel.disabled=true;const {error}=await client.rpc("set_association_user_role",{p_user_id:sel.dataset.user,p_role:sel.value});status.textContent=error?"পরিবর্তন হয়নি: "+error.message:"পদবি হালনাগাদ হয়েছে।";sel.disabled=false;}));
 }
 
+async function renderOfficerReadOnlyRecords(target,ctx,title){
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="module-head"><div class="title">'+esc(title)+'</div><button class="btn soft" id="officerBack">← ফিরে যাও</button></div><div id="officerRows" class="member-list">তথ্য লোড হচ্ছে…</div></section>';
+ target.querySelector("#officerBack").addEventListener("click",()=>window.exitFeature?.());
+ const host=target.querySelector("#officerRows");
+ try{
+  if(title==="জমা এন্ট্রি"){
+   const [p,m]=await Promise.all([client.from("association_payments").select("member_id,amount,payment_method,paid_on,reference").order("paid_on",{ascending:false}).limit(200),client.from("members").select("id,full_name,member_id,legacy_id")]);
+   if(p.error)throw p.error;if(m.error)throw m.error;const byId=new Map((m.data||[]).map(x=>[x.id,x]));
+   host.innerHTML=(p.data||[]).map(x=>{const a=byId.get(x.member_id)||{};return '<div class="member-item"><span><b>'+esc(a.full_name||"সদস্য")+' · '+esc(a.member_id||a.legacy_id||"")+'</b><small>'+esc(x.paid_on)+' · '+esc(x.payment_method)+' · '+esc(x.reference||"")+'</small></span><strong>'+money(x.amount)+'</strong></div>';}).join("")||"কোনো জমা নেই।";return;
+  }
+  if(title==="তহবিল হিসাব"||title==="আয় ব্যয়"){
+   const r=await client.from("association_fund_transactions").select("transaction_date,direction,category,description,amount").is("reversed_at",null).order("transaction_date",{ascending:false}).limit(200);if(r.error)throw r.error;
+   host.innerHTML=(r.data||[]).map(x=>'<div class="member-item"><span><b>'+esc(x.description)+'</b><small>'+esc(x.transaction_date)+' · '+esc(x.category)+'</small></span><strong>'+(x.direction==="income"?"+":"−")+money(x.amount)+'</strong></div>').join("")||"কোনো লেনদেন নেই।";return;
+  }
+  if(title==="বিনিয়োগ ব্যবস্থাপনা"){
+   const r=await client.from("association_investments").select("title,institution,invested_on,principal,expected_return,status").order("invested_on",{ascending:false});if(r.error)throw r.error;
+   host.innerHTML=(r.data||[]).map(x=>'<div class="member-item"><span><b>'+esc(x.title)+'</b><small>'+esc(x.institution||"")+' · '+esc(x.invested_on)+' · '+esc(x.status)+'</small></span><strong>'+money(x.principal)+'</strong></div>').join("")||"কোনো বিনিয়োগ নেই।";return;
+  }
+  if(title==="লভ্যাংশ ম্যানেজমেন্ট"){
+   const r=await client.from("association_profit_controls").select("total_earned_profit,distributable_profit,distributable_capital,effective_date,notes").eq("control_key","current").maybeSingle();if(r.error)throw r.error;const x=r.data||{};
+   host.innerHTML='<div class="detail-grid">'+[["মোট অর্জিত লাভ",money(x.total_earned_profit)],["বণ্টনযোগ্য লাভ",money(x.distributable_profit)],["বণ্টনযোগ্য মূলধন",money(x.distributable_capital)],["কার্যকর তারিখ",x.effective_date||"—"]].map(([a,b])=>'<div class="detail-cell"><small>'+a+'</small><b>'+esc(b)+'</b></div>').join("")+'</div>';return;
+  }
+  if(title==="অডিট লগ"){
+   const r=await client.from("association_audit_events").select("table_name,record_id,action,actor_id,occurred_at").order("occurred_at",{ascending:false}).limit(200);if(r.error)throw r.error;
+   host.innerHTML=(r.data||[]).map(x=>'<div class="member-item"><span><b>'+esc(x.action)+' · '+esc(x.table_name)+'</b><small>'+esc(new Date(x.occurred_at).toLocaleString("bn-BD"))+'</small></span></div>').join("")||"অডিট ইতিহাস নেই।";return;
+  }
+  host.textContent="এই অংশে তথ্য দেখানোর জন্য কোনো রেকর্ড নেই।";
+ }catch(e){host.textContent="তথ্য লোড হয়নি: "+e.message;}
+}
+
 function render(title,target,ctx){
  if(title==="আমার প্রোফাইল"){if(isReadonlyOfficerRole(ctx?.role)){target.textContent="দায়িত্বশীল অ্যাকাউন্ট";}else{renderMyProfileWorkspace(target,ctx);}return;}
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer",isOfficer=isReadonlyOfficerRole(role);
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="দায়িত্বশীল অ্যাকাউন্ট"){renderOfficerAccessWorkspace(target,ctx);return;}
+ if(title==="সংগঠনের সারসংক্ষেপ"){renderAssociationSummaryWorkspace(target);return;}
+ if(isOfficer&&["জমা এন্ট্রি","তহবিল হিসাব","আয় ব্যয়","বিনিয়োগ ব্যবস্থাপনা","লভ্যাংশ ম্যানেজমেন্ট","অডিট লগ","ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","সদস্য প্রতিস্থাপন"].includes(title)){renderOfficerReadOnlyRecords(target,ctx,title);return;}
  if(title==="সংগঠনের সারসংক্ষেপ"){renderAssociationSummaryWorkspace(target,ctx);return;}
  if(title==="সদস্য প্রতিস্থাপন"&&isOfficer){target.textContent="সদস্য প্রতিস্থাপনের ইতিহাস Read-only";return;}
  if(title==="সদস্য প্রতিস্থাপন"){renderMemberReplacementWorkspace(target,ctx);return;}
@@ -740,7 +773,7 @@ function render(title,target,ctx){
  if(title==="মাসিক জমা রিপোর্ট"){renderMonthlyDepositReport(target,ctx);return;}
  if(title==="বাৎসরিক রিপোর্ট"){renderAnnualReportWorkspace(target,ctx);return;}
  if(["রিপোর্ট বিবরণী","লাভ ক্ষতি"].includes(title)){renderFinancialReport(target,ctx);return;}
- if(isOfficer){target.innerHTML='<section class="card module-panel"><div class="title">'+esc(title)+'</div><p class="notice">এই পৃষ্ঠা Read-only।</p></section>';return;}
+ if(isOfficer){renderOfficerReadOnlyRecords(target,ctx,title);return;}
  let sectionIndex=0;
  target.innerHTML="";
  const shell=document.createElement("section");shell.className="card module-panel";
