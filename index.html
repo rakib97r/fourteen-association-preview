@@ -266,7 +266,7 @@ window.printPdfDocument=function(html){
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-client.js"></script>
-<script src="modules.js?v=91"></script>
+<script src="modules.js?v=92"></script>
 <script>
 const $=id=>document.getElementById(id);
 // Keep feature screen outside the dashboard DOM so it overlays as a separate page.
@@ -738,7 +738,7 @@ function backupError(msg){const el=$('backupError');el.textContent=msg;el.classL
 function hideBackup(){ $('backupPanel').classList.add('hidden');$('backupFile').value='';$('backupPreview').classList.add('hidden');$('backupError').classList.remove('show');pendingLegacyBackup=null; }
 const ALL_FEATURES=[
  {group:"সদস্য ব্যবস্থাপনা",items:[["সদস্য ব্যবস্থাপনা","সদস্য ব্যবস্থাপনা"],["সদস্য প্রতিস্থাপন","সদস্য প্রতিস্থাপন"],["প্রোফাইল আবেদন","প্রোফাইল আবেদন"],["নমিনি তথ্য","নমিনি তথ্য"],["দায়িত্বশীল অ্যাকাউন্ট","দায়িত্বশীল অ্যাকাউন্ট"]]},
- {group:"আর্থিক কার্যক্রম",items:[["সংগঠনের সারসংক্ষেপ","সংগঠনের সারসংক্ষেপ"],["জমা এন্ট্রি","জমা এন্ট্রি"],["বকেয়া ব্যবস্থাপনা","বকেয়া ব্যবস্থাপনা"],["তহবিল হিসাব","তহবিল হিসাব"],["বিনিয়োগ ব্যবস্থাপনা","বিনিয়োগ ব্যবস্থাপনা"],["লভ্যাংশ ম্যানেজমেন্ট","লভ্যাংশ ম্যানেজমেন্ট"],["আয় ব্যয়","আয় ব্যয়"],["লাভ ক্ষতি","লাভ ক্ষতি"]]},
+ {group:"আর্থিক কার্যক্রম",items:[["সংগঠনের সারসংক্ষেপ","সংগঠনের সারসংক্ষেপ"],["জমা এন্ট্রি","জমা এন্ট্রি"],["বকেয়া ব্যবস্থাপনা","বকেয়া ব্যবস্থাপনা"],["তহবিল হিসাব","তহবিল হিসাব"],["বিনিয়োগ ব্যবস্থাপনা","বিনিয়োগ ব্যবস্থাপনা"],["লভ্যাংশ ম্যানেজমেন্ট","লভ্যাংশ ম্যানেজমেন্ট"],["হিসাব পুনঃসেট","হিসাব পুনঃসেট"],["আয় ব্যয়","আয় ব্যয়"],["লাভ ক্ষতি","লাভ ক্ষতি"]]},
  {group:"রিপোর্ট ও নিয়ন্ত্রণ",items:[["মাসিক জমা রিপোর্ট","মাসিক জমা রিপোর্ট"],["রিপোর্ট বিবরণী","রিপোর্ট বিবরণী"],["অডিট লগ","অডিট লগ"],["ডেটা ব্যাকআপ","ডেটা ব্যাকআপ"]]},
  {group:"অ্যাকাউন্ট ও সেটিংস",items:[["আমার অ্যাকাউন্ট","আমার অ্যাকাউন্ট"],["নোটিশ কেন্দ্র","নোটিফিকেশন কেন্দ্র"],["অ্যাসোসিয়েশন সেটিংস","অ্যাসোসিয়েশন সেটিংস"],["অফিসিয়াল স্বাক্ষর","অফিসিয়াল স্বাক্ষর"],["অ্যাপ সেটিংস","অ্যাপ সেটিংস"]]}
 ];
@@ -746,7 +746,7 @@ function showAllFeatures(push=true){
  const host=$('featureContent');
  $('dashboardHome').classList.add('hidden');$('featurePage').classList.remove('hidden');
  if(push)history.pushState({fourteenView:'all'},'','#all');
- host.innerHTML='<div class="all-feature-page"><div class="all-feature-top"><h2>সকল কার্যক্রম</h2><button type="button" class="btn soft" id="allFeaturesBack">← হোমে ফিরুন</button></div>'+ALL_FEATURES.map(g=>{const role=window.currentFourteenRole||"member";let items=g.items;if(role!=="treasurer"){items=items.filter(([,key])=>!["ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","দায়িত্বশীল অ্যাকাউন্ট"].includes(key));}if(["president","general_secretary","advisor"].includes(role)){items=items.filter(([,key])=>!["আমার অ্যাকাউন্ট","অ্যাপ সেটিংস","বিনিয়োগ ও প্রাপ্য"].includes(key));}else if(role==="member"){items=items.filter(([,key])=>["আমার প্রোফাইল","নমিনি তথ্য","হিসাব বিবরণী","বিনিয়োগ ও প্রাপ্য","নোটিফিকেশন কেন্দ্র","সংগঠনের সারসংক্ষেপ","আমার অ্যাকাউন্ট","অ্যাপ সেটিংস"].includes(key));}return items.length?'<section class="all-feature-group"><h3>'+g.group+'</h3><div class="all-feature-grid">'+items.map(([label,key])=>'<button type="button" class="all-feature-item" data-all-feature="'+key+'"><span>›</span>'+label+'</button>').join('')+'</div></section>':'';}).join('')+'</div>';
+ host.innerHTML='<div class="all-feature-page"><div class="all-feature-top"><h2>সকল কার্যক্রম</h2><button type="button" class="btn soft" id="allFeaturesBack">← হোমে ফিরুন</button></div>'+ALL_FEATURES.map(g=>{const role=window.currentFourteenRole||"member";let items=g.items;if(role!=="treasurer"){items=items.filter(([,key])=>!["ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","দায়িত্বশীল অ্যাকাউন্ট","হিসাব পুনঃসেট"].includes(key));}if(["president","general_secretary","advisor"].includes(role)){items=items.filter(([,key])=>!["আমার অ্যাকাউন্ট","অ্যাপ সেটিংস","বিনিয়োগ ও প্রাপ্য"].includes(key));}else if(role==="member"){items=items.filter(([,key])=>["আমার প্রোফাইল","নমিনি তথ্য","হিসাব বিবরণী","বিনিয়োগ ও প্রাপ্য","নোটিফিকেশন কেন্দ্র","সংগঠনের সারসংক্ষেপ","আমার অ্যাকাউন্ট","অ্যাপ সেটিংস"].includes(key));}return items.length?'<section class="all-feature-group"><h3>'+g.group+'</h3><div class="all-feature-grid">'+items.map(([label,key])=>'<button type="button" class="all-feature-item" data-all-feature="'+key+'"><span>›</span>'+label+'</button>').join('')+'</div></section>':'';}).join('')+'</div>';
  $('allFeaturesBack').addEventListener('click',exitFeature);
  host.querySelectorAll('[data-all-feature]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.allFeature;host.innerHTML='';enterFeature(key);}));
  window.scrollTo(0,0);
