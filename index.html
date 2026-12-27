@@ -156,8 +156,9 @@ window.__fourteenClosePdfPreview=function(){
 window.printPdfDocument=function(html){
  if(typeof window.__fourteenNativePrintHtml==='function'){
   const doc=String(html);
-  const title=doc.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/<[^>]*>/g,'').trim()||'FOURTEEN ASSOCIATION';
-  window.__fourteenNativePrintHtml(doc.replace(/<script[^>]*>[\\s\\S]*?window\\.print\\(\\)[\\s\\S]*?<\\/script>/gi,''),title).catch(error=>{
+  const title=doc.match(/<title[^>]*>(.*?)<\/title>/i)?.[1]?.replace(/<[^>]*>/g,'').trim()||'FOURTEEN ASSOCIATION';
+  const printable=doc.replace(/<script[^>]*>[\s\S]*?window\.print\(\)[\s\S]*?<\/script>/gi,'');
+  window.__fourteenNativePrintHtml(printable,title).catch(error=>{
    console.error('Native PDF print failed:',error);
    alert('PDF খোলা যায়নি: '+(error?.message||error));
   });
