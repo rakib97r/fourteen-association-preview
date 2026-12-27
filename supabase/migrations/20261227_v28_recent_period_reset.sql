@@ -68,9 +68,8 @@ begin
   delete from public.association_fund_transactions where transaction_date>=v_start and transaction_date<v_end;
   get diagnostics v_deleted_fund = row_count;
   -- Restore monthly dues and FIFO allocation from the retained payment history.
-  v_cutoff := case when current_date>=least(date_trunc('month',current_date)::date+29,
-    (date_trunc('month',current_date)::date+interval '1 month - 1 day')::date)
-    then date_trunc('month',current_date)::date else (date_trunc('month',current_date)::date-interval '1 month')::date end;
+  -- Match the member statement: the current calendar month's dues remain included from day one.
+  v_cutoff := date_trunc('month',current_date)::date;
   for v_member in select id from public.members loop
     for v_month in select generate_series(date '2026-05-01',v_cutoff,interval '1 month')::date loop
       insert into public.association_monthly_dues(member_id,due_month,due_amount)
