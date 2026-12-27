@@ -143,21 +143,34 @@ textarea{font:inherit;color:var(--ink)}
 @media(max-width:360px){.module-option-card{min-height:82px;padding:10px 8px;gap:7px}.module-option-icon{width:31px;height:31px;flex-basis:31px;font-size:17px}.module-option-label{font-size:11px}}
 </style>
 <script>
+window.__fourteenPdfFrame=null;
+window.__fourteenPdfPreviewActive=false;
+window.__fourteenClosePdfPreview=function(){
+ if(!window.__fourteenPdfPreviewActive)return false;
+ window.__fourteenPdfPreviewActive=false;
+ const frame=window.__fourteenPdfFrame;
+ window.__fourteenPdfFrame=null;
+ if(frame&&frame.isConnected)frame.remove();
+ return true;
+};
 window.printPdfDocument=function(html){
+ if(window.__fourteenPdfPreviewActive)window.__fourteenClosePdfPreview();
  const frame=document.createElement('iframe');
+ window.__fourteenPdfFrame=frame;
  frame.setAttribute('aria-hidden','true');
  frame.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none';
  const cleanHtml=String(html).replace(/<script[^>]*>[\s\S]*?window\.print\(\)[\s\S]*?<\/script>/gi,'');
  frame.srcdoc=cleanHtml;
  document.body.appendChild(frame);
- const cleanup=()=>setTimeout(()=>frame.remove(),1200);
+ const cleanup=()=>{window.__fourteenPdfPreviewActive=false;if(window.__fourteenPdfFrame===frame)window.__fourteenPdfFrame=null;setTimeout(()=>frame.remove(),300);};
  frame.addEventListener('load',async()=>{
   try{
    const w=frame.contentWindow,d=frame.contentDocument;
    await (d.fonts?.ready||Promise.resolve());
    await Promise.all(Array.from(d.images||[]).map(img=>img.decode().catch(()=>{})));
+   window.__fourteenPdfPreviewActive=true;
    w.addEventListener('afterprint',cleanup,{once:true});
-   setTimeout(()=>{try{w.focus();w.print();}catch(e){cleanup();alert('PDF সংরক্ষণের অপশন খোলা যায়নি।');}},250);
+   setTimeout(()=>{if(!frame.isConnected)return;try{w.focus();w.print();}catch(e){cleanup();alert('PDF সংরক্ষণের অপশন খোলা যায়নি।');}},250);
   }catch(e){cleanup();alert('PDF প্রস্তুত করা যায়নি: '+(e.message||e));}
  });
 };
