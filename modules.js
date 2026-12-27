@@ -38,8 +38,9 @@ async function renderDepositWorkspace(target,ctx){
  function showAccount(a){
   info.innerHTML='<b>'+escHtml(a.full_name||"")+'</b><br>সদস্য নম্বর: '+escHtml(a.member_no||"—")+'<br>বর্তমান শেয়ার মূল্য: '+fmt(a.share_amount)+'<br>মোট নির্ধারিত চাঁদা: '+fmt(a.dues_total)+'<br>চাঁদা পরিশোধ: '+fmt(a.dues_paid)+'<br><b>বর্তমান বকেয়া: '+fmt(Math.max(Number(a.dues_total||0)-Number(a.dues_paid||0),0))+'</b><br>অগ্রিম জমা: '+fmt(a.advance_total);
   const rows=Array.isArray(a.payments)?a.payments:[];
-  history.innerHTML=rows.length?rows.map(p=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+fmt(p.amount)+'</b><small>'+escHtml(p.paid_on)+' · '+escHtml(p.method)+'</small><small>রেফারেন্স: '+escHtml(p.reference||"—")+' · অগ্রিম: '+fmt(p.advance)+'</small></span><button type="button" class="btn soft" data-payment-edit="'+escHtml(p.id)+'">সংশোধন</button></div>').join(""):'<div class="module-empty">এই সদস্যের নতুন লেজারে এখনো কোনো জমা নেই।</div>';
+  history.innerHTML=rows.length?rows.map(p=>'<div class="member-item"><span style="flex:1;min-width:0"><b>'+fmt(p.amount)+'</b><small>'+escHtml(p.paid_on)+' · '+escHtml(p.method)+'</small><small>রেফারেন্স: '+escHtml(p.reference||"—")+' · অগ্রিম: '+fmt(p.advance)+'</small>'+(p.reversed_at?'<small>বাতিল: '+escHtml(p.reversal_note||"")+'</small>':'')+'</span>'+(p.reversed_at?'<strong>বাতিল</strong>':'<button type="button" class="btn soft" data-payment-edit="'+escHtml(p.id)+'">সংশোধন</button><button type="button" class="btn soft" data-payment-reverse="'+escHtml(p.id)+'">বাতিল</button>')+'</div>').join(""):'<div class="module-empty">এই সদস্যের নতুন লেজারে এখনো কোনো জমা নেই।</div>';
   history.querySelectorAll("[data-payment-edit]").forEach(btn=>btn.addEventListener("click",()=>editPayment(rows.find(p=>p.id===btn.dataset.paymentEdit))));
+  history.querySelectorAll("[data-payment-reverse]").forEach(btn=>btn.addEventListener("click",async()=>{const p=rows.find(x=>x.id===btn.dataset.paymentReverse);if(!p)return;const reason=prompt("জমা বাতিলের কারণ (কমপক্ষে ৫ অক্ষর):");if(!reason||reason.trim().length<5)return;btn.disabled=true;try{const {error}=await client.rpc("reverse_association_payment",{p_id:p.id,p_reason:reason.trim()});if(error)throw error;await loadAccount(select.value);}catch(e){alert("জমা বাতিল হয়নি: "+e.message);btn.disabled=false;}}));
   function editPayment(p){
    if(!p)return;
    history.querySelector("#paymentEditForm")?.remove();
@@ -53,7 +54,7 @@ async function renderDepositWorkspace(target,ctx){
  async function loadAccount(id){
   selected=null;info.textContent="হিসাব লোড হচ্ছে…";history.innerHTML="";
   if(!id){info.textContent="সদস্য নির্বাচন করলে শেয়ার ও হিসাব দেখা যাবে।";return;}
-  try{const {data,error}=await client.rpc("get_association_member_account",{p_member_id:id});if(error)throw error;const {data:paymentRows,error:paymentError}=await client.from("association_payments").select("id,amount,paid_on,payment_method,reference,notes,advance_amount").eq("member_id",id).order("paid_on",{ascending:false});if(paymentError)throw paymentError;data.payments=(paymentRows||[]).map(p=>({...p,method:p.payment_method,advance:p.advance_amount}));selected=data;showAccount(data);}
+  try{const {data,error}=await client.rpc("get_association_member_account",{p_member_id:id});if(error)throw error;const {data:paymentRows,error:paymentError}=await client.from("association_payments").select("id,amount,paid_on,payment_method,reference,notes,advance_amount,reversed_at,reversal_note").eq("member_id",id).order("paid_on",{ascending:false});if(paymentError)throw paymentError;data.payments=(paymentRows||[]).map(p=>({...p,method:p.payment_method,advance:p.advance_amount}));selected=data;showAccount(data);}
   catch(e){info.textContent="হিসাব লোড হয়নি: "+e.message;}
  }
  try{
