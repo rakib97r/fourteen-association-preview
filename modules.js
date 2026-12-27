@@ -562,11 +562,34 @@ async function renderMyProfileWorkspace(target,ctx){
    nominee:{name:val("nominee_name"),relationship:val("nominee_relationship"),nid_number:val("nominee_nid_number"),phone:val("nominee_phone"),address:val("nominee_address"),share_percent:pct1===""?"":Number(pct1)},
    nominee2:{name:val("nominee2_name"),relationship:val("nominee2_relationship"),nid_number:val("nominee2_nid_number"),phone:val("nominee2_phone"),address:val("nominee2_address"),share_percent:pct2===""?"":Number(pct2)}
   };
+  const old={
+   full_name:member.full_name||"",father_name:member.father_name||"",mother_name:member.mother_name||"",
+   date_of_birth:p.date_of_birth||"",blood_group:p.blood_group||p.bloodGroup||"",occupation:p.occupation||"",nid_number:p.nid_number||"",
+   phone:member.phone||"",address:member.address||"",notes:p.notes||"",
+   nominee:p.nominee&&typeof p.nominee==="object"?p.nominee:{},
+   nominee2:p.nominee2&&typeof p.nominee2==="object"?p.nominee2:p.nominee_2&&typeof p.nominee_2==="object"?p.nominee_2:{}
+  };
+  const labels={full_name:"পূর্ণ নাম",father_name:"পিতার নাম",mother_name:"মাতার নাম",date_of_birth:"জন্মতারিখ",blood_group:"রক্তের গ্রুপ",occupation:"পেশা",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",notes:"মন্তব্য"};
+  const requests=[];
+  for(const key of Object.keys(labels)){
+   const before=String(old[key]??"").trim(),after=String(next[key]??"").trim();
+   if(before!==after)requests.push({field_key:key,field_label:labels[key],old_value:before,new_value:after});
+  }
+  for(const group of ["nominee","nominee2"]){
+   const groupLabel=group==="nominee"?"নমিনি–১":"নমিনি–২";
+   const fieldLabels={name:"নাম",relationship:"সম্পর্ক",nid_number:"NID নম্বর",phone:"মোবাইল",address:"ঠিকানা",share_percent:"প্রাপ্য অংশ"};
+   for(const key of Object.keys(fieldLabels)){
+    const before=String(old[group]?.[key]??"").trim(),after=String(next[group]?.[key]??"").trim();
+    if(before!==after)requests.push({field_key:group+"."+key,field_label:groupLabel+" · "+fieldLabels[key],old_value:before,new_value:after});
+   }
+  }
+  if(!requests.length){status.textContent="কোনো তথ্য পরিবর্তন করা হয়নি।";return;}
   btn.disabled=true;btn.textContent="জমা হচ্ছে…";status.textContent="";
   try{
-   const {error}=await client.from("association_records").insert({module_key:"profile_requests",member_id:member.id,title:"প্রোফাইল সংশোধন — "+next.full_name,record_date:new Date().toISOString().slice(0,10),data:next});
+   const rows=requests.map(change=>({module_key:"profile_requests",member_id:member.id,title:"প্রোফাইল সংশোধন — "+change.field_label,record_date:new Date().toISOString().slice(0,10),data:change}));
+   const {error}=await client.from("association_records").insert(rows);
    if(error)throw error;
-   status.textContent="সংশোধনের আবেদন কোষাধ্যক্ষের কাছে জমা হয়েছে। অনুমোদনের পর মূল প্রোফাইল হালনাগাদ হবে।";
+   status.textContent=requests.length+"টি পরিবর্তিত তথ্য আলাদা আবেদন হিসেবে কোষাধ্যক্ষের কাছে জমা হয়েছে। শুধু অনুমোদিত তথ্যই প্রোফাইলে যুক্ত হবে।";
    await loadHistory();
   }catch(err){status.textContent="আবেদন জমা হয়নি: "+err.message;}
   finally{btn.disabled=false;btn.textContent="সংশোধনের আবেদন জমা দাও";}
