@@ -376,7 +376,7 @@ function showDashboard(profile){
  const roleNames={treasurer:'কোষাধ্যক্ষ',president:'সভাপতি',general_secretary:'সাধারণ সম্পাদক',advisor:'উপদেষ্টা',member:'সাধারণ সদস্য'};
  setWelcomeIdentity(name,profile.position||profile.association_position||roleNames[role]||'সাধারণ সদস্য');
  const items=[['▣','জমা এন্ট্রি','#16a34a'],['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▧','মাসিক জমা রিপোর্ট','#0d9488'],['৳','আর্থিক লেনদেন','#13b6c4'],['📈','বিনিয়োগ ব্যবস্থাপনা','#0d9488'],['◉',role==='treasurer'?'আমার অ্যাকাউন্ট':'বিনিয়োগ ও প্রাপ্য','#0d9488'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']];
- const homeItems=role==='treasurer'?[...items.filter(([,title])=>title!=='আয় ব্যয়'),['⚖','দায়িত্বশীল অ্যাকাউন্ট','#0d9488']]:officer?[['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▧','মাসিক জমা রিপোর্ট','#0d9488'],['৳','সংগঠনের সারসংক্ষেপ','#13b6c4'],['📈','বিনিয়োগ ব্যবস্থাপনা','#0d9488'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']]:[['▣','আমার প্রোফাইল','#16a34a'],['▥','হিসাব বিবরণী','#f59e0b'],['📈','বিনিয়োগ ও প্রাপ্য','#0d9488'],['৳','সংগঠনের সারসংক্ষেপ','#13b6c4'],['⚙','আমার অ্যাকাউন্ট','#16a34a']];
+ const homeItems=role==='treasurer'?[...items.filter(([,title])=>title!=='আর্থিক লেনদেন'),['⚖','দায়িত্বশীল অ্যাকাউন্ট','#0d9488']]:officer?[['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▧','মাসিক জমা রিপোর্ট','#0d9488'],['৳','সংগঠনের সারসংক্ষেপ','#13b6c4'],['📈','বিনিয়োগ ব্যবস্থাপনা','#0d9488'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']]:[['▣','আমার প্রোফাইল','#16a34a'],['▥','হিসাব বিবরণী','#f59e0b'],['📈','বিনিয়োগ ও প্রাপ্য','#0d9488'],['৳','সংগঠনের সারসংক্ষেপ','#13b6c4'],['⚙','আমার অ্যাকাউন্ট','#16a34a']];
  $('dashboardMenu').innerHTML=homeItems.map(([icon,title,color])=>'<button type="button" class="home-quick-card" data-feature="'+title+'"><span class="quick-ico" style="background:'+color+'">'+icon+'</span><b>'+title+'</b></button>').join('');
  // Dashboard feature clicks are handled once by the delegated listener below.
  $('showAllFeatures').addEventListener('click',showAllFeatures);
@@ -385,7 +385,7 @@ function showDashboard(profile){
   const key=tab.dataset.homeTab;
   document.querySelectorAll('[data-home-tab]').forEach(x=>x.classList.toggle('active',x===tab));
   if(key==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
-  const target={report:'রিপোর্ট বিবরণী',notice:'নোটিফিকেশন কেন্দ্র',statement:'হিসাব বিবরণী',account:'আমার প্রোফাইল'}[key];
+  const target={report:'রিপোর্ট বিবরণী',statement:'হিসাব বিবরণী',account:'আমার প্রোফাইল'}[key];
   enterFeature(target);
  }));
 }
@@ -753,7 +753,7 @@ function showAllFeatures(push=true){
 }
 function renderMyAccountHome(){
  const host=$('featureContent');
- const items=[['▣','আমার প্রোফাইল'],['📈','বিনিয়োগ ও প্রাপ্য'],['♙','নমিনি তথ্য'],['⚙','অ্যাপ সেটিংস']];
+ const items=[['▣','আমার প্রোফাইল'],['📈','বিনিয়োগ ও প্রাপ্য'],['⚙','অ্যাপ সেটিংস']];
  host.innerHTML='<section class="card module-panel my-account-panel"><div class="module-head"><div><div class="eyebrow">MY ACCOUNT</div><div class="title">আমার অ্যাকাউন্ট</div></div><button type="button" class="btn soft" id="myAccountBack">← হোমে ফিরে যান</button></div><div class="my-account-grid">'+items.map(([icon,key])=>'<button type="button" class="my-account-item" data-my-account="'+key+'"><span class="my-account-icon">'+icon+'</span><b>'+key+'</b></button>').join('')+'</div></section>';
  $('myAccountBack').addEventListener('click',goHome);
  host.querySelectorAll('[data-my-account]').forEach(b=>b.addEventListener('click',()=>enterFeature(b.dataset.myAccount)));
