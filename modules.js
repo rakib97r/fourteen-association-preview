@@ -699,10 +699,34 @@ async function renderAssociationSettingsWorkspace(target,ctx){
  }catch(e){panel.textContent="সেটিংস লোড হয়নি: "+e.message;}
 }
 
+const isReadonlyOfficerRole = role => ["president","general_secretary","advisor"].includes(String(role||"").toLowerCase());
+async function renderAssociationSummaryWorkspace(target){
+ const client=window.FourteenBackend.client;
+ target.innerHTML='<section class="card module-panel"><div class="title">সংগঠনের সারসংক্ষেপ</div><div id="summaryStats" class="detail-grid">লোড হচ্ছে…</div></section>';
+ const host=target.querySelector("#summaryStats");
+ try{const {data,error}=await client.rpc("get_association_public_summary");if(error)throw error;
+ const rows=[["মোট সক্রিয় সদস্য",Number(data.member_count||0).toLocaleString("bn-BD")+" জন"],["মোট জমা",money(data.total_deposits)],["মোট অগ্রিম",money(data.total_advance)],["চাঁদার বকেয়া",money(data.total_arrears)],["মোট আয়",money(data.income)],["মোট ব্যয়",money(data.expense)]];
+ host.innerHTML=rows.map(([k,v])=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join("");
+ }catch(e){host.textContent="সারসংক্ষেপ লোড হয়নি: "+e.message;}
+}
+async function renderOfficerAccessWorkspace(target,ctx){
+ if(String(ctx?.role||"").toLowerCase()!=="treasurer"){target.textContent="শুধু কোষাধ্যক্ষ এই অংশ পরিচালনা করতে পারবেন।";return;}
+ const client=window.FourteenBackend.client,names={member:"সাধারণ সদস্য",president:"সভাপতি",general_secretary:"সাধারণ সম্পাদক",advisor:"উপদেষ্টা"};
+ target.innerHTML='<section class="card module-panel"><div class="title">দায়িত্বশীল অ্যাকাউন্ট ব্যবস্থাপনা</div><div id="roleRows" class="member-list">লোড হচ্ছে…</div><div id="roleStatus" class="notice"></div></section>';
+ const rows=target.querySelector("#roleRows"),status=target.querySelector("#roleStatus");
+ const {data,error}=await client.rpc("get_association_user_directory");
+ if(error){rows.textContent=error.message;return;}
+ rows.innerHTML=(data||[]).map(u=>'<div class="member-item"><span><b>'+esc(u.full_name||"নাম নেই")+'</b><small>'+esc(u.email||"")+'</small></span><select data-user="'+esc(u.user_id)+'">'+["member","president","general_secretary","advisor"].map(r=>'<option value="'+r+'" '+(u.role===r?"selected":"")+'>'+names[r]+'</option>').join("")+'</select></div>').join("");
+ rows.querySelectorAll("[data-user]").forEach(sel=>sel.addEventListener("change",async()=>{sel.disabled=true;const {error}=await client.rpc("set_association_user_role",{p_user_id:sel.dataset.user,p_role:sel.value});status.textContent=error?"পরিবর্তন হয়নি: "+error.message:"পদবি হালনাগাদ হয়েছে।";sel.disabled=false;}));
+}
+
 function render(title,target,ctx){
- if(title==="আমার প্রোফাইল"){renderMyProfileWorkspace(target,ctx);return;}
- const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer";
+ if(title==="আমার প্রোফাইল"){if(isReadonlyOfficerRole(ctx?.role)){target.textContent="দায়িত্বশীল অ্যাকাউন্ট";}else{renderMyProfileWorkspace(target,ctx);}return;}
+ const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer",isOfficer=isReadonlyOfficerRole(role);
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
+ if(title==="দায়িত্বশীল অ্যাকাউন্ট"){renderOfficerAccessWorkspace(target,ctx);return;}
+ if(title==="সংগঠনের সারসংক্ষেপ"){renderAssociationSummaryWorkspace(target,ctx);return;}
+ if(title==="সদস্য প্রতিস্থাপন"&&isOfficer){target.textContent="সদস্য প্রতিস্থাপনের ইতিহাস Read-only";return;}
  if(title==="সদস্য প্রতিস্থাপন"){renderMemberReplacementWorkspace(target,ctx);return;}
  if(title==="অফিসিয়াল স্বাক্ষর"){renderOfficerSignatureWorkspace(target,ctx);return;}
  if(title==="অ্যাসোসিয়েশন সেটিংস"){renderAssociationSettingsWorkspace(target,ctx);return;}
@@ -716,6 +740,7 @@ function render(title,target,ctx){
  if(title==="মাসিক জমা রিপোর্ট"){renderMonthlyDepositReport(target,ctx);return;}
  if(title==="বাৎসরিক রিপোর্ট"){renderAnnualReportWorkspace(target,ctx);return;}
  if(["রিপোর্ট বিবরণী","লাভ ক্ষতি"].includes(title)){renderFinancialReport(target,ctx);return;}
+ if(isOfficer){target.innerHTML='<section class="card module-panel"><div class="title">'+esc(title)+'</div><p class="notice">এই পৃষ্ঠা Read-only।</p></section>';return;}
  let sectionIndex=0;
  target.innerHTML="";
  const shell=document.createElement("section");shell.className="card module-panel";
