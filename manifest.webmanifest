@@ -1,12 +1,19 @@
 {
-  "name": "Fourteen Association",
-  "short_name": "Fourteen",
-  "start_url": "./",
+  "name": "Fourteen Association (New)",
+  "short_name": "Fourteen New",
+  "start_url": "./?app=fourteen-association-preview-v1",
   "display": "standalone",
   "background_color": "#f6faf7",
   "theme_color": "#08783b",
-  "description": "Fourteen Association হিসাব ব্যবস্থাপনা",
+  "description": "Fourteen Association নতুন স্বতন্ত্র হিসাব ব্যবস্থাপনা অ্যাপ",
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
-  ]
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./?app=fourteen-association-preview-v1",
+  "scope": "./"
 }
