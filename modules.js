@@ -19,8 +19,8 @@ const C={
 "আমার প্রোফাইল":{desc:"ব্যক্তিগত, সদস্যপদ, নমিনি ও নিজের হিসাবের প্রয়োজনীয় সব তথ্য এক জায়গায়।",sections:[["তথ্য সংশোধন","profile_requests",[["title","কোন তথ্য পরিবর্তন করতে চাও","text"],["details","বর্তমান ও প্রস্তাবিত তথ্য","textarea"]],true],["নমিনি তথ্য সংশোধনের আবেদন","nominee_requests",[["title","নমিনির নাম","text"],["relationship","সম্পর্ক","text"],["phone","মোবাইল","tel"],["details","অন্যান্য তথ্য","textarea"]],true],["হিসাব-সংক্রান্ত প্রশ্ন","account_queries",[["title","বিষয়","text"],["details","বিস্তারিত","textarea"]],true]]},
 
 "হিসাব বিবরণী":{desc:"নিজের হিসাব বিবরণী সম্পর্কে প্রশ্ন বা সংশোধনের আবেদন।",finance:true,sections:[["হিসাবের আবেদন","account_queries",[["title","বিষয়","text"],["record_date","তারিখ","date"],["details","বিস্তারিত","textarea"]],true]]},
-"নমিনি তথ্য":{desc:"নমিনি তথ্য সংশোধনের আবেদন।",sections:[["নমিনি আবেদন","nominee_requests",[["title","নমিনির নাম","text"],["relationship","সম্পর্ক","text"],["nid_number","NID নম্বর","text"],["phone","মোবাইল","tel"],["address","ঠিকানা","textarea"],["share_percent","প্রাপ্য অংশ (%)","number"]],true]]},
-"নোটিফিকেশন কেন্দ্র":{desc:"অ্যাসোসিয়েশন থেকে পাওয়া নোটিশ ও ঘোষণা।",sections:[["নোটিশ","member_notifications",[]]]},
+
+
 "অ্যাপ সেটিংস":{desc:"নিজের অ্যাপ ব্যবহার ও অ্যাকাউন্ট সংক্রান্ত অনুরোধ।",sections:[["সেটিংস আবেদন","profile_requests",[["title","অনুরোধের বিষয়","text"],["details","বিস্তারিত","textarea"]],true]]}
 };
 function sortMembersBySerial(list){return (list||[]).slice().sort((a,b)=>{const x=String(a.member_id??a.legacy_id??"").trim(),y=String(b.member_id??b.legacy_id??"").trim(),nx=Number(x),ny=Number(y);if(x!==""&&y!==""&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;if(x!==""&&y==="")return -1;if(x===""&&y!=="")return 1;return x.localeCompare(y,"en",{numeric:true,sensitivity:"base"});});}
@@ -872,17 +872,17 @@ async function renderOfficerReadOnlyRecords(target,ctx,title){
 }
 
 function render(title,target,ctx){
- if(title==="আমার প্রোফাইল"){if(isReadonlyOfficerRole(ctx?.role)){target.textContent="দায়িত্বশীল অ্যাকাউন্ট";}else{renderMyProfileWorkspace(target,ctx);}return;}
+ if(title==="আমার প্রোফাইল"){renderMyProfileWorkspace(target,ctx);return;}
  const role=String(ctx?.role||"member").toLowerCase(),isTreasurer=role==="treasurer",isOfficer=isReadonlyOfficerRole(role);
  const cfg=C[title]||{desc:"এই মডিউলের তথ্য ও কার্যক্রম।",sections:[]};
  if(title==="প্রোফাইল আবেদন"){renderProfileRequestsWorkspace(target,ctx);return;}
  if(title==="দায়িত্বশীল অ্যাকাউন্ট"){renderOfficerAccessWorkspace(target,ctx);return;}
  if(title==="সংগঠনের সারসংক্ষেপ"){renderAssociationSummaryWorkspace(target);return;}
- if(isOfficer&&["জমা এন্ট্রি","আর্থিক লেনদেন","আর্থিক লেনদেন","বিনিয়োগ ব্যবস্থাপনা","লভ্যাংশ ম্যানেজমেন্ট","অডিট লগ","ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","সদস্য প্রতিস্থাপন"].includes(title)){renderOfficerReadOnlyRecords(target,ctx,title);return;}
+ if(isOfficer&&["জমা এন্ট্রি","আর্থিক লেনদেন","বিনিয়োগ ব্যবস্থাপনা","লভ্যাংশ ম্যানেজমেন্ট","অডিট লগ","ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","সদস্য প্রতিস্থাপন"].includes(title)){renderOfficerReadOnlyRecords(target,ctx,title);return;}
  if(title==="সংগঠনের সারসংক্ষেপ"){renderAssociationSummaryWorkspace(target,ctx);return;}
  if(title==="সদস্য প্রতিস্থাপন"&&isOfficer){target.textContent="সদস্য প্রতিস্থাপনের ইতিহাস Read-only";return;}
  if(title==="সদস্য প্রতিস্থাপন"){renderMemberReplacementWorkspace(target,ctx);return;}
- if(title==="অফিসিয়াল স্বাক্ষর"){renderOfficerSignatureWorkspace(target,ctx);return;}
+ 
  if(title==="অ্যাসোসিয়েশন সেটিংস"){renderAssociationSettingsWorkspace(target,ctx);return;}
  if(title==="বিনিয়োগ ও প্রাপ্য"){renderMemberInvestmentWorkspace(target,ctx);return;}
  if(title==="লভ্যাংশ ম্যানেজমেন্ট"){renderProfitControlWorkspace(target,ctx);return;}
@@ -921,7 +921,7 @@ function render(title,target,ctx){
     const n=p.nominee&&typeof p.nominee==="object"?p.nominee:{};
     const item=(k,v)=>'<div class="detail-cell"><small>'+esc(k)+'</small><b>'+esc(v||"—")+'</b></div>';
     let body="";
-    if(title==="নমিনি তথ্য"){
+    if(title==="আমার প্রোফাইল"){
      body=[["নমিনির নাম",n.name],["সম্পর্ক",n.relationship],["NID",n.nid_number],["মোবাইল",n.phone],["ঠিকানা",n.address],["প্রাপ্য অংশ",n.share_percent==null||n.share_percent===""?"":n.share_percent+"%"]].map(x=>item(...x)).join("");
     }else if(title==="আমার হিসাব"){
      body=[["সদস্য নম্বর",m.member_id||m.legacy_id],["বর্তমান শেয়ার",m.legacy_current_share_amount],["সদস্যপদ",m.status||(m.legacy_active===false?"নিষ্ক্রিয়":"সক্রিয়")],["মোবাইল",m.phone]].map(x=>item(...x)).join("");
