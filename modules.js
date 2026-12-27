@@ -23,6 +23,7 @@ const C={
 "নোটিফিকেশন কেন্দ্র":{desc:"অ্যাসোসিয়েশন থেকে পাওয়া নোটিশ ও ঘোষণা।",sections:[["নোটিশ","member_notifications",[]]]},
 "অ্যাপ সেটিংস":{desc:"নিজের অ্যাপ ব্যবহার ও অ্যাকাউন্ট সংক্রান্ত অনুরোধ।",sections:[["সেটিংস আবেদন","profile_requests",[["title","অনুরোধের বিষয়","text"],["details","বিস্তারিত","textarea"]],true]]}
 };
+function sortMembersBySerial(list){return (list||[]).slice().sort((a,b)=>{const x=String(a.member_id??a.legacy_id??"").trim(),y=String(b.member_id??b.legacy_id??"").trim(),nx=Number(x),ny=Number(y);if(x!==""&&y!==""&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;if(x!==""&&y==="")return -1;if(x===""&&y!=="")return 1;return x.localeCompare(y,"en",{numeric:true,sensitivity:"base"});});}
 const canMemberCreate=(key)=>["profile_requests","nominee_requests","account_queries"].includes(key);
 function button(label,cls,attrs){return '<button type="button" class="btn '+(cls||"soft")+'" '+(attrs||"")+'>'+label+'</button>';}
 async function renderDepositWorkspace(target,ctx){
@@ -47,9 +48,9 @@ async function renderDepositWorkspace(target,ctx){
   catch(e){info.textContent="হিসাব লোড হয়নি: "+e.message;}
  }
  try{
-  const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_current_share_amount").order("full_name",{ascending:true});
+  const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_current_share_amount").order("member_id",{ascending:true});
   if(error)throw error;
-  members=data||[];
+  members=sortMembersBySerial(data||[]);
   select.innerHTML='<option value="">সদস্য নির্বাচন করো</option>'+members.map(m=>'<option value="'+escHtml(m.id)+'">'+escHtml(m.full_name||"নাম নেই")+' · '+escHtml(m.member_id||m.legacy_id||"আইডি নেই")+' · '+fmt(m.legacy_current_share_amount)+'</option>').join("");
  }catch(e){select.innerHTML='<option value="">সদস্য তালিকা পাওয়া যায়নি</option>';status.textContent="সদস্য তালিকা লোড হয়নি: "+e.message;}
  select.addEventListener("change",()=>loadAccount(select.value));
@@ -94,8 +95,8 @@ async function renderDuesWorkspace(target,ctx){
  if(canViewAll){
   const sel=target.querySelector("#duesMember");
   try{
-   const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("full_name");if(error)throw error;
-   sel.innerHTML='<option value="">সদস্য নির্বাচন করো</option>'+(data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.full_name)+' · '+esc(m.member_id||m.legacy_id||"")+'</option>').join("");
+   const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name").order("member_id",{ascending:true});if(error)throw error;
+   sel.innerHTML='<option value="">সদস্য নির্বাচন করো</option>'+sortMembersBySerial(data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_id||m.legacy_id||"—")+' · '+esc(m.full_name)+'</option>').join("");
    sel.addEventListener("change",()=>load(sel.value));
   }catch(e){rows.textContent="সদস্য তালিকা লোড হয়নি: "+e.message;}
  }else{await load(null);}
@@ -358,7 +359,7 @@ async function renderMemberReplacementWorkspace(target,ctx){
  try{
   const {data,error}=await client.from("members").select("id,member_id,legacy_id,full_name,legacy_active,status").eq("legacy_active",true).eq("status","active").order("full_name");
   if(error)throw error;
-  select.innerHTML='<option value="">পুরোনো সদস্য নির্বাচন করো</option>'+(data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.full_name)+' · '+esc(m.member_id||m.legacy_id||"আইডি নেই")+'</option>').join("");
+  select.innerHTML='<option value="">পুরোনো সদস্য নির্বাচন করো</option>'+sortMembersBySerial(data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_id||m.legacy_id||"আইডি নেই")+' · '+esc(m.full_name)+'</option>').join("");
  }catch(e){select.innerHTML='<option value="">সদস্য তালিকা পাওয়া যায়নি</option>';status.textContent="সদস্য তালিকা লোড হয়নি: "+e.message;}
  select.addEventListener("change",async()=>{
   amount.value="";preview.textContent="হিসাব যাচাই হচ্ছে…";
