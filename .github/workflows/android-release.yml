@@ -34,7 +34,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -54,6 +53,23 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Set Android version for this release
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          n = int(os.environ["BUILD_NUMBER"])
+          s, a = re.subn(r"versionCode\\s+\\d+", f"versionCode {100+n}", s, count=1)
+          s, b = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.0.{n}"', s, count=1)
+          if not a or not b:
+              raise SystemExit("Could not set Android versionCode/versionName")
+          p.write_text(s)
+          PY
 
       - name: Configure permanent APK signing
         env:
