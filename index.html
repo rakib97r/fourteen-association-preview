@@ -329,12 +329,14 @@ function showDashboard(profile){
  applyAppSettings(readAppSettings());
  const role=(profile.role||'member').toLowerCase();
  window.currentFourteenRole=role;
+ if(role!=='member'){$('homeAvatar').style.pointerEvents='none';$('homePhotoInput').disabled=true;}
  setWelcomeIdentity(name,profile.position||profile.association_position||(role==='treasurer'?'কোষাধ্যক্ষ':'সাধারণ সদস্য'));
  $('homeAvatar').innerHTML='<img src="./logo.svg" alt="FOURTEEN ASSOCIATION লোগো">';
  $('homeMemberNo').textContent='সদস্য নম্বর: —';$('homePhone').textContent='';$('homeShare').textContent='মোট শেয়ার: —';$('homeArrears').textContent='বকেয়া মাস: হিসাব সংযুক্ত হয়নি';
  loadDashboardMember(profile);
  const items=[['▣','জমা এন্ট্রি','#16a34a'],['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▤','বাৎসরিক রিপোর্ট','#0d9488'],['▧','মাসিক জমা রিপোর্ট','#0d9488'],['৳','আয় ব্যয়','#13b6c4'],['📈','বিনিয়োগ ব্যবস্থাপনা','#0d9488'],['◉',role==='treasurer'?'আমার অ্যাকাউন্ট':'বিনিয়োগ ও প্রাপ্য','#0d9488'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']];
- const homeItems=role==='treasurer'?items.filter(([,title])=>title!=='আয় ব্যয়'):items.filter(([,title])=>title!=='বাৎসরিক রিপোর্ট');
+ const officer=['president','general_secretary','advisor'].includes(role);
+ const homeItems=role==='treasurer'?[...items.filter(([,title])=>title!=='আয় ব্যয়'),['⚖','দায়িত্বশীল অ্যাকাউন্ট','#0d9488']]:officer?[['♟','সদস্য ব্যবস্থাপনা','#8b2be2'],['▥','রিপোর্ট বিবরণী','#f59e0b'],['▤','বাৎসরিক রিপোর্ট','#0d9488'],['▧','মাসিক জমা রিপোর্ট','#0d9488'],['৳','সংগঠনের সারসংক্ষেপ','#13b6c4'],['📈','বিনিয়োগ ব্যবস্থাপনা','#0d9488'],['⚙','অ্যাসোসিয়েশন সেটিংস','#16a34a']]:[['▣','আমার প্রোফাইল','#16a34a'],['▥','হিসাব বিবরণী','#f59e0b'],['📈','বিনিয়োগ ও প্রাপ্য','#0d9488'],['৳','সংগঠনের সারসংক্ষেপ','#13b6c4'],['♟','নোটিফিকেশন কেন্দ্র','#0d9488'],['⚙','আমার অ্যাকাউন্ট','#16a34a']];
  $('dashboardMenu').innerHTML=homeItems.map(([icon,title,color])=>'<button type="button" class="home-quick-card" data-feature="'+title+'"><span class="quick-ico" style="background:'+color+'">'+icon+'</span><b>'+title+'</b></button>').join('');
  // Dashboard feature clicks are handled once by the delegated listener below.
  $('showAllFeatures').addEventListener('click',showAllFeatures);
@@ -531,6 +533,7 @@ function showMemberDetail(m){
   })();
  });
  $('hideMemberDetail').addEventListener('click',()=>{d.classList.add('hidden');$('membersPanel').appendChild(d);$('membersPanel').classList.remove('hidden');window.scrollTo(0,0);});
+ if(window.currentFourteenRole!=='treasurer'){$('profileEditToggle')?.closest('.profile-actions')?.classList.add('hidden');$('profileEditForm')?.classList.add('hidden');}
  $('profileEditToggle').addEventListener('click',()=>{$('profileReadView').classList.add('hidden');$('profileEditForm').classList.remove('hidden');$('profileEditToggle').classList.add('hidden');});
 
  // Show links to files already stored in the private bucket.
@@ -685,7 +688,7 @@ async function downloadCurrentDataBackup(){
 function backupError(msg){const el=$('backupError');el.textContent=msg;el.classList.add('show')}
 function hideBackup(){ $('backupPanel').classList.add('hidden');$('backupFile').value='';$('backupPreview').classList.add('hidden');$('backupError').classList.remove('show');pendingLegacyBackup=null; }
 const ALL_FEATURES=[
- {group:"সদস্য ব্যবস্থাপনা",items:[["সদস্য ব্যবস্থাপনা","সদস্য ব্যবস্থাপনা"],["সদস্য প্রতিস্থাপন","সদস্য প্রতিস্থাপন"],["প্রোফাইল আবেদন","প্রোফাইল আবেদন"],["নমিনি তথ্য","নমিনি তথ্য"]]},
+ {group:"সদস্য ব্যবস্থাপনা",items:[["সদস্য ব্যবস্থাপনা","সদস্য ব্যবস্থাপনা"],["সদস্য প্রতিস্থাপন","সদস্য প্রতিস্থাপন"],["প্রোফাইল আবেদন","প্রোফাইল আবেদন"],["নমিনি তথ্য","নমিনি তথ্য"],["দায়িত্বশীল অ্যাকাউন্ট","দায়িত্বশীল অ্যাকাউন্ট"]]},
  {group:"আর্থিক কার্যক্রম",items:[["জমা এন্ট্রি","জমা এন্ট্রি"],["বকেয়া ব্যবস্থাপনা","বকেয়া ব্যবস্থাপনা"],["তহবিল হিসাব","তহবিল হিসাব"],["বিনিয়োগ ব্যবস্থাপনা","বিনিয়োগ ব্যবস্থাপনা"],["লভ্যাংশ ম্যানেজমেন্ট","লভ্যাংশ ম্যানেজমেন্ট"],["আয় ব্যয়","আয় ব্যয়"],["লাভ ক্ষতি","লাভ ক্ষতি"]]},
  {group:"রিপোর্ট ও নিয়ন্ত্রণ",items:[["বাৎসরিক রিপোর্ট","বাৎসরিক রিপোর্ট"],["মাসিক জমা রিপোর্ট","মাসিক জমা রিপোর্ট"],["রিপোর্ট বিবরণী","রিপোর্ট বিবরণী"],["অডিট লগ","অডিট লগ"],["ডেটা ব্যাকআপ","ডেটা ব্যাকআপ"]]},
  {group:"অ্যাকাউন্ট ও সেটিংস",items:[["আমার অ্যাকাউন্ট","আমার অ্যাকাউন্ট"],["নোটিশ কেন্দ্র","নোটিফিকেশন কেন্দ্র"],["অ্যাসোসিয়েশন সেটিংস","অ্যাসোসিয়েশন সেটিংস"],["অফিসিয়াল স্বাক্ষর","অফিসিয়াল স্বাক্ষর"],["অ্যাপ সেটিংস","অ্যাপ সেটিংস"]]}
@@ -694,7 +697,7 @@ function showAllFeatures(push=true){
  const host=$('featureContent');
  $('dashboardHome').classList.add('hidden');$('featurePage').classList.remove('hidden');
  if(push)history.pushState({fourteenView:'all'},'','#all');
- host.innerHTML='<div class="all-feature-page"><div class="all-feature-top"><h2>সকল কার্যক্রম</h2><button type="button" class="btn soft" id="allFeaturesBack">← হোমে ফিরুন</button></div>'+ALL_FEATURES.map(g=>'<section class="all-feature-group"><h3>'+g.group+'</h3><div class="all-feature-grid">'+g.items.map(([label,key])=>'<button type="button" class="all-feature-item" data-all-feature="'+key+'"><span>›</span>'+label+'</button>').join('')+'</div></section>').join('')+'</div>';
+ host.innerHTML='<div class="all-feature-page"><div class="all-feature-top"><h2>সকল কার্যক্রম</h2><button type="button" class="btn soft" id="allFeaturesBack">← হোমে ফিরুন</button></div>'+ALL_FEATURES.map(g=>{const role=window.currentFourteenRole||"member";let items=g.items;if(role!=="treasurer"){items=items.filter(([,key])=>!["জমা এন্ট্রি","সদস্য প্রতিস্থাপন","প্রোফাইল আবেদন","ডেটা ব্যাকআপ","অফিসিয়াল স্বাক্ষর","লভ্যাংশ ম্যানেজমেন্ট","দায়িত্বশীল অ্যাকাউন্ট"].includes(key));}if(["president","general_secretary","advisor"].includes(role)){items=items.filter(([,key])=>!["আমার অ্যাকাউন্ট","অ্যাপ সেটিংস"].includes(key));}else if(role==="member"){items=items.filter(([,key])=>["আমার প্রোফাইল","নমিনি তথ্য","হিসাব বিবরণী","বিনিয়োগ ও প্রাপ্য","নোটিফিকেশন কেন্দ্র","সংগঠনের সারসংক্ষেপ","আমার অ্যাকাউন্ট","অ্যাপ সেটিংস"].includes(key));}return items.length?'<section class="all-feature-group"><h3>'+g.group+'</h3><div class="all-feature-grid">'+items.map(([label,key])=>'<button type="button" class="all-feature-item" data-all-feature="'+key+'"><span>›</span>'+label+'</button>').join('')+'</div></section>':'';}).join('')+'</div>';
  $('allFeaturesBack').addEventListener('click',exitFeature);
  host.querySelectorAll('[data-all-feature]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.allFeature;host.innerHTML='';enterFeature(key);}));
  window.scrollTo(0,0);
@@ -1035,7 +1038,7 @@ function enterFeature(title,push=true){
  }else if(window.FourteenModules){
   const role=window.currentFourteenRole==='treasurer'?'treasurer':'member';
   try{
-   window.FourteenModules.render(title,$('featureContent'),{role});
+   window.FourteenModules.render(title,$('featureContent'),{role:window.currentFourteenRole||'member'});
   }catch(error){
    console.error('Feature page render failed:',title,error);
    showFeatureRecovery('এই পৃষ্ঠাটি খুলতে সমস্যা হয়েছে। হোমে ফিরে গিয়ে আবার চেষ্টা করো।');
