@@ -25,8 +25,8 @@ begin
  if p_paid_on is null or p_payment_method not in ('বিকাশ','নগদ','ব্যাংক') then raise exception 'লেনদেনের তথ্য সঠিক নয়'; end if;
  select * into v_old from public.association_payments where id=p_payment_id for update;
  if not found then raise exception 'লেনদেন পাওয়া যায়নি'; end if;
- perform 1 from public.members where id=p_member_id for update;
- if not found then raise exception 'নির্বাচিত সদস্য পাওয়া যায়নি'; end if;
+ perform 1 from public.members where id in (v_old.member_id,p_member_id) order by id for update;
+ if not exists(select 1 from public.members where id=p_member_id) then raise exception 'নির্বাচিত সদস্য পাওয়া যায়নি'; end if;
  v_old_json:=to_jsonb(v_old)-'created_by';
  update public.association_payments
  set member_id=p_member_id,amount=p_amount,payment_method=p_payment_method,paid_on=p_paid_on,
@@ -40,7 +40,7 @@ begin
  values('association_payments',p_payment_id,'UPDATE',auth.uid(),v_old_json,v_new_json);
 
  for v_member_id in
-   select distinct x from unnest(array[v_old.member_id,p_member_id]) x
+   select distinct member_uuid from unnest(array[v_old.member_id,p_member_id]) as u(member_uuid)
  loop
    select case when current_date >= least(date_trunc('month',current_date)::date+29,
        (date_trunc('month',current_date)::date+interval '1 month - 1 day')::date)
