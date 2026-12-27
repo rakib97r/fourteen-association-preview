@@ -271,3 +271,49 @@ drop policy if exists member_files_readonly_officer_all on storage.objects;
 create policy member_files_readonly_officer_all
 on storage.objects for select to authenticated
 using (bucket_id='member-files' and public.is_association_readonly_officer());
+
+
+-- Close the legacy self-signature upload path: only the Treasurer may upload or replace any official signature.
+create or replace function public.my_officer_signature_role()
+returns text language sql stable security definer set search_path=''
+as $$
+  select case when exists(
+    select 1 from public.user_profiles p
+    where p.id=auth.uid() and lower(p.role)='treasurer'
+  ) then 'treasurer' else null end;
+$$;
+revoke all on function public.my_officer_signature_role() from public, anon;
+grant execute on function public.my_officer_signature_role() to authenticated;
+
+create or replace function public.set_my_officer_signature(p_officer_role text,p_storage_path text)
+returns void language plpgsql security definer set search_path=public
+as $$
+begin
+  if not public.is_association_treasurer() then
+    raise exception 'শুধু কোষাধ্যক্ষ অফিসিয়াল স্বাক্ষর আপলোড বা পরিবর্তন করতে পারবেন';
+  end if;
+  if p_officer_role not in ('president','general_secretary','treasurer') then
+    raise exception 'স্বাক্ষরের পদবি সঠিক নয়';
+  end if;
+  if p_storage_path is null or p_storage_path !~ ('^'||auth.uid()::text||'/'||p_officer_role||'/[A-Za-z0-9._-]+$') then
+    raise exception 'স্বাক্ষরের ফাইল-পাথ সঠিক নয়';
+  end if;
+  if not exists(select 1 from storage.objects o where o.bucket_id='association-signatures' and o.name=p_storage_path) then
+    raise exception 'আপলোড করা স্বাক্ষরের ফাইল পাওয়া যায়নি';
+  end if;
+  insert into public.association_officer_signatures(officer_role,user_id,storage_path,updated_at)
+  values(p_officer_role,auth.uid(),p_storage_path,now())
+  on conflict(officer_role) do update set user_id=excluded.user_id,storage_path=excluded.storage_path,updated_at=now();
+end;
+$$;
+revoke all on function public.set_my_officer_signature(text,text) from public, anon;
+grant execute on function public.set_my_officer_signature(text,text) to authenticated;
+
+drop policy if exists association_signatures_insert_self on storage.objects;
+create policy association_signatures_insert_self on storage.objects
+for insert to authenticated with check(
+ bucket_id='association-signatures'
+ and public.is_association_treasurer()
+ and (storage.foldername(name))[1]=auth.uid()::text
+ and (storage.foldername(name))[2] in ('president','general_secretary','treasurer')
+);
