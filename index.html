@@ -147,7 +147,7 @@ window.printPdfDocument=function(html){
  const frame=document.createElement('iframe');
  frame.setAttribute('aria-hidden','true');
  frame.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none';
- const cleanHtml=String(html).replace(/<script[^>]*>[\\s\\S]*?window\\.print\\(\\)[\\s\\S]*?<\\/script>/gi,'');
+ const cleanHtml=String(html).replace(/<script[^>]*>[\s\S]*?window\.print\(\)[\s\S]*?<\/script>/gi,'');
  frame.srcdoc=cleanHtml;
  document.body.appendChild(frame);
  const cleanup=()=>setTimeout(()=>frame.remove(),1200);
