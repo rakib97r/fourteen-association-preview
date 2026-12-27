@@ -246,7 +246,7 @@ async function renderAnnualReportWorkspace(target,ctx){
     return p+f+t;
    };
    const assetAt=cutoff=>sum(itx.filter(x=>String(x.transaction_date)<=cutoff),x=>x.transaction_type==="invest"?Number(x.amount):(["principal_return","loss"].includes(x.transaction_type)?-Number(x.amount):0));
-   const openingCash=cashAt((new Date(y,0,0)).toISOString().slice(0,10)),closingCash=cashAt(end),openingAsset=assetAt((new Date(y,0,0)).toISOString().slice(0,10)),closingAsset=assetAt(end);
+   const openingCutoff=(y-1)+"-12-31",openingCash=cashAt(openingCutoff),closingCash=cashAt(end),openingAsset=assetAt(openingCutoff),closingAsset=assetAt(end);
    const activeNow=members.filter(m=>m.legacy_active!==false&&String(m.status||"active").toLowerCase()==="active");
    const joined=members.filter(m=>within(m.join_date,start,end));
    const activeShares=sum(activeNow,m=>m.legacy_current_share_amount);
