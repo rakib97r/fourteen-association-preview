@@ -588,7 +588,6 @@ async function renderMyProfileWorkspace(target,ctx){
  const user=clientUser.data?.user;
  if(!user?.email){host.textContent="লগইন ইমেইল পাওয়া যায়নি।";return;}
  const officerSignatureHost=document.createElement("div");officerSignatureHost.style.marginTop="14px";
- try{await renderOfficerSignatureWorkspace(officerSignatureHost,ctx,true);}catch(e){console.warn("Self-service officer signature panel unavailable:",e.message);}
  let member;
  try{
   const result=await client.from("members").select("id,member_id,legacy_id,full_name,father_name,mother_name,phone,address,join_date,status,legacy_current_share_amount,legacy_active,legacy_payload").ilike("legacy_payload->profile->>email",user.email).maybeSingle();
