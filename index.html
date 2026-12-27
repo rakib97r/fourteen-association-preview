@@ -607,8 +607,12 @@ function showMemberDetail(m){
   if(!value('full_name')){status.textContent='সদস্যের নাম ফাঁকা রাখা যাবে না।';return;}
   const roleByPosition={'সাধারণ সদস্য':'member','সভাপতি':'president','সাধারণ সম্পাদক':'general_secretary','কোষাধ্যক্ষ':'treasurer','উপদেষ্টা':'advisor'};
   const desiredRole=roleByPosition[value('position')]||'member';
-  if(desiredRole==='treasurer' && email!==String(window.currentFourteenEmail||'').trim().toLowerCase()){
+  const currentEmail=String(window.currentFourteenEmail||'').trim().toLowerCase();
+  if(desiredRole==='treasurer' && email!==currentEmail){
    status.textContent='কোষাধ্যক্ষ পদটি বর্তমান কোষাধ্যক্ষ অ্যাকাউন্টের জন্য সংরক্ষিত। অন্য অ্যাকাউন্টে দায়িত্ব হস্তান্তরের আলাদা নিরাপদ প্রক্রিয়া প্রয়োজন।';return;
+  }
+  if(email===currentEmail && desiredRole!=='treasurer'){
+   status.textContent='বর্তমান কোষাধ্যক্ষের নিজের পদবি এই সদস্য-প্রোফাইল থেকে পরিবর্তন করা যাবে না।';return;
   }
   const pct=value('nominee_share_percent');
   if(pct!==''&&(!Number.isFinite(Number(pct))||Number(pct)<0||Number(pct)>100)){status.textContent='নমিনির প্রাপ্য অংশ ০ থেকে ১০০-এর মধ্যে হতে হবে।';return;}
