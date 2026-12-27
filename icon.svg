@@ -1,12 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="72" fill="#fff"/>
-<circle cx="256" cy="224" r="184" fill="none" stroke="#159447" stroke-width="12"/>
-<path d="M115 255a141 141 0 0 1 282 0" fill="none" stroke="#159447" stroke-width="5" opacity=".18"/>
-<text x="256" y="278" text-anchor="middle" font-family="Arial,sans-serif" font-size="214" font-weight="800" letter-spacing="-12" fill="#07552d">14</text>
-<text x="256" y="329" text-anchor="middle" font-family="Arial,sans-serif" font-size="39" font-weight="800" letter-spacing="1.2" fill="#07552d">ASSOCIATION</text>
-<g fill="#159447">
- <circle cx="178" cy="383" r="17"/><circle cx="256" cy="369" r="21"/><circle cx="334" cy="383" r="17"/>
- <path d="M143 430q0-35 35-35t35 35zM211 437q0-43 45-43t45 43zM299 430q0-35 35-35t35 35z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="14 Association">
+<rect width="512" height="512" fill="#fff"/>
+<g fill="none" stroke-linecap="square" stroke-linejoin="miter">
+ <path d="M74 184A184 184 0 0 1 326 58" stroke="#24499b" stroke-width="14"/>
+ <path d="M338 69A184 184 0 0 1 438 256" stroke="#d5a13d" stroke-width="14"/>
+ <path d="M438 270A184 184 0 0 1 256 440" stroke="#d5a13d" stroke-width="14"/>
+ <path d="M242 440A184 184 0 0 1 74 198" stroke="#24499b" stroke-width="14"/>
 </g>
-<path d="M111 444q145 42 290 0" fill="none" stroke="#159447" stroke-width="6" stroke-linecap="round"/>
+<g fill="none" stroke-width="9" stroke-linejoin="miter">
+ <path d="M70 211H142Q168 207 183 184V140H215V272" stroke="#d5a13d"/>
+ <path d="M183 184V140H215V272" stroke="#24499b"/>
+ <path d="M215 272L333 91V251H215" stroke="#24499b"/>
+ <path d="M256 251L333 144V251" stroke="#d5a13d"/>
+ <path d="M215 272V345H360" stroke="#24499b"/>
+ <path d="M360 345H407L382 398H360V345" stroke="#d5a13d"/>
+</g>
+<text x="256" y="492" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="42" font-weight="800" letter-spacing="1.2" fill="#17263b">ASSOCIATION</text>
 </svg>
