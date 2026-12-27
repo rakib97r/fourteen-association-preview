@@ -630,7 +630,7 @@ async function renderMyProfileWorkspace(target,ctx){
 
  const photoPreview=photoSection.querySelector("#myProfilePhotoPreview"),photoStatus=photoSection.querySelector("#myProfilePhotoStatus");
  const existingPhoto=String(p.photo_path||"").trim();
- if(existingPhoto){try{const {data:urlData,error:urlError}=await client.storage.from("member-files").createSignedUrl(existingPhoto,3600);if(urlError)throw urlError;if(urlData?.signedUrl){const img=document.createElement("img");img.src=urlData.signedUrl;img.alt="প্রোফাইল ছবি";img.style.cssText="width:100%;height:100%;object-fit:cover";photoPreview.replaceChildren(img);}}catch(err){photoStatus.textContent="আগের ছবি দেখানো যায়নি: "+err.message;}}
+ if(existingPhoto){try{const {data:urlData,error:urlError}=await client.storage.from("member-files").createSignedUrl(existingPhoto,3600);if(urlError)throw urlError;if(urlData?.signedUrl){const img=document.createElement("img");img.src=urlData.signedUrl;img.alt="প্রোফাইল ছবি";img.style.cssText="width:100%;height:100%;object-fit:cover";photoPreview.replaceChildren(img);if(heroPhoto){const heroImg=img.cloneNode();heroPhoto.replaceChildren(heroImg);}}}catch(err){photoStatus.textContent="আগের ছবি দেখানো যায়নি: "+err.message;}}
  else photoPreview.textContent=(member.full_name||"14").trim().charAt(0).toUpperCase();
  const signatureSection=document.createElement("div");
  signatureSection.className="profile-section";
@@ -679,7 +679,7 @@ async function renderMyProfileWorkspace(target,ctx){
  const attachmentsHeading=document.createElement("div");
  attachmentsHeading.className="profile-section";
  attachmentsHeading.innerHTML='<div class="profile-section-title">ছবি, স্বাক্ষর ও সদস্য ফরম</div><p class="profile-hint">ব্যক্তিগত তথ্য ও নমিনির তথ্যের পর প্রয়োজনীয় ফাইলগুলো এখানে আপলোড বা পরিবর্তন করো।</p>';
- host.append(attachmentsHeading,photoSection,signatureSection);
+ host.append(attachmentsHeading,signatureSection,photoSection);
  const membershipFormSection=document.createElement("div");
  membershipFormSection.className="profile-section";
  membershipFormSection.innerHTML='<div class="profile-section-title">সদস্য ফরম আপলোড</div><div id="myMembershipFormState" class="notice">আগের ফরম যাচাই হচ্ছে…</div><label for="myMembershipFormFile">সদস্য ফরম (PDF/JPG/PNG/WEBP, সর্বোচ্চ ৫ MB)</label><input id="myMembershipFormFile" type="file" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"><div id="myMembershipFormStatus" class="notice" aria-live="polite"></div>';
